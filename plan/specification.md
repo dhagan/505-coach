@@ -29,3 +29,15 @@ Validate one complete race before expanding. Initial case: Hayling 2026 Race 1, 
 
 ## Exclusions
 No required video, inferred sailor intent, or mandatory instrument telemetry. Hayling VPP supplies data and candidate methods, not the new application's architecture.
+
+## R02 — Benchmark populations (mandatory)
+- R02.1: Primary subject for initial validation: USA 9252, Hayling 2026 Race 1.
+- R02.2: Primary reference population: the boats ranked 1 through 15 in the published final overall regatta standings, not the 15 fastest GPS tracks, nearest boats, or leaders at a mark.
+- R02.3: Secondary reference population: boats selected by published finishing rank for the analyzed race. Population size TBD; do not silently assume 15.
+- R02.4: Individual reference: any user-selected boat with available track data.
+- R02.5: Keep overall and race-specific populations distinct. Show reference population and contributing boat IDs on every comparative metric.
+- R02.6: Preserve official rank, sail number, results source, and track availability. Missing tracks SHALL NOT cause automatic replacement with lower-ranked boats.
+- R02.7: Exclude the subject from its own comparison statistic if it belongs to the cohort; preserve official cohort membership and disclose effective sample size.
+- R02.8: Compare like legs, comparable course progress and supported conditions; disclose exclusions, aggregation method and sample count. Do not compare unsupported intervals.
+- R02.9: Apply the reference populations to leg performance, speed/pointing, maneuver phases, roundings and progress losses where data supports comparison.
+- R02.10: Acceptance: reconcile the 15 named boats and ranks against official final standings; independently reconcile race-specific membership against published race results. Actual names and sail numbers remain unverified and must be populated before acceptance.
