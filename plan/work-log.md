@@ -29,3 +29,10 @@ Execute committed tests, inspect real compressed KML, validate hashes/counts and
 
 ## Entry format
 Date/time (with zone if known); objective; actions and files; findings and evidence; decisions and rationale; failed attempts; tests actually executed; branch/commit; next action. Mark unknowns explicitly. Append even when an investigation produces no code changes.
+
+## 2026-12-23 — subsequent work
+- 3bd6a42: mandatory logging in AGENTS.md.
+- 3ab3faf: plan/tasks.md created with T01–T19.
+- 241fce3: concise normative specification; 102316b: explicit overall top-15, race-specific and individual benchmarks.
+- 9a55309 and bde6cfd on prototype/kml-adapter: nonadjacent source records now suppress motion metrics; regression test added. Execution remains unverified.
+- Owner approved independent parallel workstreams: ingestion T02–T05; specification T01; fleet/results T06; UI design R01. Analytics implementation depends on validated observations. No continuous background execution confirmed.
