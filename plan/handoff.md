@@ -14,3 +14,52 @@ Private dhagan/hayling-vpp contains original compressed KML tracks according to 
 6. Update developer tutorial with dependency diagram, schema versions, test evidence and change-impact example.
 ## Research and decisions
 See competitive-review.md, competitive-evidence-2.md, final-analysis.md, architecture-draft.md and prototype-acceptance.md. Competitor capabilities are vendor claims, not measured superiority. GPS wind inference, gap analysis and AI coaching are not unique. Moving-gate competitor support unknown. Video deferred. Wiki publishing not available through current connector; docs/index.html and docs/decisions.html retained as repository artifacts.
+
+
+## Product vision and user journey
+The owner races a 505 (USA 9252) and wants a same-day debrief after racing, not a generic GPS viewer. Upload own and fleet tracks, select race and boat, inspect synchronized map and time plots, identify where relative performance changed, drill into supporting evidence, and produce actionable questions for the crew. A coach must distinguish observed losses from inferred explanations. The initial motivating question is whether 9252 lost roughly a minute on leg 4 of race 1 relative to comparable boats, and where that loss accumulated. This is a hypothesis, not an established result.
+
+## Scope and non-goals
+Build greenfield around the coaching workflow. Hayling VPP is a source of original data and candidate algorithms, not the architecture to inherit. No physics VPP, no detailed spatial wind field inferred from remote weather stations, no required instrument telemetry, no video integration in first slice. Do not infer heading, true wind speed, current, or sailor intent from GPS alone. Use one empirical polar with documented population and conditions. Do not substitute a Mark 1 split ranking for official overall or race finish results.
+
+## Architecture and data flow
+1. Source inventory: race identity, sail label, source URI, immutable compressed and decompressed hashes, point count, availability and exclusions.
+2. Observation adapter: original point ordinal, raw timestamp and coordinates, parsed UTC, validation outcome. Preserve raw source externally; derived tables never replace it.
+3. Motion: adjacent valid observations, support interval, distance metres, speed m/s, course over ground, gap flags. Current normalization sorts and deduplicates; review whether it creates synthetic adjacency across rejected records or reversals before accepting real data.
+4. Course/event layer: race boundaries, moving rabbit gate, leg boundaries, tacks, gybes, mark approaches and roundings. Stable IDs and explicit links to supporting fixes. Distinguish provisional from confirmed labels.
+5. Environment: wind direction estimate, source, confidence, temporal support, alternatives and manual correction. No fabricated precision.
+6. Benchmark: official overall top 15, separate race-specific published finish cohort (size unresolved), selectable individual boat. Record source URL, retrieval date, ties and exclusions.
+7. Metrics: comparable-progress time gap, distance and boat lengths, VMC toward chosen target versus VMG relative to wind, speed/pointing tradeoff, maneuver entry/execution/recovery. Avoid double counting overlapping loss windows.
+8. Evidence and presentation: ranked observations, uncertainty, linked plot ranges and debrief questions. Developer tutorial explains contracts, dependencies, versioning, test evidence and change impact.
+
+## Storage decision experiment
+Compare nested JSON, normalized relational/Parquet tables and a hybrid readable event export plus analytical tables. Run identical queries: locate a fix by original ordinal; retrieve all boats on leg 4; compare gap at common progress; find maneuver windows; trace a coaching claim to original fixes. Measure correctness, runtime, artifact size, memory and complexity. Graph database is optional only if evidence warrants it. Candidate Python/Polars/DuckDB/Plotly stack is not a binding selection.
+
+## Implementation inventory and branch policy
+Main contains architecture research, HTML documentation, coach/ingest.py and tests/test_ingest.py. Owner subsequently approved feature branches with validated merges to main, superseding the earlier direct-main-only instruction. Existing architecture and GPS branches have zero unmerged commits as verified before KML development.
+Active branch prototype/kml-adapter:
+- 3c61fb8: coach/kml.py, independent gzip/plain XML Point adapter.
+- ce56f0e: tests/test_kml.py, synthetic hash/order/malformed tests.
+- 45ad99d: coach/inspect_track.py, JSON inspection command.
+No test execution confirmed; do not mark branch ready or merged.
+Known source retrieved as base64: dhagan/hayling-vpp, main, tractrac/data/WC-Hayling-2026/race1-fleet/USA-9252.kml.gz, Git blob 88cd4ed83deaef067f8d6284ded4b1b2928dc23a. Actual decompression and counts not yet verified. Legacy graph documentation describes one Point per Placemark; adapter assumes TimeStamp/when, which must be checked against bytes.
+
+## Reproduction and acceptance
+From repository root run python -m unittest discover -s tests -v. On active branch run python -m coach.inspect_track PATH_TO_ORIGINAL_KML_GZ. Compare hashes/counts with legacy manifest, inspect rejected rows and gap distribution, verify speed units and plausible ranges. Record command, commit, input hash, actual output and failure details. Never treat a synthetic fixture as real race validation.
+Next deliverable: readable actual track inventory and normalized sample, then synchronized track/speed replay. Next gate: manually verify moving start and leg boundaries; then event graph and loss accounting. Race 1 acceptance requires reproducible evidence for 9252 and comparison boats, not merely code or a diagram.
+
+## Risk and unresolved decision log
+- Exact fleet inventory, official results source and race cohort size not established.
+- Rabbit selection rule and actual gate track must be verified.
+- GPS-derived wind is ambiguous; uncertainty must flow into metrics.
+- Comparable progress definition and treatment of mark offsets require validation.
+- Current adapter does not yet preserve all source fields in derived output; source identity remains available via hashes and ordinal.
+- Competitor research claims require source verification; do not claim market uniqueness.
+- Wiki write capability not available through current connector; canonical Markdown remains in repo. No public visibility change authorized.
+- No background worker or scheduled execution confirmed.
+
+## Reading map
+[Agent rules](../AGENTS.md) · [Architecture review](architecture-review.md) · [Detailed architecture and R01–R10](architecture-draft.md) · [Competitive review](competitive-review.md) · [Additional evidence](competitive-evidence-2.md) · [Final analysis](final-analysis.md) · [Acceptance tests](prototype-acceptance.md) · [Developer dashboard](../docs/index.html).
+
+## Handoff maintenance
+After each feature, append what changed, why, commit/branch, exact test results, actual artifact paths, unresolved defects, and the next executable step. Keep historical decisions with supersession notes rather than silently rewriting them. The handoff should let a new engineer resume without access to the conversation.
