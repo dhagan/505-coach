@@ -1,6 +1,6 @@
-# Architecture review — draft 1
+# Architecture specification — revision 2
 
-Decision requested: approve a logical architecture and a one-race evaluation, not implementation. 
+Owner authorized incremental prototype development; candidate architecture remains subject to empirical validation. 
 
 ## Options
 | Model | Readability | Fleet queries | Lineage | Tradeoff |
@@ -41,4 +41,20 @@ Prototype nested JSON and relational/hybrid on identical inputs; measure elapsed
 
 ## Build and review
 Stages: ingest → normalize → cohort → course/start → events/wind → metrics → evidence → report. Version contracts, use dependency hashes to invalidate downstream artifacts, expose stage status and tests. Candidate CI: GitHub Actions, unit tests for geometry and boundaries, schema validation, golden fixtures, integration and reproducibility tests. Tutorial: change recovery threshold, run affected stage, inspect diff, rerun dependent metrics/report, review tests. No tests executed yet.
-Acceptance: one race with manually reviewed examples of gate, tacks, gybes, composite rounding, gaps and leg losses; verify cohort against results, trace every metric, quantify uncertainty and reconcile progress accounting. Then expand to regatta. Data inventory, external research, exact race rules and empirical validation remain open. No implementation approved.
+Acceptance: one race with manually reviewed examples of gate, tacks, gybes, composite rounding, gaps and leg losses; verify cohort against results, trace every metric, quantify uncertainty and reconcile progress accounting. Then expand to regatta. Data inventory, external research, exact race rules and empirical validation remain open. Incremental implementation authorized; validation remains open.
+
+## Normative product requirements — competitive research integration
+Sources: competitive-review.md, competitive-evidence-2.md, final-analysis.md. Vendor claims are not independent performance measurements.
+| ID | Requirement | Acceptance |
+|---|---|---|
+| R01 | Linked track, chart, event and evidence selection | Selecting a tack updates all views to the same time/event |
+| R02 | Official overall top 15, race cohort, and selectable comparison boat | Preserve published membership even when tracks are missing; show coverage |
+| R03 | Comparable-progress gaps in seconds, metres and boat lengths; VMC to mark distinct from wind-relative VMG | Reconcile segment and leg gaps; state boat length and projection assumptions |
+| R04 | Wind source, confidence, spatial/time support and manual correction | Conflicting observations yield uncertainty; no fabricated true wind speed |
+| R05 | Maneuver entry, execution, recovery and rounding overlays | Trace each phase to original fixes and compare matched baselines |
+| R06 | Moving rabbit gate, separate from fixed-line start | Verify candidate against track geometry and event rules; flag ambiguity |
+| R07 | Ranked coaching evidence and debrief questions | Each finding links to metrics, alternatives and confidence; no inferred intent |
+| R08 | Same-day upload-to-debrief workflow | Measure elapsed time on one race; no target claimed until baseline measured |
+| R09 | Optional richer sensor channels, not required for initial GPS workflow | Missing heading, heel, water speed and wind sensors do not prevent supported ground-track metrics |
+| R10 | Reproducible developer dashboard | Expose schema versions, dependency hashes, test results and change-impact tutorial |
+Video synchronization is deferred as an optional extension. AI coaching, GPS wind inference and gap analysis are existing market capabilities, not unique differentiators. Moving-gate support in competing products is unknown. Hayling VPP is a source of data and candidate methods only.
