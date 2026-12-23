@@ -1,0 +1,36 @@
+# Engineering tasks
+Canonical actionable backlog. Architecture: architecture-draft.md. History: work-log.md. Handoff: handoff.md. Check off only with evidence.
+
+## P0 — current
+- [ ] T01 Expand architecture draft into consolidated factual specification; preserve R01–R10; add schemas, algorithms, evidence, diagrams, quantitative acceptance and traceability.
+- [ ] T02 Execute existing ingestion and KML regression tests; record exact results.
+- [ ] T03 Decode original Race 1 USA-9252 KML gzip; verify timestamp structure, hashes, counts and gaps.
+- [ ] T04 Inspect invalid/duplicate/reversed timestamps and adjacency; correct adapter/normalizer as needed.
+- [ ] T05 Produce actual readable inspection output; merge prototype/kml-adapter only after validation.
+- [ ] T06 Inventory Race 1 fleet and official results; establish overall top 15 and resolve race cohort size.
+
+## P1 — one-race vertical slice
+- [ ] T07 Compare nested JSON and relational/hybrid storage on identical inputs.
+- [ ] T08 Synchronized track and speed replay (R01,R09).
+- [ ] T09 Verify rabbit selection rule and moving gate geometry (R06).
+- [ ] T10 Infer and manually review legs, tacks, gybes and roundings (R05).
+- [ ] T11 Evaluate fleet wind inference and uncertainty (R04).
+- [ ] T12 Build empirical polar and benchmark cohorts (R02).
+- [ ] T13 Compute comparable-progress gaps and nonoverlapping loss windows; test 9252 Race 1 leg 4 hypothesis (R03).
+- [ ] T14 Generate ranked evidence and debrief questions (R07).
+- [ ] T15 Measure upload-to-debrief elapsed time (R08).
+- [ ] T16 Developer dashboard, dependency tracking, reproducibility tutorial (R10).
+
+## Documentation and delivery
+- [ ] T17 Verify competitor source claims.
+- [ ] T18 Sync private Wiki when supported; no public visibility changes.
+- [ ] T19 Review one-race acceptance before expanding to regatta.
+
+## Completed implementation (not validation)
+- [x] Architecture draft R01–R10 and prototype acceptance plan committed.
+- [x] Initial normalization and synthetic tests merged.
+- [x] KML adapter, tests and inspection CLI committed on prototype/kml-adapter.
+- [x] Chronological work log and expanded handoff created.
+- [x] Canonical task backlog created.
+
+Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. No tests or real-data validation currently confirmed.
