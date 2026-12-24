@@ -1,0 +1,7 @@
+{
+  "schema_version": "analysis-config-1",
+  "subject_sail": "USA 9252",
+  "overall_cohort_size": 15,
+  "race_cohort_size": 15,
+  "individual_reference_sail": null
+}
