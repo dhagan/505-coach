@@ -11,7 +11,7 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 
 ## P1 — one-race vertical slice
 - [ ] T07 [Observation-level nested JSON, indexed SQLite, and Parquet/PyArrow benchmark measured with exact parity](validation/storage-observation-benchmark.md); reviewed event/metric query comparisons and DuckDB/hybrid evaluation remain pending.
-- [ ] T08 Synchronized track and speed replay (R01,R09).
+- [ ] T08 [Synchronized track and speed replay implemented; real-data model verified](validation/replay.md) (R01,R09); synthetic browser CI pending; reviewed-event linkage downstream.
 - [ ] T09 Verify rabbit selection rule and moving gate geometry (R06).
 - [ ] T10 Infer and manually review legs, tacks, gybes and roundings (R05).
 - [ ] T11 Evaluate fleet wind inference and uncertainty (R04).
@@ -33,4 +33,4 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 - [x] Chronological work log and expanded handoff created.
 - [x] Canonical task backlog created.
 
-Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint 54d02b6 on prototype/race1-validation: 20 tests passed in Actions, including both storage parity tests. All 91 manifest inputs verified; T06 configurable-cohort checkpoint d011355 passed 24 local tests; analytical acceptance remains open. Next T08 replay; T07 remains partial.
+Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint 54d02b6 on prototype/race1-validation: 20 tests passed in Actions, including both storage parity tests. All 91 manifest inputs verified; T06 configurable-cohort checkpoint d011355 passed 24 local tests; analytical acceptance remains open. T08 replay implemented and 29 local tests passed; browser CI pending. T07 remains partial.
