@@ -1,0 +1,360 @@
+{
+  "repository": "dhagan/hayling-vpp",
+  "commit": "045bb1ce166512aa79f2e6244778df583aecccc0",
+  "station_positions": {
+    "Bramblemet": {
+      "latitude_deg": 50.790166666666664,
+      "longitude_deg": -1.2858333333333334,
+      "source_url": "https://www.bramblemet.co.uk/about.aspx"
+    },
+    "Cambermet": {
+      "latitude_deg": 50.797333333333334,
+      "longitude_deg": -0.8995,
+      "source_url": "https://www.cambermet.co.uk/about.aspx"
+    },
+    "Chimet": {
+      "latitude_deg": 50.7575,
+      "longitude_deg": -0.9431666666666667,
+      "source_url": "https://www.chimet.co.uk/about.aspx"
+    },
+    "Sotonmet": {
+      "latitude_deg": 50.8835,
+      "longitude_deg": -1.3943333333333334,
+      "source_url": "https://www.sotonmet.co.uk/about.aspx"
+    }
+  },
+  "notes": [
+    "Wind UTC offset +60 follows legacy July local-time documentation; verify archive convention before using for wind shift alignment.",
+    "Emsmet operator technical page reports 54\u00b049.725 N, inconsistent with Emsworth Channel; do not invent corrected latitude. Position unavailable pending verification.",
+    "Current grids are archived model estimates, not measurements."
+  ],
+  "sources": [
+    {
+      "kind": "wind",
+      "local_name": "Bra06Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Bramblemet_2026-07-06_to_2026-07-12/Bra06Jul2026.csv",
+      "git_blob_sha1": "41a81f6c653f46558964ae1d65665c6d98415acc",
+      "station": "Bramblemet",
+      "date_local": "2026-07-06",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Bra07Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Bramblemet_2026-07-06_to_2026-07-12/Bra07Jul2026.csv",
+      "git_blob_sha1": "41156541123c5a0e93e334e35d3539050399bf48",
+      "station": "Bramblemet",
+      "date_local": "2026-07-07",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Bra08Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Bramblemet_2026-07-06_to_2026-07-12/Bra08Jul2026.csv",
+      "git_blob_sha1": "05c6dbe9e79409a8265dfd309b4512f03c9b25d2",
+      "station": "Bramblemet",
+      "date_local": "2026-07-08",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Bra09Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Bramblemet_2026-07-06_to_2026-07-12/Bra09Jul2026.csv",
+      "git_blob_sha1": "df832ea319aa9c8aa982b1c99c8c40aa1c2252fb",
+      "station": "Bramblemet",
+      "date_local": "2026-07-09",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Bra10Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Bramblemet_2026-07-06_to_2026-07-12/Bra10Jul2026.csv",
+      "git_blob_sha1": "238047106edbafacdcfb1284d4412041d89fbc75",
+      "station": "Bramblemet",
+      "date_local": "2026-07-10",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Bra11Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Bramblemet_2026-07-06_to_2026-07-12/Bra11Jul2026.csv",
+      "git_blob_sha1": "6bd9f5c0be121409672592d89b989a57bd21cee7",
+      "station": "Bramblemet",
+      "date_local": "2026-07-11",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Bra12Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Bramblemet_2026-07-06_to_2026-07-12/Bra12Jul2026.csv",
+      "git_blob_sha1": "c5289343cb44519067424f73fa2fb389c18fb259",
+      "station": "Bramblemet",
+      "date_local": "2026-07-12",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Cam06Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Cambermet_2026-07-06_to_2026-07-12/Cam06Jul2026.csv",
+      "git_blob_sha1": "1afbce5c9cd2604ca2874aa4d6d9d6008b00bbc4",
+      "station": "Cambermet",
+      "date_local": "2026-07-06",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Cam07Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Cambermet_2026-07-06_to_2026-07-12/Cam07Jul2026.csv",
+      "git_blob_sha1": "293733631fa42bda450793be3fca83a8a9851035",
+      "station": "Cambermet",
+      "date_local": "2026-07-07",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Cam08Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Cambermet_2026-07-06_to_2026-07-12/Cam08Jul2026.csv",
+      "git_blob_sha1": "cab0288717ad91ff17fc0b2b14bae014d319f1a4",
+      "station": "Cambermet",
+      "date_local": "2026-07-08",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Cam09Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Cambermet_2026-07-06_to_2026-07-12/Cam09Jul2026.csv",
+      "git_blob_sha1": "b52f1b376302e035fbe99c95ccce352165f2ac88",
+      "station": "Cambermet",
+      "date_local": "2026-07-09",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Cam10Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Cambermet_2026-07-06_to_2026-07-12/Cam10Jul2026.csv",
+      "git_blob_sha1": "450d2e6d460a54eb2eda716d07f2d1bd8b35784f",
+      "station": "Cambermet",
+      "date_local": "2026-07-10",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Cam11Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Cambermet_2026-07-06_to_2026-07-12/Cam11Jul2026.csv",
+      "git_blob_sha1": "6d5fe3556162e71d93812729ad3a31c7c92c09fb",
+      "station": "Cambermet",
+      "date_local": "2026-07-11",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Cam12Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Cambermet_2026-07-06_to_2026-07-12/Cam12Jul2026.csv",
+      "git_blob_sha1": "06403780e90bd37da587c1824a4a8848ce56c2e5",
+      "station": "Cambermet",
+      "date_local": "2026-07-12",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Chi06Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Chimet_2026-07-06_to_2026-07-12/Chi06Jul2026.csv",
+      "git_blob_sha1": "7e7a79f526f305e257d30195c2e139dd9c2b2067",
+      "station": "Chimet",
+      "date_local": "2026-07-06",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Chi07Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Chimet_2026-07-06_to_2026-07-12/Chi07Jul2026.csv",
+      "git_blob_sha1": "ce6bcb8d189738b0e01c42395c991e60922f7f30",
+      "station": "Chimet",
+      "date_local": "2026-07-07",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Chi08Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Chimet_2026-07-06_to_2026-07-12/Chi08Jul2026.csv",
+      "git_blob_sha1": "1e841b60e1c79fdc62c32f0cc742562e7d4c704a",
+      "station": "Chimet",
+      "date_local": "2026-07-08",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Chi09Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Chimet_2026-07-06_to_2026-07-12/Chi09Jul2026.csv",
+      "git_blob_sha1": "bd4ab786a35070745632cbf6383c995f989a960c",
+      "station": "Chimet",
+      "date_local": "2026-07-09",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Chi10Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Chimet_2026-07-06_to_2026-07-12/Chi10Jul2026.csv",
+      "git_blob_sha1": "df24e47b2524c2e9aa8b304f2c301430c846c8ea",
+      "station": "Chimet",
+      "date_local": "2026-07-10",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Chi11Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Chimet_2026-07-06_to_2026-07-12/Chi11Jul2026.csv",
+      "git_blob_sha1": "3cce5796156a50623bb666da04a2541686991f1d",
+      "station": "Chimet",
+      "date_local": "2026-07-11",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Chi12Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Chimet_2026-07-06_to_2026-07-12/Chi12Jul2026.csv",
+      "git_blob_sha1": "5cf51915c669b03961f0139fcd1628a98df99054",
+      "station": "Chimet",
+      "date_local": "2026-07-12",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Ems06Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Emsmet_2026-07-06_to_2026-07-12/Ems06Jul2026.csv",
+      "git_blob_sha1": "22c6fb5fdc037cf7ffa0b0a857ea564459414c68",
+      "station": "Emsmet",
+      "date_local": "2026-07-06",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Ems07Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Emsmet_2026-07-06_to_2026-07-12/Ems07Jul2026.csv",
+      "git_blob_sha1": "5262b6c2b068f54e42dce2413ea3625d12ce008c",
+      "station": "Emsmet",
+      "date_local": "2026-07-07",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Ems08Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Emsmet_2026-07-06_to_2026-07-12/Ems08Jul2026.csv",
+      "git_blob_sha1": "7073211c4b13d9c10c4716b0eea45980e7917947",
+      "station": "Emsmet",
+      "date_local": "2026-07-08",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Ems09Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Emsmet_2026-07-06_to_2026-07-12/Ems09Jul2026.csv",
+      "git_blob_sha1": "a9c11ead6186b1c6c2557a2b6a75b20c33e9b966",
+      "station": "Emsmet",
+      "date_local": "2026-07-09",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Ems10Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Emsmet_2026-07-06_to_2026-07-12/Ems10Jul2026.csv",
+      "git_blob_sha1": "dc6fcf7a20116255e12b47668f7a15626f1b932d",
+      "station": "Emsmet",
+      "date_local": "2026-07-10",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Ems11Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Emsmet_2026-07-06_to_2026-07-12/Ems11Jul2026.csv",
+      "git_blob_sha1": "20cdb49e0f0fd2aca90df940a317608b9893a0b8",
+      "station": "Emsmet",
+      "date_local": "2026-07-11",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Ems12Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Emsmet_2026-07-06_to_2026-07-12/Ems12Jul2026.csv",
+      "git_blob_sha1": "dc09a376b25eeeb4af795e5d0e2590c3537ff0aa",
+      "station": "Emsmet",
+      "date_local": "2026-07-12",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Sot06Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Sotonmet_2026-07-06_to_2026-07-12/Sot06Jul2026.csv",
+      "git_blob_sha1": "462b02c5504454943f115bf551e963e2b8226a97",
+      "station": "Sotonmet",
+      "date_local": "2026-07-06",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Sot07Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Sotonmet_2026-07-06_to_2026-07-12/Sot07Jul2026.csv",
+      "git_blob_sha1": "6c2391e18b15b4161c13a1d206cc198cc617ff59",
+      "station": "Sotonmet",
+      "date_local": "2026-07-07",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Sot08Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Sotonmet_2026-07-06_to_2026-07-12/Sot08Jul2026.csv",
+      "git_blob_sha1": "81199a083479339f85921d44537bfcae1710bf5f",
+      "station": "Sotonmet",
+      "date_local": "2026-07-08",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Sot09Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Sotonmet_2026-07-06_to_2026-07-12/Sot09Jul2026.csv",
+      "git_blob_sha1": "384a5dc88ed8f7bd9caea6c2e777147b9dd3d336",
+      "station": "Sotonmet",
+      "date_local": "2026-07-09",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Sot10Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Sotonmet_2026-07-06_to_2026-07-12/Sot10Jul2026.csv",
+      "git_blob_sha1": "82f491f06ef11013348e44741267fef3e466442e",
+      "station": "Sotonmet",
+      "date_local": "2026-07-10",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Sot11Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Sotonmet_2026-07-06_to_2026-07-12/Sot11Jul2026.csv",
+      "git_blob_sha1": "7bf163a1100ecb22867b6d6a654fd367d7cbe28b",
+      "station": "Sotonmet",
+      "date_local": "2026-07-11",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "wind",
+      "local_name": "Sot12Jul2026.csv",
+      "path": "tractrac/data/WC-Hayling-2026/weather/Sotonmet_2026-07-06_to_2026-07-12/Sot12Jul2026.csv",
+      "git_blob_sha1": "bbe3aef33dc9968acae54a9c6fa1cab19707aa55",
+      "station": "Sotonmet",
+      "date_local": "2026-07-12",
+      "offset_minutes": 60
+    },
+    {
+      "kind": "current",
+      "local_name": "current-2026-12-08T075518Z.json",
+      "path": "analyze-race-v2/data/current/current-2026-12-08T075518Z.json",
+      "git_blob_sha1": "0067d876ded2a4afa3a0b0b8d9150071dfd66bee"
+    },
+    {
+      "kind": "current",
+      "local_name": "current-2026-12-08T082148Z.json",
+      "path": "analyze-race-v2/data/current/current-2026-12-08T082148Z.json",
+      "git_blob_sha1": "f8c3df6f28135c34102f0038b2fcdf1f1f64ea61"
+    }
+  ]
+}
