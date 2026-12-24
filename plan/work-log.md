@@ -148,3 +148,13 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Failed attempt: the first agreement test passed leg 1 at 0.54 because of which windows it sampled. It now keeps the weakest result (0.19), so leg 1 is unknown.
 - SAP source read, not run. Ideas not yet in the plan are listed in [results-pages.md](results-pages.md) and await the owner's choice; no tasks were added for them.
 - Next: owner review of leg 4 headers, then T22 and T28.
+
+## 2026-12-24 - Coaching questions, speed per tack, overstanding, top of the beat, turn cost
+- Built in the T10b session on `claude/t10b-maneuver-phases-22bed6`; the owner approved the merge there. main fast-forwarded to 02c7a75. Local suite: 164 tests, OK (1 skipped, PyArrow absent). Browser check on made-up data: 32 pages at 1280 and 390 px, no page errors.
+- T22 [speed per tack](validation/race1-straightline.md): upwind, USA 9252 matched the race top 15 and neither tack was clearly weaker. Downwind on port it sailed faster but higher, losing about 74 m, on 3 tacks only.
+- T28 [laylines](validation/race1-laylines.md): no clear overstand for USA 9252; one tack too close to call. The 10 s threshold is a placeholder.
+- T34 [top of the beat](validation/race1-topcone.md): leg 4, last 300 m took 2:08 against a typical 1:27 for the race top 15, with 2 tacks against none.
+- T23 [turn cost](validation/race1-turncost.md): USA 9252's tacks cost about the same as the top boats'. One leg 5 gybe cost about 48 m.
+- Added [25 coaching questions](coaching-questions.md) as the results front page, and a maneuver review page. The page plan in that document is still a proposal.
+- None of these results has been reviewed by hand. tasks.md and specification.md are unchanged and await the owner's permission.
+- Next: T26 start and T29 side of the beat, in the T10b session, on a branch.
