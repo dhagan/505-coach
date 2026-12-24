@@ -98,6 +98,8 @@ def check(site, channel=None):
                 for i in range(boats.count()):  # includes boats with no track
                     page.locator("#boat").select_option(index=i)
                     assert page.locator("#summary").inner_text().strip()
+                go("/0/.private/results.html")
+                assert page.locator("#questions [data-question]").count() == 25
                 go("/0/.private/results.html#tacks")
                 page.reload()  # an address that differs only after the # does not reload by itself
                 page.locator("#boat").select_option("USA 1")

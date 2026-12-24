@@ -150,6 +150,72 @@ const ResultsModel = (() => {
   }
 
   const pad = n => String(n).padStart(2, "0");
+  const middle = xs => { const s = xs.slice().sort((a, b) => a - b), n = s.length >> 1; return !s.length ? null : s.length % 2 ? s[n] : (s[n - 1] + s[n]) / 2; };
+  const sized = (v, unit, digits) => Math.abs(v).toFixed(digits) + " " + unit;
+  const more = (v, unit, up, down) => sized(v, unit, 0) + " " + (v > 0 ? up : down);
+
+  /* This boat's timed legs beside the middle race-top boat, itself left out. */
+  function legGaps(data, boat) {
+    const rivals = data.boats.filter(b => b.in_race_cohort && b.sail !== boat.sail);
+    return boat.legs.flatMap(l => {
+      const theirs = rivals.map(b => b.legs.find(x => x.leg === l.leg)).filter(x => x && x.elapsed_s !== undefined);
+      if (l.elapsed_s === undefined || theirs.length < 3) return [];
+      return [{leg: l.leg, name: legName(l), boats: theirs.length, seconds: l.elapsed_s - middle(theirs.map(x => x.elapsed_s)),
+        metres: l.supported_distance_m - middle(theirs.map(x => x.supported_distance_m))}];
+    });
+  }
+  /* A difference counts only when it is at least twice its standard error. */
+  function against(row, side, key) {
+    const x = row[side], error = x[key.replace(/_[a-z]+$/, "_error")];
+    if (!x.seconds || error === null || error === undefined) return null;
+    return {value: x[key], clear: Math.abs(x[key]) >= 2 * error};
+  }
+
+  /* Short answers to the coaching questions, or null where nothing can answer yet. */
+  function answer(data, boat, id) {
+    const top = "the race top " + data.cohort_sizes.race, partly = (text, missing) => ({state: "partly", text, missing});
+    const straight = kind => data.straightline && boat.straightline.find(c => c.kind === kind && c.cohort === "race");
+    const sides = (row, key, words) => ["starboard", "port"].every(side => against(row, side, key)?.clear === false) ? "no clear difference on either tack." : ["starboard", "port"].map(side => {
+      const d = against(row, side, key);
+      return (side === "port" ? "on port " : "on starboard ") + (d === null ? "not enough to compare" : !d.clear ? "no clear difference" : words(d.value));
+    }).join(", ") + ".";
+    if (id === "where-lost" || id === "why-lost") {
+      const gaps = legGaps(data, boat);
+      if (!gaps.length) return null;
+      if (id === "where-lost") {
+        const worst = gaps.slice().sort((a, b) => b.seconds - a.seconds).filter(g => g.seconds >= 1).slice(0, 2);
+        return partly(!worst.length ? "No leg was slower than the middle of " + top + "." : worst.map(g => g.name.replace(": ", " (") + ") took " + more(g.seconds, "s", "longer", "less")).join(", and ") +
+          ", compared with the middle of " + top + ".", "Boats that sailed at other times had other wind.");
+      }
+      const total = gaps.reduce((n, g) => n + g.metres, 0), big = gaps.reduce((a, b) => b.metres > a.metres ? b : a);
+      return partly("Over " + gaps.length + " legs you sailed " + more(total, "m", "further", "less") + " than the middle of " + top +
+        (big.metres > 0 ? ", with " + sized(big.metres, "m", 0) + " of it on leg " + big.leg : "") + ".", "The cost has not been split between speed, distance and turns yet.");
+    }
+    if (id === "headers" && data.tacks) {
+      const rows = boat.tacks.filter(r => data.tacks.legs.find(l => l.leg === r.leg).shift_status === "supported");
+      const add = k => rows.reduce((n, r) => n + r.tacks.reduce((m, t) => m + t.state_seconds[k], 0), 0), known = add("header") + add("lift") + add("average");
+      if (!known) return null;
+      return partly("On leg " + rows.map(r => r.leg).join(" and ") + ", about " + about(add("header")) + " out of " + duration(known) + ".", "The other beats had no clear wind shift.");
+    }
+    if (id === "tack-count" && data.straightline) {
+      const rivals = data.boats.filter(b => b.in_race_cohort && b.sail !== boat.sail);
+      const parts = boat.straight_legs.filter(x => x.kind === "beat").flatMap(x => {
+        const theirs = rivals.map(b => b.straight_legs.find(y => y.leg === x.leg)).filter(Boolean).map(y => y.turns);
+        return theirs.length < 3 ? [] : ["leg " + x.leg + ": " + x.turns + " against " + middle(theirs)];
+      });
+      return parts.length ? partly("Tacks on " + parts.join("; on ") + " for the middle of " + top + ".", "This does not say whether each tack was worth it, and tacks inside a mark rounding are not counted.") : null;
+    }
+    const up = straight("beat"), down = straight("run");
+    const speed = v => sized(v, "m/s", 2) + (v > 0 ? " faster" : " slower"), angle = v => sized(v, "degrees", 1) + (v > 0 ? " lower" : " higher");
+    const progress = v => sized(v, "m/s", 2) + (v > 0 ? " better" : " worse");
+    if (up && id === "up-speed") return {state: "answered", text: "Speed: " + sides(up, "speed_mps", speed)};
+    if (up && id === "up-angle") return {state: "answered", text: "Angle: " + sides(up, "angle_deg", angle) + " Progress upwind: " + sides(up, "progress_mps", progress)};
+    if (up && id === "weak-tack") return up.result.status === "clear_difference" ? partly("Upwind you did worse on " + up.result.weaker + ".", "One race is too few tacks to trust this.") :
+      partly(up.result.status === "unknown" ? "There was too little sailing on one tack to say." : "Not that we can see upwind in this race.", "One race is too few tacks to be sure.");
+    if (down && id === "down-angle") return partly("Angle: " + sides(down, "angle_deg", angle) + " Progress downwind: " + sides(down, "progress_mps", progress), "This rests on only a few gybes.");
+    return null;
+  }
+
   function duration(seconds) {
     const s = Math.round(seconds), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
     return h ? h + ":" + pad(m) + ":" + pad(s % 60) : m + ":" + pad(s % 60);
@@ -157,6 +223,6 @@ const ResultsModel = (() => {
   const clock = us => new Date(Math.round(us / 1e6) * 1000).toISOString().slice(11, 19);
   /* Rounds down so that incomplete coverage never reads as 100%. */
   const percent = x => x === 1 ? "100%" : (Math.floor(x * 1000) / 10).toFixed(1) + "%";
-  return {WHOLE, LABELS, create, resolve, unpack, eventNote, legNote, legName, trackReason, duration, clock, percent, windAt, tackNote};
+  return {WHOLE, LABELS, create, resolve, unpack, eventNote, legNote, legName, trackReason, duration, clock, percent, windAt, tackNote, legGaps, answer};
 })();
 if (typeof module !== "undefined") module.exports = ResultsModel;

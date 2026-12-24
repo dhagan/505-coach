@@ -126,7 +126,10 @@ def verdict(port, starboard, cfg):
 def analyse(event_graph, maneuvers, cohorts, boats, tacks_cfg, cfg):
     refs, work = sailing(event_graph, maneuvers, boats, tacks_cfg)
     kinds = {leg: KINDS.get(r["turn_label"]) for leg, r in refs.items()}
-    by_boat, rows = defaultdict(list), []
+    by_boat, rows, turns = defaultdict(list), [], defaultdict(int)
+    for m in maneuvers["maneuvers"]:
+        if m.get("type") in KINDS and m["leg"]:
+            turns[m["sail"], m["leg"]] += 1
     for leg in sorted(refs):
         if kinds[leg] is None:
             continue
@@ -136,6 +139,7 @@ def analyse(event_graph, maneuvers, cohorts, boats, tacks_cfg, cfg):
             by_boat[sail] += blocks(boats[sail], leg, kinds[leg], to_mark, parts, clear, tacks_cfg, cfg)
             own = {side: [p for p in parts if p[2] == side and p[:2] in clear] for side in SIDES}
             rows.append(dict(sail=sail, source_id=boat["source_id"], leg=leg, leg_id=node["id"], kind=kinds[leg],
+                             turns=turns[sail, leg],
                              **{side: measure(own[side], kinds[leg], to_mark) if own[side] else None for side in SIDES}))
     members = {name: [m["tracker_sail"] for m in cohorts[name]] for name in COHORTS}
     index = {name: defaultdict(list) for name in COHORTS}

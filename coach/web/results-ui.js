@@ -4,7 +4,7 @@
   const M = ResultsModel, R = ReplayModel, store = M.create(data);
   const $ = id => document.getElementById(id);
   const knots = mps => mps * 1.9438444924406;
-  let view = "overview", playing = false, frame = 0, last = 0, drawn = null;
+  let view = "questions", playing = false, frame = 0, last = 0, drawn = null;
 
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
@@ -50,7 +50,7 @@
 
   function showView() {
     const wanted = location.hash.slice(1);
-    view = data.views.some(v => v.id === wanted) ? wanted : "overview";
+    view = data.views.some(v => v.id === wanted) ? wanted : "questions";
     for (const v of data.views) {
       $("view-" + v.id).hidden = v.id !== view;
       if (v.id === view) $("nav-" + v.id).setAttribute("aria-current", "page");
@@ -83,6 +83,20 @@
     for (const p of document.querySelectorAll(".scope")) p.textContent = s.interval ?
       "It will cover your current selection: " + s.sail + ", " + s.label + ", " + when + "." :
       "Your current selection, " + s.sail + ", " + s.label + ", has no time. " + s.note;
+  }
+
+  /* The way in: every coaching question, with what this race can say about it. */
+  function questions() {
+    const boat = store.boat(), all = data.questions.flatMap(g => g.questions), found = new Map(all.map(q => [q.id, M.answer(data, boat, q.id)]));
+    const count = state => all.filter(q => (found.get(q.id)?.state || "not yet") === state).length;
+    fill("questions",
+      el("p", {}, all.length + " questions to ask after a race. For " + boat.sail + " we can answer " + count("answered") + ", partly answer " + count("partly") + ", and " + count("not yet") + " are not ready yet."),
+      el("p", {className: "small muted"}, "Answers are for the whole race and come from GPS, not a wind instrument. Nobody has checked them by hand yet."),
+      ...data.questions.flatMap(g => [el("h3", {}, g.title), el("ul", {className: "questions"}, ...g.questions.map(q => { const a = found.get(q.id);
+        return el("li", {"data-question": q.id, "data-state": a ? a.state : "not yet"}, el("strong", {}, q.text),
+          a ? el("p", {}, a.text) : el("p", {className: "muted"}, "Not ready yet."),
+          a && a.missing ? el("p", {className: "small muted"}, a.missing) : "",
+          a && q.view ? el("p", {className: "small"}, el("a", {href: "#" + q.view}, "See the evidence")) : ""); }))]));
   }
 
   function overview(s) {
@@ -492,7 +506,7 @@
       $("boat").value = s.sail; $("part").value = s.part;
       $("compare").replaceChildren(option("", "No other boat"), ...sorted.filter(b => b.sail !== s.sail).map(b => option(b.sail, boatText(b))));
       $("compare").value = s.compare || "";
-      picked = null; summary(s); overview(s); legs(s); tacksView(s);
+      picked = null; summary(s); questions(); overview(s); legs(s); tacksView(s);
     }
     before = s;
     drawTrack(s);

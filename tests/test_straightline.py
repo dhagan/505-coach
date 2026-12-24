@@ -46,6 +46,10 @@ class StraightlineTest(unittest.TestCase):
         self.assertAlmostEqual(run["port"]["angle_deg"], 135, delta=.5)
         self.assertGreater(run["port"]["progress_mps"], 4)
 
+    def test_turns_are_counted_on_each_leg(self):
+        turns = {x["leg"]: x["turns"] for x in self.even["boat_legs"] if x["sail"] == "USA 1"}
+        self.assertEqual(turns, {1: BEAT_S // 150, 2: RUN_S // 150})
+
     def test_weaker_tack_is_found_against_the_same_minutes(self):
         c = pick(self.weak)
         self.assertEqual((c["result"]["status"], c["result"]["weaker"]), ("clear_difference", "port"))

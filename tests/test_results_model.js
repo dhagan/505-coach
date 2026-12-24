@@ -110,3 +110,22 @@ test("tack notes are estimates and admit doubt", () => {
   assert.match(note({state: "unknown", state_seconds: {unknown: 162}}, run), /not estimated downwind/);
   assert.match(note({state: "unknown", own_course_lift_deg: -5}, {kind: "beat", shift_status: "unsupported"}), /cannot tell.*5° lower.*wind, steering or current/);
 });
+test("question answers use the race cohort, leave the boat out, and stay silent without data", () => {
+  const leg = (n, s, m) => ({leg: n, name: "A -> B", elapsed_s: s, supported_distance_m: m});
+  const boat = (sail, s, m, cohort = true) => ({sail, in_race_cohort: cohort, legs: [leg(1, s, m), {leg: 2, name: "B -> C"}], tacks: [], straightline: []});
+  const me = boat("ME", 140, 1300), d = {cohort_sizes: {race: 4, overall: 4}, tacks: null, straightline: null,
+    boats: [me, boat("A", 100, 1000), boat("B", 110, 1100), boat("C", 120, 1200), boat("D", 1, 1, false)]};
+  assert.deepEqual(M.legGaps(d, me).map(g => [g.leg, g.seconds, g.metres, g.boats]), [[1, 30, 200, 3]]);
+  assert.match(M.answer(d, me, "where-lost").text, /took 30 s longer/);
+  assert.match(M.answer(d, me, "why-lost").text, /200 m further/);
+  assert.match(M.answer(d, d.boats[1], "where-lost").text, /No leg was slower/);
+  for (const id of ["headers", "tack-count", "up-speed", "weak-tack", "down-angle", "gate-mark"]) assert.equal(M.answer(d, me, id), null);
+  const side = v => ({seconds: 300, speed_mps: v, speed_error: .05, angle_deg: v, angle_error: .5, progress_mps: v, progress_error: .05});
+  me.straightline = [{kind: "beat", cohort: "race", starboard: side(-.3), port: side(.05), result: {status: "no_clear_difference"}}];
+  const s = {...d, straightline: {}};
+  assert.equal(M.answer(s, me, "up-speed").text, "Speed: on starboard 0.30 m/s slower, on port no clear difference.");
+  assert.match(M.answer(s, me, "weak-tack").text, /Not that we can see/);
+  const t = {...s, tacks: {legs: [{leg: 1, kind: "beat", shift_status: "unsupported"}]}, boats: d.boats.map((b, i) => ({...b, straight_legs: [{leg: 1, kind: "beat", turns: i ? 4 : 7}]}))};
+  assert.match(M.answer(t, t.boats[0], "tack-count").text, /leg 1: 7 against 4/);
+  assert.equal(M.answer(t, t.boats[0], "headers"), null);
+});

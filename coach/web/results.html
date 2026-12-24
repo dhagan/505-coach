@@ -57,6 +57,7 @@ h4{font-size:.875rem;margin:0 0 6px;font-weight:600}
 .path{fill:none;stroke:var(--rule);stroke-width:2;stroke-linejoin:round}.path.s-header{stroke:var(--other);stroke-width:4}.path.s-lift{stroke:var(--boat);stroke-width:4}.path.s-average{stroke:var(--muted);stroke-width:2.5}.path.s-unknown{stroke:var(--muted);stroke-width:2;stroke-dasharray:4 4}.path.on{stroke-width:8}
 .wind path{fill:none;stroke:var(--ink);stroke-width:1.5}.wind.mean{opacity:.55}.badge{fill:var(--surface);stroke:var(--muted)}.beat .badge-text{fill:var(--ink);font-weight:600}
 .grid{stroke:var(--grid)}.windline{fill:none;stroke:var(--ink);stroke-width:2}.f-header{fill:var(--other)}.f-lift{fill:var(--boat)}.f-average{fill:var(--muted)}.f-unknown{fill:var(--rule)}
+.questions{list-style:none;padding:0;margin:0}.questions li{padding:10px 0;border-top:1px solid var(--rule)}.questions p{margin:4px 0 0}
 @media(max-width:760px){main,header{padding-left:12px;padding-right:12px}.plots{grid-template-columns:minmax(0,1fr)}.fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fields label:last-child{grid-column:1/-1}.view{padding:16px 12px}canvas{height:290px}.bar-row{grid-template-columns:minmax(0,1fr) auto}.bar-row .track{grid-column:1/-1}.course .leg-row{padding-left:20px}nav a{padding:6px 10px}}
 </style></head>
 <body>
@@ -67,6 +68,7 @@ h4{font-size:.875rem;margin:0 0 6px;font-weight:600}
 <div id="summary" role="status"></div>
 </section>
 <nav aria-label="Results"><ul id="nav"></ul></nav>
+<section class="view" id="view-questions" aria-labelledby="h-questions" hidden><h2 id="h-questions">Questions</h2><div id="questions"></div></section>
 <section class="view" id="view-overview" aria-labelledby="h-overview" hidden><h2 id="h-overview">Overview</h2><div id="overview"></div></section>
 <section class="view" id="view-legs" aria-labelledby="h-legs" hidden><h2 id="h-legs">Legs</h2><div id="legs"></div></section>
 <section class="view" id="view-tacks" aria-labelledby="h-tacks" hidden><h2 id="h-tacks">Tacks and headers</h2><div id="tacks"></div></section>

@@ -116,7 +116,7 @@ def straightline_fixture(graph, cohorts):
                for c in ("race", "overall") for s in ("port", "starboard")]
     return dict(schema_version="straightline-1", method="m", limitations=["Over the ground."], typical=typical,
                 cohorts={k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")},
-                boat_legs=[dict(sail=b["sail"], source_id=b["source_id"], leg=1, kind="beat", starboard=None,
+                boat_legs=[dict(sail=b["sail"], source_id=b["source_id"], leg=1, kind="beat", turns=3, starboard=None,
                                 port=dict(speed_mps=2.8, angle_deg=46.0, progress_mps=1.9)) for b in boats],
                 comparisons=[dict(sail=b["sail"], cohort=c, own_seconds=600.0, **x) for b in boats
                              for c in ("race", "overall")
@@ -197,6 +197,18 @@ class ResultsTest(unittest.TestCase):
             change(bad)
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.build(straightline=bad)
+
+    def test_every_question_has_a_real_task_view_and_place_in_the_plan(self):
+        backlog, plan = ((ROOT / "plan" / f).read_text(encoding="utf-8") for f in ("tasks.md", "coaching-questions.md"))
+        asked = [q for g in self.build()["questions"] for q in g["questions"]]
+        self.assertEqual((len(asked), len({q["id"] for q in asked})), (25, 25))
+        shown = {v["id"] for v in VIEWS if v["available"]} | {None}
+        for q in asked:
+            self.assertIn(q["text"], plan)
+            self.assertIn(q["view"], shown)
+            self.assertTrue(q["tasks"])
+            for t in q["tasks"]:
+                self.assertIn(f"| {t} ", backlog)
 
     def test_unavailable_views_name_a_real_task_and_carry_no_numbers(self):
         backlog = (ROOT / "plan/tasks.md").read_text(encoding="utf-8")

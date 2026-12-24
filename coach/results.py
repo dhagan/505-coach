@@ -27,7 +27,9 @@ LEG_FIELDS = ("leg", "name", "status", "reason", "elapsed_s", "supported_distanc
               "supported_fraction")
 
 # `task` is the backlog item in plan/tasks.md that will supply a missing view.
+QUESTIONS = Path(__file__).resolve().parents[1] / "config" / "coaching-questions.json"
 VIEWS = [
+    dict(id="questions", title="Questions", available=True),
     dict(id="overview", title="Overview", available=True),
     dict(id="legs", title="Legs", available=True),
     dict(id="track", title="Track and speed", available=True),
@@ -173,7 +175,7 @@ def pack_straightline(straightline, boats, cohorts):
                  **{side: dict({k: c[side].get(k) for k in keep}, boats=len(c[side]["boats"]))
                     for side in ("port", "starboard")})
             for c in straightline["comparisons"] if c["sail"] == b["tracker_sail"]]
-        b["straight_legs"] = [{k: x[k] for k in ("leg", "kind", "port", "starboard")}
+        b["straight_legs"] = [{k: x[k] for k in ("leg", "kind", "turns", "port", "starboard")}
                               for x in straightline["boat_legs"] if x["sail"] == b["tracker_sail"]]
     return dict(typical=straightline["typical"], limitations=straightline["limitations"], method=straightline["method"])
 
@@ -200,7 +202,7 @@ def build_payload(observations, cohorts, graph, requested=None, tacks=None, stra
     return dict(schema_version=SCHEMA, race=graph["race"], subject=replay["subject"],
                 start_us=replay["start_us"], end_us=replay["end_us"], event_margin_us=EVENT_MARGIN_S * 1_000_000,
                 controls=[dict(index=c["index"], name=c["name"], kind=c["kind"]) for c in controls],
-                boats=boats, views=VIEWS, tacks=packed, straightline=straight,
+                boats=boats, views=VIEWS, questions=json.loads(QUESTIONS.read_text(encoding="utf-8"))["groups"], tacks=packed, straightline=straight,
                 cohort_sizes=dict(race=cohorts["race_size"], overall=cohorts["overall_size"]),
                 results_status=cohorts["provenance"].get("results_status"),
                 review_status=graph["review_status"], limitations=graph["limitations"],
