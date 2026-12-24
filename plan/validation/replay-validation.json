@@ -10,5 +10,23 @@
     "cohorts_sha256": "5ed68eab9004844fc6a429516e9cf60833cb1250df6577ce17a226841c6adb0c"
   },
   "private_html_sha256": "71979e51d5586f9a5fff05b8e101a6ee7cf2b09a6b9cd065c454bbd29218a5dd",
-  "browser_status": "local Chromium executable missing; synthetic CI browser test pending"
+  "browser_status": "synthetic browser workflow verified; real-data browser run not performed locally (missing executable); real-data JS model checked all fixes and edges",
+  "github_actions": {
+    "code_sha": "1227f74702ce31a3896dbfd09623d68b8f244671",
+    "regression_run": 51494887638,
+    "python_tests": 29,
+    "regression_conclusion": "success",
+    "browser_run": 51494887782,
+    "browser_conclusion": "success",
+    "browser_fixture": {
+      "endpointChecks": 3,
+      "gapChecks": 1,
+      "interactive_controls": "passed",
+      "interpolationChecks": 1,
+      "interval": true,
+      "mobile_width": "passed",
+      "page_errors": 0,
+      "tracks": 3
+    }
+  }
 }
