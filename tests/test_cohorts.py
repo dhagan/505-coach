@@ -77,3 +77,17 @@ class CohortTests(unittest.TestCase):
         self.assertEqual(rows[1]["race_member"], "True")
         self.assertEqual(rows[1]["candidate_for_comparison"], "False")
         self.assertEqual(rows[2]["track_state"], "no_matching_track")
+
+    def test_independently_configurable_memberships_and_reference(self):
+        scores, tracks = self.fixture()
+        result = reconcile(scores, tracks, {"SUI 1004": "CHE 1004"},
+                           subject="USA 1002", race_size=12, overall_size=8,
+                           individual="USA 1005")
+        self.assertEqual(len(result["overall"]), 8)
+        self.assertEqual(len(result["race"]), 12)
+        self.assertEqual(result["individual"]["sail"], "USA 1005")
+        self.assertTrue(result["individual"]["candidate_for_comparison"])
+        with self.assertRaises(ValueError):
+            reconcile(scores, tracks, {}, subject="USA 1002", race_size=10, overall_size=18)
+        with self.assertRaises(ValueError):
+            reconcile(scores, tracks, {}, subject="USA 1002", race_size=10, individual="USA 1002")
