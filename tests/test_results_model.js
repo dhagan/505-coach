@@ -129,3 +129,12 @@ test("question answers use the race cohort, leave the boat out, and stay silent 
   assert.match(M.answer(t, t.boats[0], "tack-count").text, /leg 1: 7 against 4/);
   assert.equal(M.answer(t, t.boats[0], "headers"), null);
 });
+test("overstanding is counted, and doubt is said aloud", () => {
+  const row = (leg, extra) => ({leg, judged: 3, overstood: 0, possible: 0, unknown: 0, overstood_s: 0, extra_m: 0, ...extra});
+  const ask = (...rows) => M.answer({cohort_sizes: {race: 15}, laylines: {}, boats: []}, {sail: "ME", laylines: rows}, "overstood");
+  assert.deepEqual(ask(row(1), row(4)), {state: "answered", text: "Not clearly on legs 1 and 4."});
+  const one = ask(row(1, {possible: 1}), row(4, {overstood: 1, overstood_s: 42, extra_m: 150.4}));
+  assert.deepEqual([one.state, one.text], ["partly", "Once on leg 4, for about 0:40 in all. That added about 150 m."]);
+  assert.match(one.missing, /1 tack was too close/);
+  assert.equal(ask(row(1, {judged: 0})), null);
+});

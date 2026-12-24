@@ -300,6 +300,24 @@
       ...straightLegs(boat)];
   }
 
+  /* Tacks held past the line from which the other tack would have reached the mark. */
+  function overstands(boat) {
+    if (!data.laylines) return [el("p", {}, "Laylines have not been worked out for this page.")];
+    if (!boat.laylines.length) return [el("p", {}, "No beat could be judged for this boat.")];
+    const CALL = {overstood: "Overstood", short: "Overstood, but only briefly", possible: "Too close to call"};
+    const CAUSE = {sailed_past: "Sailed past the line", shift: "The wind moved the line"};
+    const rows = boat.laylines.flatMap(r => r.tacks.map(t => [r.leg, t]));
+    return [el("p", {className: "small muted"}, "You have overstood when you are past the point where the other tack would have reached the mark. We count it only when you were clearly past, for " + data.laylines.short_s + " seconds or more."),
+      ...boat.laylines.map(r => { const peers = data.laylines.typical.filter(t => t.leg === r.leg);
+        return el("p", {}, "Leg " + r.leg + ": " + (!r.judged ? "your tacks could not be judged." : !r.overstood ? "no clear overstand." : "overstood " + (r.overstood === 1 ? "once" : r.overstood + " times") + ", for " + M.duration(r.overstood_s) + ", adding about " + r.extra_m.toFixed(0) + " m or " + r.extra_s.toFixed(0) + " s.") +
+          (r.unknown ? " " + r.unknown + (r.unknown === 1 ? " tack" : " tacks") + " could not be judged, because too few boats were on both tacks then." : "") + " " +
+          peers.map(t => t.boats_overstood + " of " + t.boats + " in the " + (t.cohort === "race" ? "race" : "overall") + " top " + data.cohort_sizes[t.cohort] + " overstood").join("; ") + "."); }),
+      rows.length ? el("div", {className: "scroll"}, el("table", {className: "small num", "data-overstands": ""},
+        el("thead", {}, el("tr", {}, ...["Leg and tack", "Call", "Reached the line", "Held on for", "Past the line", "Extra distance", "Why"].map(h => el("th", {scope: "col"}, h)))),
+        el("tbody", {}, ...rows.map(([leg, t]) => el("tr", {}, el("th", {scope: "row"}, "Leg " + leg + ", tack " + t.tack + ", " + SIDE[t.side].toLowerCase()),
+          ...[CALL[t.status], M.clock(t.layline_us), M.duration(t.overstood_s), t.past_m.toFixed(0) + " m", t.extra_m.toFixed(0) + " m", (t.status !== "possible" && CAUSE[t.cause]) || "Not known"].map(x => el("td", {}, x))))))) : ""];
+  }
+
   function tacksView(s) {
     const box = $("tacks"), boat = store.boat();
     const say = (...text) => box.replaceChildren(...text.map(t => el("p", {}, t)));
@@ -331,8 +349,9 @@
       }),
       rows.length ? "" : el("p", {}, chosen ? "This leg has one main course, so it has no port and starboard tacks to compare." : "No beat could be analysed for this boat."),
       el("h3", {}, "Time on port and starboard"), ...splitBars(boat),
+      el("h3", {}, "Overstanding the windward mark"), ...overstands(boat),
       el("h3", {}, "Straight-line speed on each tack"), ...straightLine(boat),
-      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.concat(data.straightline ? data.straightline.limitations : []).map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
+      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.concat(data.straightline ? data.straightline.limitations : [], data.laylines ? data.laylines.limitations : []).map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
     if (focus) box.querySelector('[data-tack="' + focus + '"]')?.focus();
   }
 

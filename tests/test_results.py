@@ -124,6 +124,20 @@ def straightline_fixture(graph, cohorts):
                                        dict(kind="run", port=none, starboard=side(.1), result=unknown))])
 
 
+def laylines_fixture(graph, cohorts):
+    """One clear overstand on leg 1 for every tracked boat."""
+    tack = dict(tack=1, side="port", status="overstood", layline_us=20 * SEC, end_us=50 * SEC, overstood_s=30.0,
+                past_m=90.0, extra_m=100.0, cause=None)
+    return dict(schema_version="laylines-1", method="m", limitations=["Not a wind instrument."],
+                config=dict(short_overstand_s=10),
+                cohorts={k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")},
+                typical=[dict(leg=1, cohort=c, boats=["A", "B"], boats_overstood=1) for c in ("race", "overall")],
+                boat_legs=[dict(sail=b["sail"], source_id=b["source_id"], leg=1, judged=2, overstood=1, short=0,
+                                possible=0, unknown=1, overstood_s=30.0, extra_m=100.0, extra_s=33.0,
+                                tacks=[tack, dict(tack, tack=2, status="inside")])
+                           for b in graph["nodes"] if b["type"] == "boat" and b["fixes"]])
+
+
 class ResultsTest(unittest.TestCase):
     def setUp(self):
         self.obs, self.cohorts, self.graph = fixture()
@@ -197,6 +211,21 @@ class ResultsTest(unittest.TestCase):
             change(bad)
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.build(straightline=bad)
+
+    def test_laylines_join_and_are_checked(self):
+        made = laylines_fixture(self.graph, self.cohorts)
+        boats = {b["sail"]: b for b in self.build(laylines=made)["boats"]}
+        self.assertEqual([t["tack"] for t in boats["GER 2"]["laylines"][0]["tacks"]], [1])
+        self.assertEqual(boats["GBR 4"]["laylines"], [])
+        self.assertIsNone(self.build()["laylines"])
+        for message, change in {
+                "schema": lambda d: d.update(schema_version="x"),
+                "different source track": lambda d: d["boat_legs"][0].update(source_id="x"),
+                "different cohorts": lambda d: d["cohorts"]["race"].pop()}.items():
+            bad = copy.deepcopy(made)
+            change(bad)
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                self.build(laylines=bad)
 
     def test_every_question_has_a_real_task_view_and_place_in_the_plan(self):
         backlog, plan = ((ROOT / "plan" / f).read_text(encoding="utf-8") for f in ("tasks.md", "coaching-questions.md"))

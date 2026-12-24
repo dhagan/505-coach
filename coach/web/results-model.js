@@ -205,6 +205,14 @@ const ResultsModel = (() => {
       });
       return parts.length ? partly("Tacks on " + parts.join("; on ") + " for the middle of " + top + ".", "This does not say whether each tack was worth it, and tacks inside a mark rounding are not counted.") : null;
     }
+    if (id === "overstood" && data.laylines) {
+      const rows = boat.laylines.filter(r => r.judged), add = k => rows.reduce((n, r) => n + r[k], 0);
+      if (!rows.length) return null;
+      const n = add("overstood"), unsure = add("possible"), unknown = add("unknown"), on = xs => (xs.length > 1 ? "on legs " : "on leg ") + xs.map(r => r.leg).join(" and ");
+      const text = n ? (n === 1 ? "Once" : n + " times") + " " + on(rows.filter(r => r.overstood)) + ", for about " + about(add("overstood_s")) + " in all. That added about " + add("extra_m").toFixed(0) + " m." : "Not clearly " + on(rows) + ".";
+      const notes = [unsure ? unsure + (unsure === 1 ? " tack was" : " tacks were") + " too close to the line to call." : "", unknown ? unknown + (unknown === 1 ? " tack" : " tacks") + " could not be judged." : "", rows.length < 2 ? "Only one beat could be judged." : ""].filter(Boolean).join(" ");
+      return notes ? partly(text, notes) : {state: "answered", text};
+    }
     const up = straight("beat"), down = straight("run");
     const speed = v => sized(v, "m/s", 2) + (v > 0 ? " faster" : " slower"), angle = v => sized(v, "degrees", 1) + (v > 0 ? " lower" : " higher");
     const progress = v => sized(v, "m/s", 2) + (v > 0 ? " better" : " worse");
