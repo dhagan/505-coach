@@ -9,7 +9,7 @@ class IngestionTests(unittest.TestCase):
         fixes, edges, rejected = normalize([
             row("2026-07-01T12:00:10Z", lon=.0001),
             row("2026-07-01T12:00:00Z"),
-            row("2026-07-01T12:00:10Z"),
+            row("2026-07-01T12:00:10Z", lon=.0001),
             row("2026-07-01T12:00:20Z", lat=91),
         ], "fixture")
         self.assertEqual([f["ordinal"] for f in fixes], [1,0])
@@ -31,6 +31,23 @@ class IngestionTests(unittest.TestCase):
         self.assertEqual(len(rejected), 1)
         self.assertTrue(edges[0]["gap"])
         self.assertIsNone(edges[0]["speed_mps"])
+
+    def test_conflicting_duplicate_suppresses_motion_on_both_sides(self):
+        fixes, edges, rejected = normalize([
+            row("2026-07-01T12:00:00Z"),
+            row("2026-07-01T12:00:05Z", lon=.0001),
+            row("2026-07-01T12:00:05Z", lon=.0002),
+            row("2026-07-01T12:00:10Z", lon=.0003),
+        ], "fixture")
+        self.assertEqual([f["ordinal"] for f in fixes], [0, 1, 3])
+        self.assertEqual(fixes[1]["quality"], "ambiguous_duplicate")
+        self.assertEqual(rejected[0]["ordinal"], 2)
+        self.assertIn("conflicting duplicate", rejected[0]["reason"])
+        self.assertEqual([e["gap_reason"] for e in edges],
+                         ["conflicting duplicate timestamp"] * 2)
+        for edge in edges:
+            self.assertIsNone(edge["speed_mps"])
+            self.assertIsNone(edge["metres"])
 
     def test_timezone(self):
         fixes, _, rejected = normalize([row("2026-07-01T13:00:00+01:00"),row("2026-07-01T12:00:00")], "fixture")
