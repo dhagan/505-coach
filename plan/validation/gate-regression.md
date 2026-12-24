@@ -53,4 +53,7 @@ python -m coach.gate_regression .private/course-window.json .private/course-wind
 python -m unittest discover -s tests -v
 ```
 
-Code checkpoint `0b07d53`; 42 local tests passed (13 new gate cases including exact root, rotating gate, moving limit, gaps, wrong direction, touch vs crossing, source hash/ordinals, date conflict, guard match, rule, slow phase and configured settings). Evidence checkpoint `72c1c6c`; CI pending. T09 geometry substantially validated with ten-race mark regression; full official rule/nomination/closure and reviewed crossings remain pending, T10 can now use explicit provisional opening/track geometry but must not treat it as official. Main unchanged; no deployment.
+Code checkpoint `0b07d53`; 42 local tests passed (13 new gate cases including exact root, rotating gate, moving limit, gaps, wrong direction, touch vs crossing, source hash/ordinals, date conflict, guard match, rule, slow phase and configured settings). Evidence checkpoint `72c1c6c`; CI passed (see exact verification below). T09 geometry substantially validated with ten-race mark regression; full official rule/nomination/closure and reviewed crossings remain pending, T10 can now use explicit provisional opening/track geometry but must not treat it as official. Main unchanged; no deployment.
+
+
+**CI verification:** [GitHub Actions 51588507824](https://github.com/dhagan/505-coach/actions/runs/51588507824) checked out exact `72c1c6cbcbea6ee64b286d4f8d6f50c8b8383a9f`; all 42 tests in 0.989 s, OK. The ten-race real-data mark-opening regression was separately run privately; CI used synthetic fixtures, not raw fleet inputs. T09 official/reviewed role and start verification plus wider fleet crossing regression remain open.
