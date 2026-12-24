@@ -104,3 +104,5 @@ Owner located saved legacy current sources; approved Hayling VPP PR #3 merge des
 
 ## T10a checkpoint - 2026-12-24
 Leg boundaries and the source-linked event graph are implemented for Race 1 on `feature/t10a-leg-event-graph` and cross-checked against viewer splits. USA 9252: all seven boundaries, six fully supported legs. Unreviewed, so T10a stays open. See [T10a evidence](validation/race1-legs.md). Next executable step: owner reviews the `--explain "USA 9252"` output, then T10b can use leg bounds from the graph. No raw tracks committed; main unchanged.
+
+**Update 2026-12-24:** the owner accepted T10a as done (supersedes "unreviewed, so T10a stays open" above). T10b can use its leg bounds. T10 remains open until T10b is accepted.

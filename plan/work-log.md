@@ -109,3 +109,7 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Failed attempt: the first version missed three gate roundings that never reached the line, and labelled a retired boat's line crossing as a finish. Fixed with a labelled close-approach basis and the `isolated` status. A first isolated rule also wrongly caught GER 9281, whose Mark 4 passage falls in a data gap.
 - The local Hayling checkout converts line endings, so its course.json fails the pinned hash; original bytes were read from Git instead. The check was not relaxed.
 - Next: owner review of USA 9252 boundaries; T10b maneuver phases.
+
+## 2026-12-24 - T10a accepted
+- Owner instructed that T10a be marked done. Code checkpoint cd021de, pushed on `feature/t10a-leg-event-graph`. No individual boundary review notes were supplied; this is acceptance, not a new validation result. Parent T10 stays open for T10b.
+- Next: T10b maneuver phases; T01a, T16a and T20a can proceed independently.

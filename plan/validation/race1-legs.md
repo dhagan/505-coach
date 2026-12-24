@@ -1,6 +1,6 @@
 # T10a - Race 1 leg boundaries and event graph
 
-Private engineering evidence. Status: **implemented and cross-checked, not manually reviewed**. Every boundary is a geometric candidate, not an official rounding.
+Private engineering evidence. Status: **done; accepted by the owner on 2026-12-24** on the evidence below. No boundary-by-boundary review notes were supplied, and generated graphs still say `unreviewed`. Every boundary is a geometric candidate, not an official rounding.
 
 ## Method
 
@@ -66,5 +66,5 @@ Read the course file from Git, not a Windows checkout: line-ending conversion ch
 
 ## Open
 
-- Owner review of USA 9252 boundaries, then a fleet sample.
+- No manual fleet-sample review recorded; the split cross-check is the fleet evidence.
 - Thresholds were chosen on Race 1; not yet tested on Races 2-10.
