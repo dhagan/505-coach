@@ -1,0 +1,8 @@
+{
+  "schema_version": "turncost-config-1",
+  "before_turn_s": 9,
+  "after_turn_s": 21,
+  "benchmark_s": 30,
+  "minimum_benchmark_s": 15,
+  "minimum_group": 3
+}

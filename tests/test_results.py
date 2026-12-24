@@ -138,6 +138,34 @@ def laylines_fixture(graph, cohorts):
                            for b in graph["nodes"] if b["type"] == "boat" and b["fixes"]])
 
 
+def topcone_fixture(graph, cohorts):
+    boats = [b for b in graph["nodes"] if b["type"] == "boat" and b["fixes"]]
+    value = dict(seconds=90.0, metres=310.0, needed_m=300.0, extra_m=10.0, tacks=1, places_gained=1)
+    return dict(schema_version="topcone-1", method="m", limitations=["Different wind."], config=dict(distances_m=[300]),
+                cohorts={k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")},
+                typical=[dict(value, leg=1, radius_m=300, group=g, side=s, boats=["A", "B", "C"])
+                         for g in ("fleet", "race", "overall") for s in (None, "left", "middle", "right")],
+                approaches=[dict(value, sail=b["sail"], source_id=b["source_id"], leg=1, radius_m=300, side="left",
+                                 status="measured", reason=None, entry_us=30 * SEC, place_at_entry=2, place_at_mark=1)
+                            for b in boats])
+
+
+def turncost_fixture(graph, cohorts):
+    boats = [b for b in graph["nodes"] if b["type"] == "boat" and b["fixes"]]
+    turn = dict(leg=1, kind="tack", onto="port", start_us=60 * SEC, end_us=66 * SEC, status="measured", reason=None,
+                lost_m=11.0, lost_s=4.0, entry_mps=3.0, slowest_mps=1.0, exit_mps=2.5, turn_seconds=6.0, turn_deg=95.0,
+                turn_rate_deg_s=15.8)
+    return dict(schema_version="turncost-1", method="m", limitations=["Not whether it paid."],
+                cohorts={k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")},
+                noise={k: dict(samples=9, middle_m=0.0, spread_m=4.0) for k in ("tack", "gybe")},
+                typical=[dict(kind=k, group=g, onto=o, boats=["A", "B", "C"], turns=6, lost_m=10.0, lost_s=4.0)
+                         for k in ("tack", "gybe") for g in ("fleet", "race", "overall")
+                         for o in (None, "port", "starboard")],
+                turns=[dict(t, sail=b["sail"], source_id=b["source_id"]) for b in boats for t in (
+                    turn, dict(turn, onto="starboard", status="unknown", reason="GPS is missing near the turn",
+                               lost_m=None, lost_s=None))])
+
+
 class ResultsTest(unittest.TestCase):
     def setUp(self):
         self.obs, self.cohorts, self.graph = fixture()
@@ -227,6 +255,31 @@ class ResultsTest(unittest.TestCase):
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.build(laylines=bad)
 
+    def test_top_of_beat_and_turn_cost_join_and_are_checked(self):
+        for name, fixture_of, field, rows in (("topcone", topcone_fixture, "topcone", "approaches"),
+                                              ("turncost", turncost_fixture, "turns", "turns")):
+            made = fixture_of(self.graph, self.cohorts)
+            built = self.build(**{name: made})
+            boats = {b["sail"]: b for b in built["boats"]}
+            self.assertTrue(boats["GER 2"][field])
+            self.assertEqual(boats["GBR 4"][field], [])
+            self.assertEqual(built[name]["typical"][0]["boats"], 3)
+            self.assertIsNone(self.build()[name])
+            for message, change in {
+                    "schema": lambda d: d.update(schema_version="x"),
+                    "different source track": lambda d: d[rows][0].update(source_id="x"),
+                    "different cohorts": lambda d: d["cohorts"]["race"].pop()}.items():
+                bad = copy.deepcopy(made)
+                change(bad)
+                with self.subTest(name + message), self.assertRaisesRegex(ValueError, message):
+                    self.build(**{name: bad})
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_page_scripts_parse(self):
+        for script in sorted((ROOT / "coach/web").glob("*.js")):
+            r = subprocess.run(["node", "--check", str(script)], capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_every_question_has_a_real_task_view_and_place_in_the_plan(self):
         backlog, plan = ((ROOT / "plan" / f).read_text(encoding="utf-8") for f in ("tasks.md", "coaching-questions.md"))
         asked = [q for g in self.build()["questions"] for q in g["questions"]]
@@ -242,7 +295,7 @@ class ResultsTest(unittest.TestCase):
     def test_unavailable_views_name_a_real_task_and_carry_no_numbers(self):
         backlog = (ROOT / "plan/tasks.md").read_text(encoding="utf-8")
         missing = [v for v in VIEWS if not v["available"]]
-        self.assertEqual([v["id"] for v in missing], ["maneuvers", "gaps", "wind", "polar", "debrief"])
+        self.assertEqual([v["id"] for v in missing], ["gaps", "wind", "polar", "debrief"])
         for v in missing:
             self.assertTrue(v["tasks"])
             for t in v["tasks"]:

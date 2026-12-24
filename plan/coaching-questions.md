@@ -40,7 +40,7 @@ Status: **questions and page plan proposed; Questions page built, owner review p
 | # | Question | Answered by | Now |
 |---:|---|---|---|
 | 13 | How many times did we overstand, and for how long? | T28 | Partly |
-| 14 | In the last 300 to 400 metres, did we come in from the left or the right, and did it pay? | T34 | No |
+| 14 | In the last 300 to 400 metres, did we come in from the left or the right, and did it pay? | T34 | Partly |
 
 ### Were we fast enough upwind?
 
@@ -63,8 +63,8 @@ Status: **questions and page plan proposed; Questions page built, owner review p
 
 | # | Question | Answered by | Now |
 |---:|---|---|---|
-| 22 | What did each tack cost us, and which was the worst? | T23 | No |
-| 23 | What did each gybe cost us? | T23 | No |
+| 22 | What did each tack cost us, and which was the worst? | T23 | Partly |
+| 23 | What did each gybe cost us? | T23 | Partly |
 | 24 | Did we go into and come out of each mark well? | T23, T34 | No |
 
 ### What do we work on next?

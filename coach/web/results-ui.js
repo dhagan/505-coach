@@ -318,6 +318,82 @@
           ...[CALL[t.status], M.clock(t.layline_us), M.duration(t.overstood_s), t.past_m.toFixed(0) + " m", t.extra_m.toFixed(0) + " m", (t.status !== "possible" && CAUSE[t.cause]) || "Not known"].map(x => el("td", {}, x))))))) : ""];
   }
 
+  /* From a set distance below the windward mark to the mark itself. */
+  function topOfBeat(boat) {
+    if (!data.topcone) return [el("p", {}, "The top of the beat has not been worked out for this page.")];
+    const show = (v, f) => v === null || v === undefined ? "Too few boats" : f(v), whole = v => v.toFixed(0) + " m", either = v => v > 0 ? "+" + v : String(v).replace("-", "−");
+    const line = (name, x) => [name, x.side || "Any", show(x.seconds, M.duration), show(x.tacks, String), show(x.needed_m, whole), show(x.metres, whole), show(x.places_gained, either)];
+    const typical = (r, group, side) => data.topcone.typical.find(t => t.leg === r.leg && t.radius_m === r.radius_m && t.group === group && t.side === side);
+    return [el("p", {className: "small muted"}, "Left and right are looking upwind. Shortest route is what was left to sail on the two tacks from where the boat came in: about the same as the distance if it was already on the layline, and much more from the middle."),
+      ...boat.topcone.flatMap(r => [el("h4", {}, "Leg " + r.leg + ", last " + r.radius_m + " m"),
+        r.status !== "measured" ? el("p", {}, "Not known. " + r.reason + ".") : "",
+        el("div", {className: "scroll"}, el("table", {className: "small num", "data-cone": r.leg + "-" + r.radius_m},
+          el("thead", {}, el("tr", {}, ...["Boats", "Came in from", "Time to the mark", "Tacks", "Shortest route", "Sailed", "Places gained"].map(h => el("th", {scope: "col"}, h)))),
+          el("tbody", {}, ...[...(r.status === "measured" ? [line(boat.sail, r)] : []),
+            ...["race", "overall"].map(c => { const t = typical(r, c, null); return line((c === "race" ? "Race" : "Overall") + " top " + data.cohort_sizes[c] + " (" + t.boats + ")", t); }),
+            ...["left", "middle", "right"].map(side => { const t = typical(r, "fleet", side); return line("Whole fleet (" + t.boats + ")", t); })]
+            .map(cells => el("tr", {}, el("th", {scope: "row"}, cells[0]), ...cells.slice(1).map(c => el("td", {}, c)))))))])];
+  }
+
+  /* Every turn of one kind laid over the others: wind from the top, all turned the same way. */
+  function overlay(boat, kind, turns, worst) {
+    const track = store.track(boat.sail), W = 420, H = 300, before = 20, after = 35, lines = [];
+    for (const t of turns) {
+      const middle = (t.start_us + t.end_us) / 2, o = R.sample(track, middle).position, leg = data.tacks?.legs.find(l => l.leg === t.leg);
+      if (!o || !leg) continue;
+      const cos = Math.cos(o.lat_deg * Math.PI / 180), turn = leg.wind_from_deg * Math.PI / 180, flip = t.onto === "port" ? 1 : -1, points = [];
+      for (let k = -before; k <= after; k++) {
+        const p = R.sample(track, middle + k * 1e6).position;
+        if (!p) { points.push(null); continue; }
+        const e = (p.lon_deg - o.lon_deg) * 111195 * cos, n = (p.lat_deg - o.lat_deg) * 111195;
+        points.push([flip * (e * Math.cos(turn) - n * Math.sin(turn)), -(e * Math.sin(turn) + n * Math.cos(turn))]);
+      }
+      lines.push({t, points});
+    }
+    const all = lines.flatMap(l => l.points.filter(Boolean));
+    if (!all.length) return "";
+    const xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), wide = Math.max(...xs) - x0, tall = Math.max(...ys) - y0, k = Math.min((W - 40) / wide, (H - 60) / tall);
+    const at = p => (20 + ((W - 40) - k * wide) / 2 + k * (p[0] - x0)).toFixed(1) + " " + (35 + k * (p[1] - y0)).toFixed(1);
+    const svg = sv("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", class: "beat", "data-overlay": kind, "aria-label": lines.length + " " + kind + "s laid over each other with the wind from the top. The table lists each one."});
+    lines.sort((a, b) => (a.t === worst) - (b.t === worst));
+    for (const l of lines) { let d = "", pen = false; for (const p of l.points) { if (p) d += (pen ? "L" : "M") + at(p); pen = !!p; }
+      svg.append(tip(sv("path", {d, class: "path " + (l.t === worst ? "s-header" : "s-average")}), M.clock(l.t.start_us) + ", leg " + l.t.leg)); }
+    svg.append(sv("text", {x: 20, y: 20}, "↓ Wind"));
+    const metres = [5, 10, 20, 50, 100].find(m => k * m >= 40) || 100;
+    svg.append(sv("path", {d: `M20 ${H - 12}h${k * metres}`, class: "windline"}), sv("text", {x: 26 + k * metres, y: H - 8}, metres + " m"));
+    return svg;
+  }
+
+  function turnsView() {
+    const boat = store.boat();
+    if (!data.turncost) { fill("maneuvers", el("p", {}, "The cost of turns has not been worked out for this page.")); return; }
+    if (!boat.turns.length) { fill("maneuvers", el("p", {}, boat.legs.length ? "No tack or gybe was found that could be measured for this boat." : M.trackReason(boat))); return; }
+    const speeds = t => [t.entry_mps, t.slowest_mps, t.exit_mps].map(v => knots(v).toFixed(1)).join(" / ");
+    fill("maneuvers",
+      el("p", {}, "How much progress up or down the wind each turn cost, compared with your own sailing just before and just after it. This does not say whether the turn was worth making."),
+      ...["tack", "gybe"].flatMap(kind => {
+        const turns = boat.turns.filter(t => t.kind === kind), known = turns.filter(t => t.status === "measured").sort((a, b) => b.lost_m - a.lost_m), worst = known[0];
+        if (!turns.length) return [el("h3", {}, kind === "tack" ? "Tacks" : "Gybes"), el("p", {}, "None found outside the mark roundings.")];
+        const typical = (group, onto) => data.turncost.typical.find(t => t.kind === kind && t.group === group && t.onto === onto);
+        const own = onto => { const x = known.filter(t => t.onto === onto).map(t => t.lost_m).sort((a, b) => a - b), n = x.length >> 1; return !x.length ? "none measured" : (x.length % 2 ? x[n] : (x[n - 1] + x[n]) / 2).toFixed(0) + " m (" + x.length + ")"; };
+        const peer = (group, onto) => { const t = typical(group, onto); return t.lost_m === null ? "too few" : t.lost_m.toFixed(0) + " m (" + t.turns + ")"; };
+        return [el("h3", {}, kind === "tack" ? "Tacks" : "Gybes"),
+          el("p", {className: "small muted"}, "One " + kind + " is only good to about " + data.turncost.noise[kind].spread_m.toFixed(0) + " m, so trust the middle of several more than any single one."),
+          el("div", {className: "scroll"}, el("table", {className: "small num"}, el("thead", {}, el("tr", {}, ...["Middle loss, and how many", boat.sail, "Race top " + data.cohort_sizes.race, "Overall top " + data.cohort_sizes.overall].map(h => el("th", {scope: "col"}, h)))),
+            el("tbody", {}, ...["port", "starboard"].map(onto => el("tr", {}, el("th", {scope: "row"}, "Onto " + onto), ...[own(onto), peer("race", onto), peer("overall", onto)].map(c => el("td", {}, c))))))),
+          el("h4", {}, "All your " + kind + "s together"),
+          el("p", {className: "small muted"}, "From 20 seconds before to 35 seconds after. " + (kind === "tack" ? "Tacks" : "Gybes") + " onto starboard are mirrored so they all turn the same way." + (worst ? " The thick line is the one that cost most." : "")),
+          el("div", {className: "plots"}, overlay(boat, kind, turns, worst)),
+          el("h4", {}, "Most costly first"),
+          el("div", {className: "scroll"}, el("table", {className: "small num", "data-turns": kind},
+            el("thead", {}, el("tr", {}, ...["Time", "Leg", "Onto", "Lost", "Speed in / slowest / out, knots", "Turn"].map(h => el("th", {scope: "col"}, h)))),
+            el("tbody", {}, ...known.concat(turns.filter(t => t.status !== "measured")).map(t => el("tr", {},
+              el("th", {scope: "row"}, el("button", {type: "button", onclick: () => { store.selectPart("leg:" + t.leg); store.setCursor(t.start_us); location.hash = "track"; }}, M.clock(t.start_us))),
+              ...[String(t.leg), t.onto, t.status === "measured" ? t.lost_m.toFixed(0) + " m, " + t.lost_s.toFixed(1) + " s" : "Not known: " + t.reason, speeds(t), t.turn_deg.toFixed(0) + "° in " + t.turn_seconds.toFixed(0) + " s"].map(c => el("td", {}, c)))))))];
+      }),
+      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.turncost.limitations.concat("Nobody has checked these turns by hand yet.").map(t => el("li", {}, t))));
+  }
+
   function tacksView(s) {
     const box = $("tacks"), boat = store.boat();
     const say = (...text) => box.replaceChildren(...text.map(t => el("p", {}, t)));
@@ -350,8 +426,9 @@
       rows.length ? "" : el("p", {}, chosen ? "This leg has one main course, so it has no port and starboard tacks to compare." : "No beat could be analysed for this boat."),
       el("h3", {}, "Time on port and starboard"), ...splitBars(boat),
       el("h3", {}, "Overstanding the windward mark"), ...overstands(boat),
+      el("h3", {}, "Top of the beat"), ...topOfBeat(boat),
       el("h3", {}, "Straight-line speed on each tack"), ...straightLine(boat),
-      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.concat(data.straightline ? data.straightline.limitations : [], data.laylines ? data.laylines.limitations : []).map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
+      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.concat(data.straightline ? data.straightline.limitations : [], data.laylines ? data.laylines.limitations : [], data.topcone ? data.topcone.limitations : []).map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
     if (focus) box.querySelector('[data-tack="' + focus + '"]')?.focus();
   }
 
@@ -525,7 +602,7 @@
       $("boat").value = s.sail; $("part").value = s.part;
       $("compare").replaceChildren(option("", "No other boat"), ...sorted.filter(b => b.sail !== s.sail).map(b => option(b.sail, boatText(b))));
       $("compare").value = s.compare || "";
-      picked = null; summary(s); questions(); overview(s); legs(s); tacksView(s);
+      picked = null; summary(s); questions(); overview(s); legs(s); tacksView(s); turnsView();
     }
     before = s;
     drawTrack(s);

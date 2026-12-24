@@ -37,7 +37,8 @@ def overstander(late):
     return [(45, SPEED, SIDE_S + late), (degrees(atan2(MARK[0] - x, MARK[1] - y)) % 360, SPEED, round(direct / 9) * 3)]
 
 
-def race(subject):
+def fleet(subject):
+    """A fleet that sails to the mark and back, with one boat of our choosing."""
     beats = {f"USA {n}": ordinary(30 + 9 * n, 45 if n % 2 else 315) for n in range(2, 18)}
     beats["USA 1"] = subject
     paths = {s: track(b + [(270, 4, 3)] + RUN) for s, b in beats.items()}
@@ -48,8 +49,11 @@ def race(subject):
             n["marks"] = [n["name"]]
     found = maneuvers.analyse(graph, paths, maneuvers.read_config()[0])
     group = [dict(tracker_sail=s) for s in sorted(paths)]
-    result = laylines.analyse(graph, found, dict(race=group, overall=group[:5]), paths, {"Top": Mark()},
-                              tacks.read_config()[0], laylines.read_config()[0])
+    return graph, found, dict(race=group, overall=group[:5]), paths, {"Top": Mark()}, tacks.read_config()[0]
+
+
+def race(subject):
+    result = laylines.analyse(*fleet(subject), laylines.read_config()[0])
     return result, next(x for x in result["boat_legs"] if x["sail"] == "USA 1")
 
 

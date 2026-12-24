@@ -1,0 +1,7 @@
+{
+  "schema_version": "topcone-config-1",
+  "distances_m": [300, 400],
+  "middle_deg": 5,
+  "minimum_support": 0.95,
+  "minimum_group": 3
+}

@@ -33,7 +33,9 @@ def build(site):
     made = test_results.fixture()
     payload = results.build_payload(*made, tacks=test_results.tacks_fixture(made[2]),
                                     straightline=test_results.straightline_fixture(made[2], made[1]),
-                                    laylines=test_results.laylines_fixture(made[2], made[1]))
+                                    laylines=test_results.laylines_fixture(made[2], made[1]),
+                                    topcone=test_results.topcone_fixture(made[2], made[1]),
+                                    turncost=test_results.turncost_fixture(made[2], made[1]))
     results.write_private(private / "results.html", results.render_html(payload))
     observations, cohorts = test_replay.fixture()
     page = replay.render_html(replay.build_payload(observations, cohorts, ["GER 2", "GBR 4"]))
@@ -101,12 +103,19 @@ def check(site, channel=None):
                     assert page.locator("#summary").inner_text().strip()
                 go("/0/.private/results.html")
                 assert page.locator("#questions [data-question]").count() == 25
+                go("/0/.private/results.html#maneuvers")
+                page.reload()
+                page.locator("#boat").select_option("USA 1")
+                assert page.locator("#maneuvers [data-turns=tack] tbody tr").count() == 2
+                assert page.locator("#maneuvers [data-overlay=tack] path").count()
+                assert fits(page), f"turn cost overflows at {width}"
                 go("/0/.private/results.html#tacks")
                 page.reload()  # an address that differs only after the # does not reload by itself
                 page.locator("#boat").select_option("USA 1")
                 page.locator("#part").select_option("leg:1")
                 assert page.locator("#tacks [data-straight] tbody tr").count() == 8
                 assert page.locator("#tacks [data-overstands] tbody tr").count() == 1
+                assert page.locator("#tacks [data-cone]").count() == 1
                 assert "Not known" in page.locator("#tacks [data-straight-legs]").inner_text()
                 assert page.locator("#tacks .s-header").count() and page.locator("#tacks .wind").count() == 7
                 assert "We think you were on a header" in page.locator("#tacks").inner_text()

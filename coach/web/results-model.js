@@ -213,6 +213,28 @@ const ResultsModel = (() => {
       const notes = [unsure ? unsure + (unsure === 1 ? " tack was" : " tacks were") + " too close to the line to call." : "", unknown ? unknown + (unknown === 1 ? " tack" : " tacks") + " could not be judged." : "", rows.length < 2 ? "Only one beat could be judged." : ""].filter(Boolean).join(" ");
       return notes ? partly(text, notes) : {state: "answered", text};
     }
+    if (id === "top-approach" && data.topcone) {
+      const radius = data.topcone.distances_m[0], rows = boat.topcone.filter(r => r.radius_m === radius && r.status === "measured");
+      if (!rows.length) return null;
+      return partly(rows.map(r => {
+        const t = data.topcone.typical.find(x => x.leg === r.leg && x.radius_m === radius && x.group === "race" && x.side === null);
+        const count = n => n + (n === 1 ? " tack" : " tacks");
+        return "Leg " + r.leg + ", last " + radius + " m: in from the " + r.side + " with " + count(r.tacks) + " to make, " + duration(r.seconds) +
+          (t && t.seconds !== null ? " to the mark against " + duration(t.seconds) + " and " + count(t.tacks) + " for the middle of " + top : "") +
+          (r.places_gained ? ". You " + (r.places_gained > 0 ? "gained " : "lost ") + Math.abs(r.places_gained) + (Math.abs(r.places_gained) === 1 ? " place" : " places") : ". You held your place") + ".";
+      }).join(" "), "Boats that arrive already on the layline have less left to sail, so part of a gap like this is where you came in, not how you sailed.");
+    }
+    if ((id === "tack-cost" || id === "gybe-cost") && data.turncost) {
+      const kind = id.slice(0, 4), all = boat.turns.filter(t => t.kind === kind), known = all.filter(t => t.status === "measured");
+      if (!known.length) return null;
+      const typical = data.turncost.typical.find(t => t.kind === kind && t.group === "race" && t.onto === null), worst = known.reduce((a, b) => b.lost_m > a.lost_m ? b : a);
+      const lost = t => t.lost_m.toFixed(0) + " m (" + t.lost_s.toFixed(1) + " s)";
+      return partly((known.length === 1 ? "The one " + kind + " we could measure cost " + lost(worst) : "About " + middle(known.map(t => t.lost_m)).toFixed(0) + " m (" + middle(known.map(t => t.lost_s)).toFixed(1) + " s) each") +
+        (typical && typical.lost_m !== null ? ", against " + lost(typical) + " for the middle of " + top : "") + "." +
+        (known.length > 1 ? " The worst was at " + clock(worst.start_us) + " on leg " + worst.leg + ": " + lost(worst) + "." : ""),
+        (all.length > known.length ? all.length - known.length + " of " + all.length + " could not be measured. " : "") +
+        "One " + kind + " is only good to about " + data.turncost.noise[kind].spread_m.toFixed(0) + " m.");
+    }
     const up = straight("beat"), down = straight("run");
     const speed = v => sized(v, "m/s", 2) + (v > 0 ? " faster" : " slower"), angle = v => sized(v, "degrees", 1) + (v > 0 ? " lower" : " higher");
     const progress = v => sized(v, "m/s", 2) + (v > 0 ? " better" : " worse");

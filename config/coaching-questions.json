@@ -138,7 +138,7 @@
      "tasks": [
       "T34"
      ],
-     "view": null
+     "view": "tacks"
     }
    ]
   },
@@ -222,7 +222,7 @@
      "tasks": [
       "T23"
      ],
-     "view": null
+     "view": "maneuvers"
     },
     {
      "id": "gybe-cost",
@@ -230,7 +230,7 @@
      "tasks": [
       "T23"
      ],
-     "view": null
+     "view": "maneuvers"
     },
     {
      "id": "rounding",

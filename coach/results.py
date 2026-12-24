@@ -15,6 +15,8 @@ from .legs import SCHEMA as LEGS_SCHEMA
 from .replay import build_payload as replay_payload
 from .replay import digest
 from .storage_benchmark import load_observations
+from .topcone import SCHEMA as TOPCONE_SCHEMA
+from .turncost import SCHEMA as TURNCOST_SCHEMA
 from .straightline import SCHEMA as STRAIGHTLINE_SCHEMA
 from .tacks import SCHEMA as TACKS_SCHEMA
 
@@ -35,10 +37,7 @@ VIEWS = [
     dict(id="legs", title="Legs", available=True),
     dict(id="track", title="Track and speed", available=True),
     dict(id="tacks", title="Tacks and headers", available=True),
-    dict(id="maneuvers", title="Maneuvers", available=False,
-         tasks=[dict(id="T10b", title="Maneuver and rounding phases")],
-         will_show="Each tack, gybe and mark rounding: how you went in, turned and got back up to speed.",
-         meanwhile="Track and speed shows your path and speed over ground through any mark."),
+    dict(id="maneuvers", title="Tack and gybe cost", available=True),
     dict(id="gaps", title="Gaps", available=False,
          tasks=[dict(id="T13a", title="Gap and attribution")],
          will_show="Time and distance gained or lost against other boats at the same point on the course.",
@@ -204,7 +203,41 @@ def pack_laylines(laylines, boats, cohorts):
                 method=laylines["method"])
 
 
-def build_payload(observations, cohorts, graph, requested=None, tacks=None, straightline=None, laylines=None):
+def checked(made, schema, what, boats, cohorts, rows):
+    """Rows of one analysis by tracker sail, once its schema, cohorts and tracks agree with the page."""
+    if made["schema_version"] != schema:
+        raise ValueError(f"unsupported {what} analysis schema")
+    if any(made["cohorts"][n] != [m["tracker_sail"] for m in cohorts[n]] for n in ("race", "overall")):
+        raise ValueError(f"{what} analysis used different cohorts")
+    found = {b["tracker_sail"]: [x for x in made[rows] if x["sail"] == b["tracker_sail"]] for b in boats}
+    if any(x["source_id"] != b["source_id"] for b in boats for x in found[b["tracker_sail"]]):
+        raise ValueError(f"{what} analysis used a different source track")
+    return found
+
+
+def pack_topcone(topcone, boats, cohorts):
+    found = checked(topcone, TOPCONE_SCHEMA, "top-of-beat", boats, cohorts, "approaches")
+    keep = ("leg", "radius_m", "status", "reason", "entry_us", "side", "seconds", "metres", "needed_m", "extra_m",
+            "tacks", "place_at_entry", "place_at_mark", "places_gained")
+    for b in boats:
+        b["topcone"] = [{k: x[k] for k in keep} for x in found[b["tracker_sail"]]]
+    return dict(typical=[dict(t, boats=len(t["boats"])) for t in topcone["typical"]],
+                distances_m=topcone["config"]["distances_m"], limitations=topcone["limitations"],
+                method=topcone["method"])
+
+
+def pack_turncost(turncost, boats, cohorts):
+    found = checked(turncost, TURNCOST_SCHEMA, "turn-cost", boats, cohorts, "turns")
+    keep = ("leg", "kind", "onto", "start_us", "end_us", "status", "reason", "lost_m", "lost_s", "entry_mps",
+            "slowest_mps", "exit_mps", "turn_seconds", "turn_deg", "turn_rate_deg_s")
+    for b in boats:
+        b["turns"] = [{k: x[k] for k in keep} for x in found[b["tracker_sail"]]]
+    return dict(typical=[dict(t, boats=len(t["boats"])) for t in turncost["typical"]], noise=turncost["noise"],
+                limitations=turncost["limitations"], method=turncost["method"])
+
+
+def build_payload(observations, cohorts, graph, requested=None, tacks=None, straightline=None, laylines=None,
+                  topcone=None, turncost=None):
     if graph["schema_version"] != LEGS_SCHEMA:
         raise ValueError("unsupported leg event graph schema")
     replay = replay_payload(observations, cohorts, default_boats(cohorts) + list(requested or []))
@@ -224,10 +257,12 @@ def build_payload(observations, cohorts, graph, requested=None, tacks=None, stra
     packed = pack_tacks(tacks, boats, cohorts) if tacks else None
     straight = pack_straightline(straightline, boats, cohorts) if straightline else None
     lay = pack_laylines(laylines, boats, cohorts) if laylines else None
+    cone = pack_topcone(topcone, boats, cohorts) if topcone else None
+    turns = pack_turncost(turncost, boats, cohorts) if turncost else None
     return dict(schema_version=SCHEMA, race=graph["race"], subject=replay["subject"],
                 start_us=replay["start_us"], end_us=replay["end_us"], event_margin_us=EVENT_MARGIN_S * 1_000_000,
                 controls=[dict(index=c["index"], name=c["name"], kind=c["kind"]) for c in controls],
-                boats=boats, views=VIEWS, questions=json.loads(QUESTIONS.read_text(encoding="utf-8"))["groups"], tacks=packed, straightline=straight, laylines=lay,
+                boats=boats, views=VIEWS, questions=json.loads(QUESTIONS.read_text(encoding="utf-8"))["groups"], tacks=packed, straightline=straight, laylines=lay, topcone=cone, turncost=turns,
                 cohort_sizes=dict(race=cohorts["race_size"], overall=cohorts["overall_size"]),
                 results_status=cohorts["provenance"].get("results_status"),
                 review_status=graph["review_status"], limitations=graph["limitations"],
@@ -277,6 +312,8 @@ def main():
     p.add_argument("--tacks", help="coach.tacks output for the same event graph")
     p.add_argument("--straightline", help="coach.straightline output for the same event graph and cohorts")
     p.add_argument("--laylines", help="coach.laylines output for the same event graph and cohorts")
+    p.add_argument("--topcone", help="coach.topcone output for the same event graph and cohorts")
+    p.add_argument("--turncost", help="coach.turncost output for the same event graph and cohorts")
     a = p.parse_args()
     private_output(a.output)
     inputs = dict(inventory_sha256=a.inventory, cohorts_sha256=a.cohorts, legs_sha256=a.legs)
@@ -286,6 +323,10 @@ def main():
         inputs["straightline_sha256"] = a.straightline
     if a.laylines:
         inputs["laylines_sha256"] = a.laylines
+    if a.topcone:
+        inputs["topcone_sha256"] = a.topcone
+    if a.turncost:
+        inputs["turncost_sha256"] = a.turncost
     before = {k: digest(v) for k, v in inputs.items()}
     cohorts, graph = (json.loads(Path(f).read_text(encoding="utf-8")) for f in (a.cohorts, a.legs))
     if any(x["provenance"]["inventory_sha256"] != before["inventory_sha256"] for x in (cohorts, graph)):
@@ -293,14 +334,15 @@ def main():
     tacks = json.loads(Path(a.tacks).read_text(encoding="utf-8")) if a.tacks else None
     if tacks and tacks["provenance"]["event_graph_sha256"] != before["legs_sha256"]:
         raise ValueError("tack analysis was built from a different event graph")
-    straightline, laylines = (json.loads(Path(f).read_text(encoding="utf-8")) if f else None
-                              for f in (a.straightline, a.laylines))
-    for name, made in (("straight-line", straightline), ("layline", laylines)):
+    straightline, laylines, topcone, turncost = (json.loads(Path(f).read_text(encoding="utf-8")) if f else None
+                              for f in (a.straightline, a.laylines, a.topcone, a.turncost))
+    for name, made in (("straight-line", straightline), ("layline", laylines),
+                       ("top-of-beat", topcone), ("turn-cost", turncost)):
         if made and [made["provenance"][k] for k in ("event_graph_sha256", "cohorts_sha256")] != [
                 before["legs_sha256"], before["cohorts_sha256"]]:
             raise ValueError(f"{name} analysis was built from a different event graph or cohorts")
     payload = build_payload(load_observations(a.inventory, a.source_dir), cohorts, graph, a.boat, tacks, straightline,
-                            laylines)
+                            laylines, topcone, turncost)
     if {k: digest(v) for k, v in inputs.items()} != before:
         raise ValueError("inputs changed while building the page")
     payload["input_hashes"] = before

@@ -138,3 +138,17 @@ test("overstanding is counted, and doubt is said aloud", () => {
   assert.match(one.missing, /1 tack was too close/);
   assert.equal(ask(row(1, {judged: 0})), null);
 });
+test("top of the beat and turn cost compare with the race cohort and admit noise", () => {
+  const row = extra => ({leg: 4, radius_m: 300, status: "measured", side: "right", tacks: 2, seconds: 128, places_gained: -2, ...extra});
+  const d = {cohort_sizes: {race: 15}, boats: [], topcone: {distances_m: [300, 400], typical: [{leg: 4, radius_m: 300, group: "race", side: null, seconds: 87, tacks: 0}]},
+    turncost: {noise: {tack: {spread_m: 4.1}}, typical: [{kind: "tack", group: "race", onto: null, lost_m: 10, lost_s: 4.1}]}};
+  const ask = (boat, id) => M.answer(d, boat, id);
+  assert.equal(ask({topcone: [row(), row({radius_m: 400})]}, "top-approach").text,
+    "Leg 4, last 300 m: in from the right with 2 tacks to make, 2:08 to the mark against 1:27 and 0 tacks for the middle of the race top 15. You lost 2 places.");
+  assert.equal(ask({topcone: [row({status: "unknown"})]}, "top-approach"), null);
+  const turn = (lost_m, status = "measured") => ({kind: "tack", leg: 4, start_us: 60 * S, status, lost_m, lost_s: lost_m / 2});
+  const cost = ask({turns: [turn(8), turn(14), turn(null, "unknown")]}, "tack-cost");
+  assert.equal(cost.text, "About 11 m (5.5 s) each, against 10 m (4.1 s) for the middle of the race top 15. The worst was at 00:01:00 on leg 4: 14 m (7.0 s).");
+  assert.match(cost.missing, /1 of 3 could not be measured.*about 4 m/);
+  assert.equal(ask({turns: []}, "gybe-cost"), null);
+});
