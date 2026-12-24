@@ -75,14 +75,15 @@ From the [analysis gap review](analysis-gap-review.md). Every measure is per boa
 | T25 Rank and places gained | P1 | T10a | Rank at each mark, places gained per leg, and best boat in each tenth of a leg; mark ranks reconciled with viewer splits |
 | T26 Start performance | P1 | T09 | Seconds after the gate opened, position along the gate, speed at crossing, gap to the leader at the start and 30, 60 and 120 s later, time to first tack |
 | T27 Headers and lifts (owner priority) | P0 | T11c, T21 | Share of time on the lifted tack, and response to shifts; abstains when shifts are unsupported |
-| T28 Laylines and overstanding (owner priority) | P0 | T10b, T22 | For each approach to a mark: where the boat reached the layline, extra metres and seconds sailed beyond it, and the same for the cohort. Laylines come from the boat's own and the fleet's angles at that time, with uncertainty; a late shift is distinguished from overstanding where supported |
+| T28 Laylines and overstanding (owner priority) | P0 | T10b, T22 | Owner questions: how many times did we overstand, and for how long? Count and duration of each overstand, extra metres and seconds, and the same for the cohort. Short overstands are not important: below a configurable threshold they are left out of the count and findings but kept in the evidence. Laylines come from the boat's own and the fleet's angles at that time, with uncertainty; a late shift is distinguished from overstanding where supported |
 | T29 Side of the course | P1 | T21 | Time and distance left and right of the rhumb line, compared with boats that gained and lost |
 | T30 Two-boat comparison | P1 | T21 | Gain or loss between two chosen boats, split into forward, sideways and toward-the-mark parts |
 | T31 Sustained speed | P2 | T10a | Best speed held for 10, 20, 30 and 60 s, and speed spread; nothing shorter than the fix spacing supports |
 | T32 Shared analysis filters | P1 | T20a, T21 | One control for upwind/downwind, port/starboard and maneuvers in or out, applied to every results view |
 | T33 Several races combined | P2 | T19a | The same measures across races, to separate habits from one-off results |
+| T34 Top of the cone (owner priority) | P0 | T10b, T21, T28 | The last 300-400 m to the windward mark (distance configurable): did we enter from the left or the right, looking upwind; and how did we do from there to the mark: time, distance, tacks, overstand and places gained or lost, against the cohort and against boats entering from the other side |
 
-Build order: T21, T22, T28, T23; T11c alongside, then T27; T32 connects them to the results screen. The rest feed T13, T14 and T20b.
+Build order: T21, T22, T28, T34, T23; T11c alongside, then T27; T32 connects them to the results screen. The rest feed T13, T14 and T20b.
 
 ### Execution and reporting policy
 

@@ -28,6 +28,7 @@ This time the products' own help pages were read: 21 for SailViewer and 17 for N
 | Several races combined | Start, net and end rank | Aggregate and season database | T19 only | T33 |
 | Headers and lifts | Not found as a measure | Map colouring (marketing page) | Shifts only (T11c) | T27 |
 | Laylines and overstanding | Not found | Not found | Missing | T28 |
+| Final approach to the windward mark | Not found | Not found | Missing | T34, asked for by the owner |
 | Left or right side of the course | Not found | Not found | Missing | T29 |
 
 The owner has made headers and lifts (T27) and overstanding (T28) priorities. T27 to T29 come from ordinary race debriefing, not from these two products. The earlier research records that SailSix advertises laylines and shift tracking; that was not rechecked.

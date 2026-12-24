@@ -126,6 +126,7 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - T10b: 741 tacks, 204 gybes, 319 roundings; USA 9252 has 12 tacks, 4 gybes, 4 roundings. Side-switch check missed 1 of 766 on beats and 11 of 244 on runs. No manual review, so it stays open.
 - T16a: runner and dashboard; status derived from hashes. Added the T10b stage at merge. The environment stage has not run on this machine (inputs absent).
 - T20a: results page with one shared selection; five views marked unavailable.
-- Owner found that basic measures such as port and starboard time were missing. Reread SailViewer and Njord help pages and added T21-T33; see [gap review](analysis-gap-review.md). Owner prioritised headers and lifts (T27) and overstanding (T28).
+- Owner found that basic measures such as port and starboard time were missing. Reread SailViewer and Njord help pages and added T21-T34; see [gap review](analysis-gap-review.md). Owner prioritised headers and lifts (T27) and overstanding (T28).
+- Owner defined overstanding output (count and duration, short ones unimportant) and asked for a "top of the cone" analysis (T34). Assumption to confirm: "last 300-400 m" means the approach to each windward mark. The threshold for a short overstand is not set.
 - Known replay defect remains: its slider moves one microsecond per arrow key.
 - Next: T21, then T22 and T28.
