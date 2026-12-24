@@ -1,0 +1,8 @@
+{
+  "schema_version": "shifts-config-1",
+  "minimum_header_s": 15,
+  "minimum_drift_deg": 4,
+  "drift_share": 0.8,
+  "minimum_spells": 5,
+  "minimum_group": 3
+}
