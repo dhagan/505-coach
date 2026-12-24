@@ -94,3 +94,6 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 
 
 **CI verification:** [GitHub Actions 51588507824](https://github.com/dhagan/505-coach/actions/runs/51588507824) checked out exact `72c1c6cbcbea6ee64b286d4f8d6f50c8b8383a9f`; all 42 tests in 0.989 s, OK. The ten-race real-data mark-opening regression was separately run privately; CI used synthetic fixtures, not raw fleet inputs. T09 official/reviewed role and start verification plus wider fleet crossing regression remain open.
+
+## 2026-12-24 — audit and task management checkpoint
+The original-design audit is recorded in work-log.md (b840324); R09 verified for current ground-track slice, R01/R02/R06/R10 partial and R03/R04/R05/R07/R08 open. The canonical task backlog was extended at 201b1d0 with environmental input inventory/adapters, fleet wind and model-current uncertainty/sensitivity, executable dashboard/tutorial and T20 sailor results workspace, dependency order and explicit exit evidence. Immediate independently startable work is T10a reviewed leg/event candidate geometry, T11a available wind/current source inventory, T16a and T20a scaffolding. Never misstate completion from a plan or publish private inputs. All work remains on prototype/race1-validation; prior 42-test and 10-race opening evidence unchanged. No implementation was changed by the task-management update.
