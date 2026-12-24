@@ -23,7 +23,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;padding:5px 8px
 <main><nav id="list" aria-label="Maneuvers"></nav><section>
 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button><h2 id="name"></h2></div>
 <p id="about" class="muted" style="margin:8px 0 0"></p>
-<div class="views"><div class="card"><h3>Track, north up</h3><svg id="map" viewBox="0 0 480 420" role="img" aria-label="Boat track around the maneuver"></svg></div>
+<div class="views"><div class="card"><h3 id="maptitle"></h3><svg id="map" viewBox="0 0 480 420" role="img" aria-label="Boat track around the maneuver"></svg></div>
 <div class="card"><h3>Ground speed (m/s)</h3><svg id="speed" viewBox="0 0 480 185" role="img" aria-label="Ground speed over time"></svg><h3>Course over ground (deg)</h3><svg id="course" viewBox="0 0 480 215" role="img" aria-label="Course over time"></svg></div></div>
 <div class="legend" id="legend"></div><div id="read" class="muted"></div>
 <div class="card scroll"><h3>Phases</h3><div id="phases"></div></div>
@@ -49,8 +49,11 @@ const color=p=>p?`var(--${p})`:"var(--ink2)";
 function list(){const n=$("list");n.replaceChildren();let g="";D.items.forEach((i,k)=>{if(i.group!==g){g=i.group;const h=document.createElement("h3");h.textContent={subject:D.subject,sample:"Doubtful cases, other boats","not detected":"Not detected"}[g];n.append(h)}
  const b=document.createElement("button");b.type="button";b.textContent=(done(i)?"\u2713 ":"")+moment(i)+" "+(g==="subject"?"":i.sail+" ")+label(i);b.setAttribute("aria-current",k===now);b.onclick=()=>show(k);n.append(b)});
  $("progress").textContent=`${D.items.filter(done).length} of ${D.items.length} reviewed`}
-function map(i){const s=$("map");s.replaceChildren();const P=[...i.fixes,...i.marks],xs=P.map(p=>p.x),ys=P.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
- const k=Math.min(400/Math.max(x1-x0,20),340/Math.max(y1-y0,20)),X=x=>240+(x-(x0+x1)/2)*k,Y=y=>205-(y-(y0+y1)/2)*k;
+const UP=D.upwind_deg,W=(UP||0)*Math.PI/180,turn=p=>({...p,x:p.x*Math.cos(W)-p.y*Math.sin(W),y:p.x*Math.sin(W)+p.y*Math.cos(W)});
+$("maptitle").textContent=UP===null?"Track, north at the top (no wind estimate)":`Track, upwind at the top (wind from about ${Math.round(UP)}\u00b0, estimated from the fleet's tacks)`;
+function arrow(s,x,y,deg,text){const g=el(s,"g",{transform:`translate(${x} ${y}) rotate(${deg})`});el(g,"path",{d:"M0 15V-13M-5 -6L0 -14L5 -6",fill:"none",stroke:"var(--ink)","stroke-width":2});el(s,"text",{x,y:y+32,"text-anchor":"middle"},text)}
+function map(raw){const i={...raw,fixes:raw.fixes.map(turn),marks:raw.marks.map(turn)},s=$("map");s.replaceChildren();if(UP!==null)arrow(s,28,22,180,"wind");arrow(s,452,22,-(UP||0),"north");const P=[...i.fixes,...i.marks],xs=P.map(p=>p.x),ys=P.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const k=Math.min(400/Math.max(x1-x0,20),300/Math.max(y1-y0,20)),X=x=>240+(x-(x0+x1)/2)*k,Y=y=>220-(y-(y0+y1)/2)*k;
  i.edges.forEach((e,q)=>{if(!e)return;const a=i.fixes[q],b=i.fixes[q+1],p=phaseAt(i,q);el(s,"line",{x1:X(a.x),y1:Y(a.y),x2:X(b.x),y2:Y(b.y),stroke:color(p),"stroke-width":p?3:1.5,"stroke-linecap":"round"})});
  i.fixes.forEach(f=>el(s,"circle",{cx:X(f.x),cy:Y(f.y),r:2,fill:"var(--ink)"}));
  i.marks.forEach(m=>{el(s,"path",{d:`M${X(m.x)} ${Y(m.y)-7}l7 7l-7 7l-7 -7z`,fill:"var(--card)",stroke:"var(--ink)","stroke-width":2});el(s,"text",{x:X(m.x)+11,y:Y(m.y)+4},m.name)});

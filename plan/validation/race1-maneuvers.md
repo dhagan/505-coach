@@ -20,7 +20,7 @@ Private engineering evidence. Status: **implemented; manual review pending**. No
    - recovery: until ground speed over the next three edges reaches 95% of the boat's own median on that leg and course, at most 45 s. `ended_by` says what stopped it.
 6. A turn interrupted by a gap is `unresolved`, with no phases. Time between two close maneuvers is divided, never shared.
 
-The beat/run step is an inference from fleet geometry and speed. It does not measure wind, and no wind direction is output.
+The beat/run step is an inference from fleet geometry and speed. It does not measure wind, and the maneuver output contains no wind direction.
 
 ## Fleet reference
 
@@ -52,7 +52,7 @@ Unclassified reasons: pointing away from the next mark 23, stayed on one side 16
 
 ## Checks
 
-- Tests: 93 run, OK, 1 skipped (PyArrow absent); 18 are for the detector and 5 for the review page. They cover a known tack, gybe and rounding, a gap inside a tack, in recovery and at a mark, and a slow bear-away.
+- Tests: 94 run, OK, 1 skipped (PyArrow absent); 18 are for the detector and 6 for the review page. They cover a known tack, gybe and rounding, a gap inside a tack, in recovery and at a mark, and a slow bear-away.
 - Two runs byte-identical (SHA-256 `c5a55f12...`), about 6 s each on the development PC.
 - Real output: phases ordered and nonoverlapping, no phase crosses an unsupported edge, and every rounding between resolved legs is accounted for once.
 - Side-switch count: a separate one-off script (not committed) counted when each boat changed fleet side for 12 s or more. It uses the same tracks and fleet sides, so it tests completeness, not truth:
@@ -106,7 +106,7 @@ These durations are not losses, and no comparison with other boats has been made
 
 ## Owner must review by hand
 
-`coach/maneuver_review.py` builds a private page for this: 51 records with track, speed, course and phases, plus verdict fields that start empty. It holds the 20 USA 9252 records, 19 doubtful cases from other boats (the first two of each reason) and the 12 side changes the detector missed. Verdicts are kept in the browser and downloaded as `maneuver-verdicts.json`, tied to the hash of the reviewed output. Nothing has been filled in yet.
+`coach/maneuver_review.py` builds a private page for this: 51 records with track, speed, course and phases, plus verdict fields that start empty. It holds the 20 USA 9252 records, 19 doubtful cases from other boats (the first two of each reason) and the 12 side changes the detector missed. The map puts upwind at the top, using the middle of the fleet's tacking courses on legs 1 and 4 (about 204 deg). That is an estimate for display, labelled as such on the page, not a measured wind. Verdicts are kept in the browser and downloaded as `maneuver-verdicts.json`, tied to the hash of the reviewed output. Nothing has been filled in yet.
 
 1. USA 9252, all 20 rows above, against the replay: is each one real, is the label right, and are the phase limits sensible?
 2. The Mark 1 + 1A and Gate 3 roundings: should a tack or gybe inside the rounding stay there, or be listed separately?

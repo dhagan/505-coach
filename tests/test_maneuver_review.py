@@ -2,7 +2,7 @@ import json
 import unittest
 
 from coach.gate import SEC, PathTrack
-from coach.maneuver_review import build_payload, choose, extra_window, render
+from coach.maneuver_review import build_payload, choose, extra_window, render, upwind_estimate
 from coach.maneuvers import SCHEMA, analyse, read_config
 from tests.test_maneuvers import event_graph, track, voyage
 
@@ -41,6 +41,12 @@ class ReviewTest(unittest.TestCase):
             self.assertEqual((item["fixes"][0]["x"], item["fixes"][0]["y"]), (0, 0))
             self.assertNotIn("verdict", item)
         self.assertEqual(self.payload()["items"][1]["marks"][0]["name"], "Top")
+
+    def test_map_direction_comes_from_tacking_legs_only(self):
+        ref = lambda axis, label: dict(axis_deg=axis, turn_label=label)
+        self.assertAlmostEqual(upwind_estimate([ref(350, "tack"), ref(20, "tack"), ref(180, "gybe")]), 5)
+        self.assertIsNone(upwind_estimate([ref(180, "gybe"), ref(None, None)]))
+        self.assertAlmostEqual((self.payload()["upwind_deg"] + 180) % 360, 180, places=3)
 
     def test_extra_moment(self):
         self.assertEqual(extra_window("GBR 2@00:02:00", "1970-01-01"), ("GBR 2", 120 * SEC))

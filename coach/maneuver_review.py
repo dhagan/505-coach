@@ -10,7 +10,7 @@ from .course_context import SOURCE_BLOB, SOURCE_COMMIT, SOURCE_PATH, SOURCE_REPO
 from .gate import SEC, build_paths, digest, norm, sub
 from .gate import read_config as read_gate_config
 from .legs import full_course, iso
-from .maneuvers import PHASES, SCHEMA, wrap
+from .maneuvers import PHASES, SCHEMA, mean_course, wrap
 from .storage_benchmark import load_observations, micros
 
 PAGE = Path(__file__).resolve().parent / "web" / "maneuver-review.html"
@@ -58,6 +58,12 @@ def window(path, a, b, marks):
     return dict(start=iso(t0), t0_us=t0, fixes=fixes, edges=edges, marks=near)
 
 
+def upwind_estimate(references):
+    """Middle of the fleet's tacking courses, for turning the map; not a measured wind."""
+    beats = [(r["axis_deg"], 1) for r in references if r["turn_label"] == "tack"]
+    return mean_course(beats) if beats else None
+
+
 def build_payload(result, boats, marks, controls, sail, per_reason=2, extra=()):
     if result["schema_version"] != SCHEMA:
         raise ValueError("unexpected maneuver schema")
@@ -90,7 +96,7 @@ def build_payload(result, boats, marks, controls, sail, per_reason=2, extra=()):
                           controls=[], contains=[], phases=None, before=None, change=None, sides=None,
                           **window(boats[boat], t, t, [])))
     return dict(schema_version="maneuver-review-1", race=result["race"], subject=sail,
-                config=result["config"], items=items)
+                config=result["config"], upwind_deg=upwind_estimate(result["leg_references"]), items=items)
 
 
 def render(payload):
