@@ -1,0 +1,6 @@
+{
+  "schema_version": "places-config-1",
+  "steps": 10,
+  "minimum_boats": 10,
+  "minimum_group": 3
+}

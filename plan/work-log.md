@@ -158,3 +158,12 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Added [25 coaching questions](coaching-questions.md) as the results front page, and a maneuver review page. The page plan in that document is still a proposal.
 - None of these results has been reviewed by hand. tasks.md and specification.md are unchanged and await the owner's permission.
 - Next: T26 start and T29 side of the beat, in the T10b session, on a branch.
+
+## 2026-12-24 - T26 and T29 merged; T25 places gained and lost
+- Owner said "Merge it, keep going". main fast-forwarded to 50ac69e: T26 [gate start](validation/race1-start.md) and T29 [side of the beat](validation/race1-courseside.md), built in the T10b session. Checked first: 175 tests, OK (1 skipped, PyArrow absent); browser check 34 pages, no page errors.
+- Added T25 on `feature/t25-places`: `coach/places.py`, its configuration and tests, a pipeline stage, and a place chart and table on the Legs page. Question 3 now has an answer. [Evidence](validation/race1-places.md).
+- USA 9252: 8th at Mark 1, 6th at Mark 1A, 10th at Gate 3, 13th at Change 2, 15th at Mark 4 and the finish. Finish order matched the viewer for all 81 boats. Mark 1A and Mark 4 often differ from the viewer by a place, cause not found.
+- Correction: the 41 s loss at the top of leg 4 (T34) is mostly where boats came in, not how they sailed. Measured straight upwind, USA 9252 was 9th fastest of 81 over the last tenth. The T34 evidence and the page now say so. The places on leg 4 went in its first fifth.
+- Failed attempts: a first evidence draft gave 7th at Mark 1 and said nothing changed near the top of leg 4 without mentioning that T34 disagreed; checking against the output caught both.
+- tasks.md and specification.md statuses are unchanged and await the owner's permission.
+- Next: question 11, whether the boat tacked on shifts sooner or later than the top boats.

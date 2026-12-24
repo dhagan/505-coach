@@ -37,7 +37,8 @@ def build(site):
                                     topcone=test_results.topcone_fixture(made[2], made[1]),
                                     turncost=test_results.turncost_fixture(made[2], made[1]),
                                     start=test_results.start_fixture(made[2], made[1]),
-                                    courseside=test_results.courseside_fixture(made[2], made[1]))
+                                    courseside=test_results.courseside_fixture(made[2], made[1]),
+                                    places=test_results.places_fixture(made[2], made[1]))
     results.write_private(private / "results.html", results.render_html(payload))
     observations, cohorts = test_replay.fixture()
     page = replay.render_html(replay.build_payload(observations, cohorts, ["GER 2", "GBR 4"]))
@@ -105,6 +106,13 @@ def check(site, channel=None):
                     assert page.locator("#summary").inner_text().strip()
                 go("/0/.private/results.html")
                 assert page.locator("#questions [data-question]").count() == 25
+                go("/0/.private/results.html#legs")
+                page.reload()
+                page.locator("#boat").select_option("USA 1")
+                assert page.locator("#legs [data-places] tbody tr").count() == 2
+                assert page.locator("#legs [data-place-chart] .placemark").count() == 2
+                assert "Lost 1" in page.locator("#legs [data-places]").inner_text()
+                assert fits(page), f"places overflow at {width}"
                 go("/0/.private/results.html#maneuvers")
                 page.reload()
                 page.locator("#boat").select_option("USA 1")

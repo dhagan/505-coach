@@ -192,6 +192,20 @@ def courseside_fixture(graph, cohorts):
                                 long_first=.9, long_second=.2) for b in boats])
 
 
+def places_fixture(graph, cohorts):
+    boats = [b for b in graph["nodes"] if b["type"] == "boat" and b["fixes"]]
+    row = lambda b, leg, before, ladder: dict(
+        sail=b["sail"], source_id=b["source_id"], leg=leg, compared=3, place_before=before, place_after=ladder[-1],
+        gained=None if before is None else before - ladder[-1], ladder_places=ladder,
+        ladder_us=[(60 * leg + 20 * k) * SEC for k in range(3)], step_places=[1, 2], step_boats=3)
+    return dict(schema_version="places-1", method="m", limitations=["Not official."], config=dict(steps=2),
+                cohorts={k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")},
+                typical=[dict(leg=2, group=g, boats=["A", "B", "C"], gained=0) for g in ("race", "overall")],
+                mark_places=[dict(sail=b["sail"], source_id=b["source_id"], control=c, place=c, boats=3)
+                             for b in boats for c in (1, 2)],
+                boat_legs=[x for b in boats for x in (row(b, 1, None, [None, 2, 1]), row(b, 2, 1, [1, 2, 2]))])
+
+
 class ResultsTest(unittest.TestCase):
     def setUp(self):
         self.obs, self.cohorts, self.graph = fixture()
@@ -285,12 +299,13 @@ class ResultsTest(unittest.TestCase):
         for name, fixture_of, field, rows in (("topcone", topcone_fixture, "topcone", "approaches"),
                                               ("turncost", turncost_fixture, "turns", "turns"),
                                               ("start", start_fixture, "start", "starts"),
-                                              ("courseside", courseside_fixture, "courseside", "boat_legs")):
+                                              ("courseside", courseside_fixture, "courseside", "boat_legs"),
+                                              ("places", places_fixture, "places", "boat_legs")):
             made = fixture_of(self.graph, self.cohorts)
             built = self.build(**{name: made})
             boats = {b["sail"]: b for b in built["boats"]}
             self.assertTrue(boats["GER 2"][field])
-            self.assertFalse(boats["GBR 4"][field])
+            self.assertFalse(boats["GBR 4"][field] if name != "places" else boats["GBR 4"][field]["legs"])
             self.assertEqual(built[name]["typical"][0]["boats"], 3)
             self.assertIsNone(self.build()[name])
             for message, change in {

@@ -146,6 +146,7 @@ test("top of the beat and turn cost compare with the race cohort and admit noise
   assert.equal(ask({topcone: [row(), row({radius_m: 400})]}, "top-approach").text,
     "Leg 4, last 300 m: in from the right with 2 tacks to make, 2:08 to the mark against 1:27 and 0 tacks for the middle of the race top 15. You lost 2 places.");
   assert.equal(ask({topcone: [row({status: "unknown"})]}, "top-approach"), null);
+  assert.match(M.answer({...d, places: {steps: 10}}, {topcone: [row()], places: {legs: [{leg: 4, step_places: [50, 9], step_boats: 81}]}}, "top-approach").text, /you were 9th fastest of 81 over the last 10% of the leg\.$/);
   const turn = (lost_m, status = "measured") => ({kind: "tack", leg: 4, start_us: 60 * S, status, lost_m, lost_s: lost_m / 2});
   const cost = ask({turns: [turn(8), turn(14), turn(null, "unknown")]}, "tack-cost");
   assert.equal(cost.text, "About 11 m (5.5 s) each, against 10 m (4.1 s) for the middle of the race top 15. The worst was at 00:01:00 on leg 4: 14 m (7.0 s).");
@@ -167,4 +168,13 @@ test("start and side answers name the comparison and what is missing", () => {
   assert.equal(ask("side"), "Leg 1: you averaged 714 m left of the middle, against 335 m left for the middle of the race top 15. Neither side clearly paid. Leg 4: you averaged 367 m right of the middle. Boats further right did better.");
   assert.equal(ask("long-tack"), "Leg 1: starboard was the longer tack, but only just (56% of the route). You spent 97% of the first half on it, against 73% for the middle of the race top 15. Leg 4: the two tacks were about equal, so there was no long one.");
   assert.equal(M.answer(d, {...me, start: {status: "unknown"}}, "start-speed"), null);
+});
+test("places answer says where they went and never invents a stretch", () => {
+  const leg = (n, before, ladder, gained) => ({leg: n, gained, place_before: before, ladder_places: ladder, ladder_us: ladder && ladder.map((_, k) => 60 * k * S)});
+  const d = {cohort_sizes: {race: 15}, boats: [], places: {}, controls: [{}, {name: "Mark 1"}, {name: "Gate 3"}, {name: "Finish"}]};
+  const boat = {places: {marks: [{control: 1, place: 7}, {control: 2, place: 10}, {control: 3, place: 9}], legs: [leg(1, null, [null, 3, 7], null), leg(2, 7, [7, 10, 10], -3), leg(3, 10, null, 1)]}};
+  assert.equal(M.answer(d, boat, "places").text, "By GPS you were 7th at Mark 1, 10th at Gate 3, 9th at the finish. Lost 3 places on leg 2. Gained 1 place on leg 3. On leg 2 most of it went between 00:00:00 and 00:01:00.");
+  assert.equal(M.placeLoss(leg(2, 7, null, -3)), null);
+  assert.equal(M.placeLoss(leg(2, 7, [7, 9, 6], 1)), null);
+  assert.equal(M.answer(d, {places: {marks: [], legs: []}}, "places"), null);
 });
