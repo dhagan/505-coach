@@ -52,7 +52,7 @@ Unclassified reasons: pointing away from the next mark 23, stayed on one side 16
 
 ## Checks
 
-- Tests: 88 run, OK, 1 skipped (PyArrow absent); 18 are new. They cover a known tack, gybe and rounding, a gap inside a tack, in recovery and at a mark, and a slow bear-away.
+- Tests: 93 run, OK, 1 skipped (PyArrow absent); 18 are for the detector and 5 for the review page. They cover a known tack, gybe and rounding, a gap inside a tack, in recovery and at a mark, and a slow bear-away.
 - Two runs byte-identical (SHA-256 `c5a55f12...`), about 6 s each on the development PC.
 - Real output: phases ordered and nonoverlapping, no phase crosses an unsupported edge, and every rounding between resolved legs is accounted for once.
 - Side-switch count: a separate one-off script (not committed) counted when each boat changed fleet side for 12 s or more. It uses the same tracks and fleet sides, so it tests completeness, not truth:
@@ -106,6 +106,8 @@ These durations are not losses, and no comparison with other boats has been made
 
 ## Owner must review by hand
 
+`coach/maneuver_review.py` builds a private page for this: 51 records with track, speed, course and phases, plus verdict fields that start empty. It holds the 20 USA 9252 records, 19 doubtful cases from other boats (the first two of each reason) and the 12 side changes the detector missed. Verdicts are kept in the browser and downloaded as `maneuver-verdicts.json`, tied to the hash of the reviewed output. Nothing has been filled in yet.
+
 1. USA 9252, all 20 rows above, against the replay: is each one real, is the label right, and are the phase limits sensible?
 2. The Mark 1 + 1A and Gate 3 roundings: should a tack or gybe inside the rounding stay there, or be listed separately?
 3. The recovery rule (95% of own median ground speed): is it useful for coaching, given that half of all tacks recover within 6 s?
@@ -118,4 +120,5 @@ T10b's exit evidence requires this review, so it stays open until then.
 
 ```sh
 python -m coach.maneuvers .private/legs.json .private/fleet_inventory.json <race1-fleet> .private/course-r1-original.json .private/maneuvers.json --explain "USA 9252"
+python -m coach.maneuver_review .private/maneuvers.json .private/fleet_inventory.json <race1-fleet> .private/course-r1-original.json .private/maneuver-review.html --at "FRA 9221@12:40:56"
 ```
