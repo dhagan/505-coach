@@ -1,6 +1,6 @@
 # 505 Coach
 
-Fleet GPS-based sailing coaching. Incremental one-race prototype authorized; validation is in progress. The private development branch has verified ingestion tests and a single-track inspection; no full race analytics or deployment yet.
+Fleet GPS-based sailing coaching. Incremental one-race prototype authorized; validation is in progress. The private development branch has verified ingestion and fleet reconciliation tests and private fleet inspection; no full race analytics or deployment yet.
 
 - [Requirements and handoff](plan/handoff.md)
 - [Architecture review](plan/architecture-review.md)
@@ -12,3 +12,5 @@ Keep private tracks, unpublished results and credentials outside docs/. Technolo
 - [Specification](plan/specification.md)
 - [Chronological work log](plan/work-log.md)
 - [Private Race 1 ingestion evidence](plan/validation/race1-9252.md)
+
+- [Private Race 1 fleet inventory and standings evidence](plan/validation/race1-fleet.md)
