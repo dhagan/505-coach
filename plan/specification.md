@@ -5,7 +5,7 @@ Normative requirements. Design rationale and candidate methods: [architecture-dr
 | ID | SHALL | Acceptance |
 |---|---|---|
 | R01 | Synchronize map, time plots, event selection and evidence | Selecting an event selects identical time interval in all views |
-| R02 | Compare against published overall top 15, published race cohort and selectable boat | Match official membership; disclose missing tracks; race cohort size TBD |
+| R02 | Compare against published overall and race cohorts (independent configurable top-N, default 15 each) and selectable boat | Match published membership; disclose missing tracks and source status |
 | R03 | Report comparable-progress gaps in seconds, metres and boat lengths; distinguish target-relative VMC from wind-relative VMG | Reconcile segment and leg losses without double counting; declare reference and length |
 | R04 | Expose wind source, support, uncertainty and manual correction | Ambiguous wind remains unknown; no unsupported true wind speed |
 | R05 | Analyze tack, gybe and rounding entry, execution and recovery | Link phases to original fixes and matched comparison baseline |
@@ -32,15 +32,15 @@ No required video, inferred sailor intent, or mandatory instrument telemetry. Ha
 
 ## R02 — Benchmark populations (mandatory)
 - R02.1: Primary subject for initial validation: USA 9252, Hayling 2026 Race 1.
-- R02.2: Primary reference population: the boats ranked 1 through 15 in the published final overall regatta standings, not the 15 fastest GPS tracks, nearest boats, or leaders at a mark.
-- R02.3: Secondary reference population: boats selected by published finishing rank for the analyzed race. Population size TBD; do not silently assume 15.
-- R02.4: Individual reference: any user-selected boat with available track data.
+- R02.2: Primary reference population: the boats ranked 1 through configured N (default 15) in the published overall regatta standings, not the 15 fastest GPS tracks, nearest boats, or leaders at a mark.
+- R02.3: Secondary reference population: boats selected by published finishing rank for the analyzed race. Population size is independently configurable, default 15.
+- R02.4: Individual reference: a distinct user-selected boat in published results; disclose unavailable track and leave comparison unsupported. Subject is configurable (initial default USA 9252).
 - R02.5: Keep overall and race-specific populations distinct. Show reference population and contributing boat IDs on every comparative metric.
-- R02.6: Preserve official rank, sail number, results source, and track availability. Missing tracks SHALL NOT cause automatic replacement with lower-ranked boats.
+- R02.6: Preserve published rank, sail number, results source, and track availability. Missing tracks SHALL NOT cause automatic replacement with lower-ranked boats.
 - R02.7: Exclude the subject from its own comparison statistic if it belongs to the cohort; preserve official cohort membership and disclose effective sample size.
 - R02.8: Compare like legs, comparable course progress and supported conditions; disclose exclusions, aggregation method and sample count. Do not compare unsupported intervals.
 - R02.9: Apply the reference populations to leg performance, speed/pointing, maneuver phases, roundings and progress losses where data supports comparison.
-- R02.10: Acceptance: reconcile the 15 named boats and ranks against official final standings; independently reconcile race-specific membership against published race results. Actual names and sail numbers remain unverified and must be populated before acceptance.
+- R02.10: Acceptance: reconcile configured overall membership and ranks against the published standings; independently reconcile race-specific membership against published race results. Source certification and actual event support are separate validation gates.
 
 
 ## Integrity and uncertainty refinements — 2026-12-23
@@ -53,4 +53,4 @@ No required video, inferred sailor intent, or mandatory instrument telemetry. Ha
 ## T06 source and cohort contract refinements
 - D02: Manifest source must expose sail, exact expected compressed filename, SHA-256 of decompressed bytes, count and status. Verify file and content hashes, manifest counts, event/race document identity and KML folder identity before applying quality inspection. Missing, verified empty, nonempty, integrity error and no-valid-fixes states are distinct. Do not assign zero performance to missing or unsupported tracks.
 - R02.11: Match score and tracker sail identities exactly; an explicit, one-to-one reviewed alias is permitted only with identity evidence. Do not silently match numeric sail alone or silently add an unranked tracker to a ranked cohort. Preserve published score literally and treat discarded numeric scores as race results, coded nonfinishes/penalties as non-rank scores; tie or ambiguous rank data must be reviewed rather than guessed.
-- R02.12: Record results source, version/status, immutable hashes of normalized results/reference inputs and inventory, explicit race-cohort-size status. Fixed overall top 15 membership and parameterized race-finish membership are distinct. Preserve official member with unavailable data, exclude subject from its own comparison statistic, retain candidate-vs-actual support distinction, and report effective sample size per comparison. Race size remains owner decision; candidate top 15 is explicitly provisional. See [T06 source evidence](validation/race1-fleet.md).
+- R02.12: Record results source, version/status, immutable hashes of normalized results/reference inputs and inventory, both cohort-size statuses, effective config and input/resolved configuration hashes. Independently parameterized overall and race-finish membership are distinct. Preserve official member with unavailable data, exclude subject from its own comparison statistic, retain candidate-vs-actual support distinction, and report effective sample size per comparison. Owner delegated selection: default top 15 for each cohort, independently configurable. Historical provisional candidate CSVs remain historical; the organizer scoring source remains provisional regardless of configuration approval. Positive integer sizes must not exceed available published ranked membership. See `config/analysis-defaults.json` and `coach/config.py`. See [T06 source evidence](validation/race1-fleet.md).
