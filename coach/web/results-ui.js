@@ -1,0 +1,325 @@
+(() => {
+  "use strict";
+  const data = JSON.parse(document.getElementById("payload").textContent);
+  const M = ResultsModel, R = ReplayModel, store = M.create(data);
+  const $ = id => document.getElementById(id);
+  const knots = mps => mps * 1.9438444924406;
+  let view = "overview", playing = false, frame = 0, last = 0, drawn = null;
+
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) k in node ? node[k] = v : node.setAttribute(k, v);
+    node.append(...children.filter(c => c !== null));
+    return node;
+  }
+  const tag = status => el("span", {className: "tag" + (status === "candidate" ? "" : " warn")}, M.LABELS[status] || status);
+  const option = (value, text) => el("option", {value}, text);
+  const utc = us => M.clock(us) + " UTC";
+
+  /* Fixed parts of the page */
+  $("title").textContent = data.race + " results";
+  document.title = data.race + " results · 505 Coach";
+  const boatText = b => b.sail + (b.race_rank ? ", " + ordinal(b.race_rank) : ", " + b.score_raw) + (b.track.ordinal.length ? "" : " (no GPS)");
+  function ordinal(n) {
+    const end = n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th";
+    return n + end;
+  }
+  const sorted = [...data.boats].sort((a, b) => (a.race_rank ?? 1e9) - (b.race_rank ?? 1e9) || a.sail.localeCompare(b.sail));
+  $("boat").append(...sorted.map(b => option(b.sail, boatText(b))));
+  $("part").append(option(M.WHOLE, "Whole race"),
+    el("optgroup", {label: "Legs"}, ...data.controls.slice(1).map((c, i) =>
+      option("leg:" + c.index, "Leg " + c.index + ": " + data.controls[i].name + " to " + c.name))),
+    el("optgroup", {label: "Start, marks and finish"}, ...data.controls.map(c => option("event:" + c.index, c.name))));
+  $("boat").onchange = e => store.selectBoat(e.target.value);
+  $("part").onchange = e => store.selectPart(e.target.value);
+  $("compare").onchange = e => store.selectCompare(e.target.value || null);
+
+  for (const v of data.views) {
+    $("nav").append(el("li", {}, el("a", {href: "#" + v.id, id: "nav-" + v.id, className: v.available ? "" : "missing"},
+      v.title, v.available ? null : el("span", {className: "hidden-text"}, " (not available yet)"))));
+    if (v.available) continue;
+    $("unavailable").append(el("section", {className: "view", id: "view-" + v.id, "aria-labelledby": "h-" + v.id, hidden: true},
+      el("h2", {id: "h-" + v.id}, v.title),
+      el("p", {}, el("strong", {}, "Not available yet. "), "This analysis has not been done, so there are no numbers to show."),
+      el("h3", {}, "What will be here"), el("p", {}, v.will_show),
+      el("p", {className: "scope"}),
+      el("h3", {}, "What you can use now"), el("p", {}, v.meanwhile),
+      el("p", {className: "small muted"}, "Project " + (v.tasks.length > 1 ? "tasks" : "task") + " that will supply this: " +
+        v.tasks.map(t => t.id + " (" + t.title + ")").join(", ") + ".")));
+  }
+
+  function showView() {
+    const wanted = location.hash.slice(1);
+    view = data.views.some(v => v.id === wanted) ? wanted : "overview";
+    for (const v of data.views) {
+      $("view-" + v.id).hidden = v.id !== view;
+      if (v.id === view) $("nav-" + v.id).setAttribute("aria-current", "page");
+      else $("nav-" + v.id).removeAttribute("aria-current");
+    }
+    stop();
+    drawTrack(store.state());
+  }
+  addEventListener("hashchange", showView);
+
+  /* Buttons that select part of the race. Rebuilding a list keeps keyboard focus. */
+  function pick(part, state, className, ...children) {
+    return el("button", {type: "button", className: "row " + className, "data-part": part,
+      "aria-pressed": String(state.part === part), onclick: () => store.selectPart(part)}, ...children);
+  }
+  function fill(id, ...children) {
+    const box = $(id), focus = box.contains(document.activeElement) && document.activeElement.dataset.part;
+    box.replaceChildren(...children.filter(c => c !== null));
+    if (focus) box.querySelector('[data-part="' + focus + '"]')?.focus();
+  }
+  const span = (className, ...children) => el("span", {className}, ...children);
+
+  function summary(s) {
+    const when = s.interval ? utc(s.interval.start) + " to " + utc(s.interval.end) + " (" +
+      M.duration((s.interval.end - s.interval.start) / 1e6) + ")" : "No time to show";
+    $("summary").replaceChildren(
+      el("p", {}, el("strong", {}, s.sail + ", " + s.label), " ", tag(s.status)),
+      el("p", {className: "num"}, when + (s.focus === null ? "" : ", centred on " + utc(s.focus))),
+      el("p", {className: "small muted"}, s.note));
+    for (const p of document.querySelectorAll(".scope")) p.textContent = s.interval ?
+      "It will cover your current selection: " + s.sail + ", " + s.label + ", " + when + "." :
+      "Your current selection, " + s.sail + ", " + s.label + ", has no time. " + s.note;
+  }
+
+  function overview(s) {
+    const boat = store.boat();
+    if (!boat.legs.length) { fill("overview", el("p", {}, M.trackReason(boat) + " There are no leg times for it.")); return; }
+    const whole = M.resolve(data, boat, M.WHOLE), timed = boat.legs.filter(l => l.elapsed_s !== undefined);
+    const found = boat.events.filter(e => e.utc_us !== undefined && e.status !== "isolated");
+    const fact = (name, value) => el("div", {}, el("dt", {}, name), el("dd", {className: "num"}, value));
+    const longest = Math.max(1, ...timed.map(l => l.elapsed_s));
+    const doubtful = boat.events.filter(e => !["candidate", "provisional_start_proxy"].includes(e.status));
+    fill("overview",
+      el("dl", {className: "facts"},
+        fact("Published race result", boat.race_rank ? ordinal(boat.race_rank) : boat.score_raw),
+        fact("Start to finish, by GPS", whole.status === "unresolved" ? "Not known" : M.duration((whole.interval.end - whole.interval.start) / 1e6)),
+        fact("Start, marks and finish found", found.length + " of " + boat.events.length)),
+      data.results_status === "provisional" ? el("p", {className: "small muted"}, "Race results are the organiser's provisional list.") : null,
+      el("h3", {}, "Time on each leg"),
+      el("p", {className: "small muted"}, "Minutes and seconds. Choose a leg to set it for the whole page."),
+      el("ol", {className: "rows"}, ...boat.legs.map(l => el("li", {}, pick("leg:" + l.leg, s, "bar-row",
+        span("name", M.legName(l)),
+        l.elapsed_s === undefined ? tag(l.status) : span("num", M.duration(l.elapsed_s)),
+        l.elapsed_s === undefined ? span("small muted track", M.legNote(boat, l)) :
+          span("track", el("span", {className: "bar", style: "width:" + (100 * l.elapsed_s / longest) + "%"}))))),
+      ),
+      doubtful.length ? el("h3", {}, "Times to be careful with") : null,
+      doubtful.length ? el("ul", {}, ...doubtful.map(e => el("li", {}, tag(e.status), " " + e.name + ". " + M.eventNote(e)))) : null,
+      el("h3", {}, "Before you rely on this"),
+      el("ul", {},
+        el("li", {}, data.review_status === "unreviewed" ?
+          "Start, mark and finish times are unreviewed. They are worked out from GPS and are not official roundings." :
+          "Review status of start, mark and finish times: " + data.review_status + ". They are not official roundings."),
+        el("li", {}, "The start time is provisional, which also affects the time for Leg 1."),
+        el("li", {}, "A leg time shows how long it took, not why.")));
+  }
+
+  function eventDetail(e) {
+    const parts = e.status === "candidate" ? [] : [M.eventNote(e)];
+    if (e.basis === "close_mark_approach") parts.push("Timed at the closest point to " + e.nearest_mark + ", because the track does not quite reach the line between the marks.");
+    else if (e.nearest_mark) parts.push("Crossed nearest to " + e.nearest_mark + ".");
+    else if (e.distance_m !== undefined) parts.push("Closest GPS distance to the mark: " + e.distance_m.toFixed(0) + " m.");
+    if (e.alternatives_us?.length) parts.push("Other possible times: " + e.alternatives_us.map(utc).join(", ") + ".");
+    return parts.join(" ");
+  }
+
+  function legs(s) {
+    const boat = store.boat(), other = s.compare && store.boat(s.compare);
+    if (!boat.legs.length) { fill("legs", el("p", {}, M.trackReason(boat) + " There are no legs to show.")); return; }
+    const rows = [];
+    for (const e of boat.events) {
+      const l = boat.legs[e.control - 1];
+      if (l) {
+        const o = other && other.legs[l.leg - 1], timed = l.elapsed_s !== undefined;
+        rows.push(el("li", {}, pick("leg:" + l.leg, s, "leg-row", span("name", M.legName(l)),
+          span("right", timed ? span("num name", M.duration(l.elapsed_s)) : null, tag(l.status)),
+          span("detail num", timed ? (l.supported_distance_m / 1852).toFixed(2) + " nautical miles sailed over the ground, with GPS for " + M.percent(l.supported_fraction) + " of the leg." : M.legNote(boat, l)),
+          other ? span("detail num", other.sail + ": " + (o?.elapsed_s !== undefined ? M.duration(o.elapsed_s) : "no time for this leg")) : null)));
+      }
+      rows.push(el("li", {}, pick("event:" + e.control, s, "", span("name", e.name),
+        span("right", e.utc_us === undefined ? null : span("num name", utc(e.utc_us)), tag(e.status)),
+        span("detail num", eventDetail(e)))));
+    }
+    const evidence = boat.events.map(e => el("tr", {}, el("th", {scope: "row"}, e.name),
+      el("td", {className: "num"}, e.boat_ordinals ? e.boat_ordinals.join(", ") : "None"),
+      el("td", {className: "num"}, e.bracket_us ? e.bracket_us.map(M.clock).join(" to ") : "None"),
+      el("td", {}, e.status + (e.reason ? ": " + e.reason : ""))));
+    fill("legs", el("p", {className: "muted small"}, "In course order. Choose a leg or mark to set it for the whole page. All of these are unofficial and " + data.review_status + "."),
+      el("ol", {className: "rows course"}, ...rows),
+      el("details", {}, el("summary", {}, "GPS records behind these times"),
+        el("div", {className: "scroll"}, el("table", {className: "small"},
+          el("thead", {}, el("tr", {}, ...["Where", "GPS record numbers", "Between (UTC)", "Status in the data"].map(h => el("th", {scope: "col"}, h)))),
+          el("tbody", {}, ...evidence))),
+        el("p", {className: "small muted hash"}, "Source file SHA-256: " + boat.source_id)));
+  }
+
+  /* Track and speed */
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const shown = s => [{track: store.track(s.sail), color: css("--boat")}].concat(
+    s.compare ? [{track: store.track(s.compare), color: css("--other")}] : []);
+  function canvas(id) {
+    const c = $(id), dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); ctx.font = "12px system-ui"; ctx.lineJoin = "round";
+    return {ctx, w, h};
+  }
+  function line(ctx, points, color, width) {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+    points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+  }
+  function dot(ctx, x, y, color, solid) {
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.fillStyle = solid ? color : css("--surface");
+    ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.stroke();
+  }
+  /* Join touching segments only, so missing data stays a visible break. */
+  function runs(segments) {
+    const out = [];
+    for (const s of segments) {
+      const run = out[out.length - 1];
+      if (run && run[run.length - 1].end === s.start) run.push(s); else out.push([s]);
+    }
+    return out;
+  }
+  function geometry(s) {
+    const lines = shown(s).map(x => ({...x, runs: runs(R.segments(x.track, s.interval.start, s.interval.end))}));
+    const all = lines.flatMap(l => l.runs.flat().flatMap(g => [g.from, g.to]));
+    const o = all[0] || {lat_deg: 0, lon_deg: 0}, cos = Math.cos(o.lat_deg * Math.PI / 180);
+    const local = p => [(((p.lon_deg - o.lon_deg + 540) % 360) - 180) * 111195 * cos, (p.lat_deg - o.lat_deg) * 111195];
+    const box = [Infinity, -Infinity, Infinity, -Infinity];
+    let fastest = 5;
+    for (const p of all) {
+      const [x, y] = local(p);
+      box[0] = Math.min(box[0], x); box[1] = Math.max(box[1], x); box[2] = Math.min(box[2], y); box[3] = Math.max(box[3], y);
+    }
+    for (const l of lines) for (const g of l.runs.flat()) fastest = Math.max(fastest, knots(g.speed_mps));
+    return {lines, local, box: all.length ? box : [0, 1, 0, 1], top: Math.ceil(fastest / 5) * 5, empty: !all.length};
+  }
+  function drawMap(s, g) {
+    const {ctx, w, h} = canvas("map"), [x0, x1, y0, y1] = g.box, muted = css("--muted");
+    const scale = Math.min((w - 90) / Math.max(20, x1 - x0), (h - 80) / Math.max(20, y1 - y0));
+    const at = p => { const [x, y] = g.local(p); return [w / 2 + (x - (x0 + x1) / 2) * scale, h / 2 - (y - (y0 + y1) / 2) * scale]; };
+    for (const l of g.lines) for (const run of l.runs) line(ctx, [at(run[0].from), ...run.map(q => at(q.to))], l.color, 2);
+    const boat = store.boat(), used = [];
+    for (const e of boat.events) {
+      if (e.utc_us === undefined || e.utc_us < s.interval.start || e.utc_us > s.interval.end) continue;
+      const p = R.sample(g.lines[0].track, e.utc_us).position;
+      if (!p) continue;
+      const [x, y] = at(p), width = ctx.measureText(e.name).width;
+      line(ctx, [[x - 4, y - 4], [x + 4, y + 4]], css("--ink"), 2); line(ctx, [[x - 4, y + 4], [x + 4, y - 4]], css("--ink"), 2);
+      const lx = x + 10 + width > w - 4 ? x - 10 - width : x + 10;
+      let ly = y + 4;
+      while (used.some(u => Math.abs(u.y - ly) < 14 && lx < u.x + u.width && u.x < lx + width)) ly += 14;
+      used.push({x: lx, y: ly, width});
+      ctx.lineWidth = 4; ctx.strokeStyle = css("--surface"); ctx.strokeText(e.name, lx, ly);
+      ctx.fillStyle = css("--ink"); ctx.fillText(e.name, lx, ly);
+    }
+    for (const l of g.lines) {
+      const q = R.sample(l.track, s.cursor);
+      if (q.position) dot(ctx, ...at(q.position), l.color, q.position_status === "observed");
+    }
+    const power = 10 ** Math.floor(Math.log10(90 / scale)), metres = [5, 2, 1].map(k => k * power).find(m => m * scale <= 90);
+    line(ctx, [[12, h - 12], [12 + metres * scale, h - 12]], muted, 2);
+    ctx.fillStyle = muted; ctx.fillText(metres + " m", 12, h - 18); ctx.fillText("N ↑", 12, 18);
+    if (g.empty) ctx.fillText("No GPS data in this time", 12, h / 2);
+  }
+  let plot = {left: 32, right: 100};
+  function drawSpeed(s, g) {
+    const {ctx, w, h} = canvas("speed"), left = 32, right = w - 12, top = 14, bottom = h - 26, muted = css("--muted");
+    plot = {left, right};
+    const span = Math.max(1, s.interval.end - s.interval.start), x = t => left + (t - s.interval.start) / span * (right - left);
+    const y = k => bottom - k / g.top * (bottom - top);
+    ctx.fillStyle = muted;
+    for (let k = 0; k <= g.top; k += 5) { line(ctx, [[left, y(k)], [right, y(k)]], css("--grid"), 1); ctx.fillText(k, 8, y(k) + 4); }
+    for (let i = 0; i <= 3; i++) {
+      const text = M.duration(span * i / 3e6), width = ctx.measureText(text).width;
+      ctx.fillText(text, Math.min(right - width, Math.max(left, left + (right - left) * i / 3 - width / 2)), h - 8);
+    }
+    for (const l of g.lines) for (const run of l.runs)
+      line(ctx, run.flatMap(q => [[x(q.start), y(knots(q.speed_mps))], [x(q.end), y(knots(q.speed_mps))]]), l.color, 1.5);
+    line(ctx, [[x(s.cursor), top], [x(s.cursor), bottom]], css("--ink"), 1);
+    for (const l of g.lines) {
+      const v = R.sample(l.track, s.cursor).speed_mps;
+      if (v !== null) dot(ctx, x(s.cursor), y(knots(v)), l.color, true);
+    }
+  }
+  const POSITION = {observed: "Recorded", "estimated between fixes": "Estimated between two GPS records", "outside track coverage": "Outside this boat's recording"};
+  function readout(s, g) {
+    const now = [], evidence = [];
+    for (const l of g.lines) {
+      const q = R.sample(l.track, s.cursor), none = l.track.fixes.length ? null : M.trackReason(store.boat(l.track.sail));
+      now.push(el("tr", {}, el("th", {scope: "row"}, l.track.sail),
+        el("td", {className: "num"}, q.speed_mps === null ? "No GPS speed here" : knots(q.speed_mps).toFixed(1) + " kn"),
+        el("td", {}, none || POSITION[q.position_status] || "GPS data missing here")));
+      evidence.push(el("tr", {}, el("th", {scope: "row"}, l.track.sail),
+        el("td", {className: "num"}, (q.position_ordinals.join(" to ") || "None") + ", " + q.position_status),
+        el("td", {className: "num"}, q.edge ? q.edge.from_ordinal + " to " + q.edge.to_ordinal + ", " + q.speed_status : "None"),
+        el("td", {className: "num"}, q.position ? q.position.lat_deg.toFixed(6) + ", " + q.position.lon_deg.toFixed(6) : "None"),
+        el("td", {className: "hash"}, l.track.source_id || "None")));
+    }
+    $("now").replaceChildren(...now); $("evidence").replaceChildren(...evidence);
+  }
+  function drawTrack(s) {
+    if (view !== "track") return;
+    $("track-body").hidden = !s.interval;
+    $("track-missing").replaceChildren(...(s.interval ? [] : [el("p", {}, "There is no time to show for this selection. " + s.note), el("p", {}, "Choose another leg or mark, or the whole race.")]));
+    if (!s.interval) return;
+    const {start, end} = s.interval, key = [s.sail, s.compare, start, end].join("|");
+    if (drawn?.key !== key) {
+      drawn = {key, g: geometry(s)};
+      $("cursor").max = String(Math.ceil((end - start) / 1e6));
+      $("legend").replaceChildren(...drawn.g.lines.map(l => el("span", {}, el("span", {style: "background:" + l.color}), l.track.sail + (l.track.fixes.length ? "" : " (no GPS track)"))));
+      $("same-time").hidden = !s.compare;
+      $("map").setAttribute("aria-label", "Track of " + drawn.g.lines.map(l => l.track.sail).join(" and ") + " for " + s.label);
+      $("speed").setAttribute("aria-label", "Speed over ground of " + drawn.g.lines.map(l => l.track.sail).join(" and ") + " for " + s.label + ". Values at the chosen time are in the table below.");
+    }
+    $("cursor").value = String((s.cursor - start) / 1e6);
+    $("cursor").setAttribute("aria-valuetext", utc(s.cursor));
+    $("time").textContent = utc(s.cursor);
+    drawMap(s, drawn.g); drawSpeed(s, drawn.g); readout(s, drawn.g);
+  }
+
+  function stop() { playing = false; cancelAnimationFrame(frame); $("play").textContent = "Play"; }
+  function tick(now) {
+    if (!playing) return;
+    const s = store.state();
+    store.setCursor(s.cursor + (now - last) * 1000 * Number($("rate").value)); last = now;
+    if (store.state().cursor >= s.interval.end) stop(); else frame = requestAnimationFrame(tick);
+  }
+  $("play").onclick = () => {
+    if (playing) { stop(); return; }
+    const s = store.state();
+    if (s.cursor >= s.interval.end) store.setCursor(s.interval.start);
+    playing = true; last = performance.now(); $("play").textContent = "Pause"; frame = requestAnimationFrame(tick);
+  };
+  $("cursor").oninput = e => { stop(); store.setCursor(store.state().interval.start + Number(e.target.value) * 1e6); };
+  const scrub = e => {
+    const r = $("speed").getBoundingClientRect(), {start, end} = store.state().interval;
+    stop(); store.setCursor(start + R.clamp((e.clientX - r.left - plot.left) / (plot.right - plot.left), 0, 1) * (end - start));
+  };
+  $("speed").onpointerdown = e => { $("speed").setPointerCapture(e.pointerId); scrub(e); };
+  $("speed").onpointermove = e => { if (e.buttons) scrub(e); };
+  const redraw = () => { drawn = null; drawTrack(store.state()); };
+  new ResizeObserver(redraw).observe($("map"));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
+
+  let before = null;
+  store.subscribe(s => {
+    if (!before || ["sail", "part", "compare"].some(k => before[k] !== s[k])) {
+      stop();
+      $("boat").value = s.sail; $("part").value = s.part;
+      $("compare").replaceChildren(option("", "No other boat"), ...sorted.filter(b => b.sail !== s.sail).map(b => option(b.sail, boatText(b))));
+      $("compare").value = s.compare || "";
+      summary(s); overview(s); legs(s);
+    }
+    before = s;
+    drawTrack(s);
+  });
+  showView();
+  globalThis.results = store;
+})();
