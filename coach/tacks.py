@@ -223,7 +223,12 @@ def judge(tacks, shift, clear, cfg):
     return out
 
 
-def analyse(event_graph, maneuvers, boats, cfg):
+def sailing(event_graph, maneuvers, boats, cfg):
+    """Every boat's legs cut into pieces: ({leg: reference}, {leg: [(boat, leg node, pieces, clear)]}).
+
+    `clear` names the port and starboard pieces outside every maneuver's entry,
+    execution and recovery.
+    """
     if maneuvers["schema_version"] != MANEUVER_SCHEMA:
         raise ValueError("unexpected maneuvers schema")
     nodes = {n["id"]: n for n in event_graph["nodes"]}
@@ -244,6 +249,11 @@ def analyse(event_graph, maneuvers, boats, cfg):
             clear = {p[:2] for p in parts if p[2] in ("port", "starboard")
                      and not any(s < p[1] and p[0] < e for s, e in busy[sail])}
             work[leg].append((n, node, parts, clear))
+    return refs, work
+
+
+def analyse(event_graph, maneuvers, boats, cfg):
+    refs, work = sailing(event_graph, maneuvers, boats, cfg)
     legs, out = [], []
     for leg in sorted(refs):
         shift = fleet_shift([[p for p in parts if p[:2] in clear] for _, _, parts, clear in work[leg]],

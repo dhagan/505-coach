@@ -14,6 +14,7 @@ from .legs import SCHEMA as LEGS_SCHEMA
 from .replay import build_payload as replay_payload
 from .replay import digest
 from .storage_benchmark import load_observations
+from .straightline import SCHEMA as STRAIGHTLINE_SCHEMA
 from .tacks import SCHEMA as TACKS_SCHEMA
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -154,7 +155,30 @@ def pack_tacks(tacks, boats, cohorts):
                 step_us=tacks["config"]["shift_step_s"] * 1_000_000)
 
 
-def build_payload(observations, cohorts, graph, requested=None, tacks=None):
+def pack_straightline(straightline, boats, cohorts):
+    """Per-boat comparison with each cohort on the same tack in the same minute."""
+    if straightline["schema_version"] != STRAIGHTLINE_SCHEMA:
+        raise ValueError("unsupported straight-line analysis schema")
+    for name in ("race", "overall"):
+        if straightline["cohorts"][name] != [m["tracker_sail"] for m in cohorts[name]]:
+            raise ValueError("straight-line analysis used different cohorts")
+    sources = {x["sail"]: x["source_id"] for x in straightline["boat_legs"]}
+    keep = ("tacks", "seconds", "progress_metres", "speed_mps", "speed_error", "angle_deg", "angle_error",
+            "progress_mps", "progress_error")
+    for b in boats:
+        if sources.get(b["tracker_sail"], b["source_id"]) != b["source_id"]:
+            raise ValueError("straight-line analysis used a different source track")
+        b["straightline"] = [
+            dict(kind=c["kind"], cohort=c["cohort"], own_seconds=c["own_seconds"], result=c["result"],
+                 **{side: dict({k: c[side].get(k) for k in keep}, boats=len(c[side]["boats"]))
+                    for side in ("port", "starboard")})
+            for c in straightline["comparisons"] if c["sail"] == b["tracker_sail"]]
+        b["straight_legs"] = [{k: x[k] for k in ("leg", "kind", "port", "starboard")}
+                              for x in straightline["boat_legs"] if x["sail"] == b["tracker_sail"]]
+    return dict(typical=straightline["typical"], limitations=straightline["limitations"], method=straightline["method"])
+
+
+def build_payload(observations, cohorts, graph, requested=None, tacks=None, straightline=None):
     if graph["schema_version"] != LEGS_SCHEMA:
         raise ValueError("unsupported leg event graph schema")
     replay = replay_payload(observations, cohorts, default_boats(cohorts) + list(requested or []))
@@ -172,10 +196,11 @@ def build_payload(observations, cohorts, graph, requested=None, tacks=None):
                           in_race_cohort=t["sail"] in race, in_overall_cohort=t["sail"] in overall,
                           events=events, legs=legs, track=pack_track(t)))
     packed = pack_tacks(tacks, boats, cohorts) if tacks else None
+    straight = pack_straightline(straightline, boats, cohorts) if straightline else None
     return dict(schema_version=SCHEMA, race=graph["race"], subject=replay["subject"],
                 start_us=replay["start_us"], end_us=replay["end_us"], event_margin_us=EVENT_MARGIN_S * 1_000_000,
                 controls=[dict(index=c["index"], name=c["name"], kind=c["kind"]) for c in controls],
-                boats=boats, views=VIEWS, tacks=packed,
+                boats=boats, views=VIEWS, tacks=packed, straightline=straight,
                 cohort_sizes=dict(race=cohorts["race_size"], overall=cohorts["overall_size"]),
                 results_status=cohorts["provenance"].get("results_status"),
                 review_status=graph["review_status"], limitations=graph["limitations"],
@@ -223,11 +248,14 @@ def main():
     p.add_argument("output", help="new private HTML file, outside docs/")
     p.add_argument("--boat", action="append", help="also include this exact published sail; repeatable")
     p.add_argument("--tacks", help="coach.tacks output for the same event graph")
+    p.add_argument("--straightline", help="coach.straightline output for the same event graph and cohorts")
     a = p.parse_args()
     private_output(a.output)
     inputs = dict(inventory_sha256=a.inventory, cohorts_sha256=a.cohorts, legs_sha256=a.legs)
     if a.tacks:
         inputs["tacks_sha256"] = a.tacks
+    if a.straightline:
+        inputs["straightline_sha256"] = a.straightline
     before = {k: digest(v) for k, v in inputs.items()}
     cohorts, graph = (json.loads(Path(f).read_text(encoding="utf-8")) for f in (a.cohorts, a.legs))
     if any(x["provenance"]["inventory_sha256"] != before["inventory_sha256"] for x in (cohorts, graph)):
@@ -235,7 +263,11 @@ def main():
     tacks = json.loads(Path(a.tacks).read_text(encoding="utf-8")) if a.tacks else None
     if tacks and tacks["provenance"]["event_graph_sha256"] != before["legs_sha256"]:
         raise ValueError("tack analysis was built from a different event graph")
-    payload = build_payload(load_observations(a.inventory, a.source_dir), cohorts, graph, a.boat, tacks)
+    straightline = json.loads(Path(a.straightline).read_text(encoding="utf-8")) if a.straightline else None
+    if straightline and [straightline["provenance"][k] for k in ("event_graph_sha256", "cohorts_sha256")] != [
+            before["legs_sha256"], before["cohorts_sha256"]]:
+        raise ValueError("straight-line analysis was built from a different event graph or cohorts")
+    payload = build_payload(load_observations(a.inventory, a.source_dir), cohorts, graph, a.boat, tacks, straightline)
     if {k: digest(v) for k, v in inputs.items()} != before:
         raise ValueError("inputs changed while building the page")
     payload["input_hashes"] = before

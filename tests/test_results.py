@@ -103,6 +103,27 @@ def tacks_fixture(graph):
                 config=dict(header_threshold_deg=2, shift_step_s=60), legs=legs, boat_legs=rows)
 
 
+def straightline_fixture(graph, cohorts):
+    """One clear and one unknown comparison for every tracked boat."""
+    side = lambda v: dict(blocks=6, tacks=3, seconds=300.0, boats=["A", "B", "C"], progress_metres=300 * v,
+                          speed_mps=v, speed_error=.02, angle_deg=-v, angle_error=.5, progress_mps=v, progress_error=.02)
+    none = dict(blocks=0, tacks=0, seconds=0.0, boats=[])
+    clear = dict(status="clear_difference", weaker="port", gap_mps=-.3, gap_error_mps=.03, reason=None)
+    unknown = dict(status="unknown", weaker=None, gap_mps=None, gap_error_mps=None,
+                   reason="too little matched sailing on port")
+    boats = [n for n in graph["nodes"] if n["type"] == "boat" and n["fixes"]]
+    typical = [dict(leg=1, kind="beat", cohort=c, side=s, boats=2, speed_mps=3.0, angle_deg=45.0, progress_mps=2.0)
+               for c in ("race", "overall") for s in ("port", "starboard")]
+    return dict(schema_version="straightline-1", method="m", limitations=["Over the ground."], typical=typical,
+                cohorts={k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")},
+                boat_legs=[dict(sail=b["sail"], source_id=b["source_id"], leg=1, kind="beat", starboard=None,
+                                port=dict(speed_mps=2.8, angle_deg=46.0, progress_mps=1.9)) for b in boats],
+                comparisons=[dict(sail=b["sail"], cohort=c, own_seconds=600.0, **x) for b in boats
+                             for c in ("race", "overall")
+                             for x in (dict(kind="beat", port=side(-.2), starboard=side(.1), result=clear),
+                                       dict(kind="run", port=none, starboard=side(.1), result=unknown))])
+
+
 class ResultsTest(unittest.TestCase):
     def setUp(self):
         self.obs, self.cohorts, self.graph = fixture()
@@ -159,6 +180,23 @@ class ResultsTest(unittest.TestCase):
             change(bad)
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.build(tacks=bad)
+
+    def test_straight_line_joins_and_is_checked(self):
+        made = straightline_fixture(self.graph, self.cohorts)
+        boats = {b["sail"]: b for b in self.build(straightline=made)["boats"]}
+        beat = boats["GER 2"]["straightline"][0]
+        self.assertEqual((beat["result"]["weaker"], beat["port"]["boats"]), ("port", 3))
+        self.assertEqual((boats["GBR 4"]["straightline"], boats["GBR 4"]["straight_legs"]), ([], []))
+        self.assertIsNone(boats["GER 2"]["straight_legs"][0]["starboard"])
+        self.assertIsNone(self.build()["straightline"])
+        for message, change in {
+                "schema": lambda d: d.update(schema_version="x"),
+                "different source track": lambda d: d["boat_legs"][0].update(source_id="x"),
+                "different cohorts": lambda d: d["cohorts"]["race"].pop()}.items():
+            bad = copy.deepcopy(made)
+            change(bad)
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                self.build(straightline=bad)
 
     def test_unavailable_views_name_a_real_task_and_carry_no_numbers(self):
         backlog = (ROOT / "plan/tasks.md").read_text(encoding="utf-8")

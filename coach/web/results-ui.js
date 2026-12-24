@@ -247,6 +247,45 @@
     return svg;
   }
 
+  /* Plain figures for each leg and tack, beside the middle of each group of top boats. */
+  function straightLegs(boat) {
+    const measures = [["speed_mps", "Speed, m/s", 2], ["angle_deg", "Angle to the wind, degrees", 0], ["progress_mps", "Progress up or down wind, m/s", 2]];
+    const groups = ["race", "overall"], show = (v, d) => v === null || v === undefined ? "Not known" : v.toFixed(d);
+    const typical = (leg, side, cohort) => data.straightline.typical.find(t => t.leg === leg && t.side === side && t.cohort === cohort);
+    return [el("p", {}, "Each leg on its own: you / race top " + data.cohort_sizes.race + " / overall top " + data.cohort_sizes.overall + ". These are plain averages for the leg, so boats sailing at different times had different wind."),
+      el("div", {className: "scroll"}, el("table", {className: "small num", "data-straight-legs": ""},
+        el("thead", {}, el("tr", {}, ...["Leg", "Tack", ...measures.map(m => m[1])].map(h => el("th", {scope: "col"}, h)))),
+        el("tbody", {}, ...boat.straight_legs.flatMap(x => ["starboard", "port"].map(side => el("tr", {},
+          el("th", {scope: "row"}, "Leg " + x.leg + ", " + x.kind), el("td", {}, SIDE[side]),
+          ...measures.map(([k, , d]) => el("td", {}, [x[side], ...groups.map(c => typical(x.leg, side, c))].map(v => show(v && v[k], d)).join(" / ")))))))))];
+  }
+
+  /* Speed, angle and progress against the top boats on the same tack in the same minute. */
+  function straightLine(boat) {
+    if (!data.straightline) return [el("p", {}, "Straight-line speed has not been worked out for this page.")];
+    const rows = boat.straightline.filter(c => c.cohort === "race" || c.cohort === "overall");
+    if (!rows.length) return [el("p", {}, "No port or starboard sailing could be judged for this boat.")];
+    const kinds = [["beat", "upwind"], ["run", "downwind"]].filter(([k]) => rows.some(r => r.kind === k));
+    const name = c => (c === "race" ? "race" : "overall") + " top " + data.cohort_sizes[c];
+    const give = e => e === null ? "" : " (± " + e.toFixed(e < 1 ? 2 : 1) + ")";
+    const signed = (v, d) => (Number(v.toFixed(d)) > 0 ? "+" : Number(v.toFixed(d)) < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+    // A smaller angle to the wind is higher, on either point of sail.
+    const angle = v => Math.abs(v) < .05 ? "same" : Math.abs(v).toFixed(1) + "° " + (v > 0 ? "lower" : "higher");
+    const verdict = (r, word) => (word === "upwind" ? "Upwind" : "Downwind") + ", against the " + name(r.cohort) + ": " + (
+      r.result.status === "clear_difference" ? "you did worse on " + r.result.weaker + " than on " + (r.result.weaker === "port" ? "starboard" : "port") + "." :
+      r.result.status === "unknown" ? "we cannot compare your two tacks, because there was " + r.result.reason + "." :
+      "no clear difference between your two tacks.");
+    return [el("p", {className: "small muted"}, "Turns are left out. Each minute is compared with the middle of the top boats on the same leg and tack in that minute, so shared wind and current mostly cancel. The ± is one standard error."),
+      ...kinds.flatMap(([kind, word]) => [
+        ...rows.filter(r => r.kind === kind).map(r => el("p", {}, verdict(r, word))),
+        el("div", {className: "scroll"}, el("table", {className: "small num", "data-straight": kind},
+          el("thead", {}, el("tr", {}, ...["Against", "Tack", "Speed, m/s", "Angle to the wind", (word === "upwind" ? "Upwind" : "Downwind") + " progress, m/s", "Metres gained or lost", "Time compared"].map(h => el("th", {scope: "col"}, h)))),
+          el("tbody", {}, ...rows.filter(r => r.kind === kind).flatMap(r => ["starboard", "port"].map(side => { const x = r[side];
+            return el("tr", {}, el("th", {scope: "row"}, name(r.cohort)), el("td", {}, SIDE[side]),
+              ...(x.seconds ? [signed(x.speed_mps, 2) + give(x.speed_error), angle(x.angle_deg) + give(x.angle_error), signed(x.progress_mps, 2) + give(x.progress_error), signed(x.progress_metres, 0) + " m", M.duration(x.seconds) + ", " + x.tacks + (x.tacks === 1 ? " tack" : " tacks")] : ["Too few boats", "", "", "", ""]).map(t => el("td", {}, t))); })))))]),
+      ...straightLegs(boat)];
+  }
+
   function tacksView(s) {
     const box = $("tacks"), boat = store.boat();
     const say = (...text) => box.replaceChildren(...text.map(t => el("p", {}, t)));
@@ -278,7 +317,8 @@
       }),
       rows.length ? "" : el("p", {}, chosen ? "This leg has one main course, so it has no port and starboard tacks to compare." : "No beat could be analysed for this boat."),
       el("h3", {}, "Time on port and starboard"), ...splitBars(boat),
-      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
+      el("h3", {}, "Straight-line speed on each tack"), ...straightLine(boat),
+      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.concat(data.straightline ? data.straightline.limitations : []).map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
     if (focus) box.querySelector('[data-tack="' + focus + '"]')?.focus();
   }
 
