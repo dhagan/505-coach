@@ -18,3 +18,5 @@ Keep private tracks, unpublished results and credentials outside docs/. Technolo
 - [Private observation-storage benchmark evidence](plan/validation/storage-observation-benchmark.md)
 
 - [Private synchronized replay contract and instructions](plan/validation/replay.md)
+
+- [Private tracked gate / ten-race opening regression](plan/validation/gate-regression.md)
