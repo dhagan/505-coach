@@ -7,7 +7,7 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 - [x] T03 Decode original Race 1 USA-9252 KML gzip; verified timestamp structure, hashes, counts and gaps in [validation evidence](validation/race1-9252.md).
 - [x] T04 Inspect invalid/duplicate/reversed timestamps and adjacency; conflicting duplicate motion suppressed; synthetic and one-track validation completed in [evidence](validation/race1-9252.md).
 - [ ] T05 Readable inspection output generated and validated; review/merge of successor branch prototype/race1-validation remains pending (no main merge authorized during this run).
-- [ ] T06 [Full fleet inventory and host-published results reconciliation verified](validation/race1-fleet.md); overall top 15 fixed; owner choice of distinct race-finish cohort size pending.
+- [x] T06 [Full fleet inventory and host-published results reconciliation verified](validation/race1-fleet.md); independent overall/race cohort sizes default to 15, configurable subject and optional individual reference; [config validation](validation/cohort-config-validation.json). Scoring source remains provisional; event support is a downstream gate.
 
 ## P1 — one-race vertical slice
 - [ ] T07 [Observation-level nested JSON, indexed SQLite, and Parquet/PyArrow benchmark measured with exact parity](validation/storage-observation-benchmark.md); reviewed event/metric query comparisons and DuckDB/hybrid evaluation remain pending.
@@ -33,4 +33,4 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 - [x] Chronological work log and expanded handoff created.
 - [x] Canonical task backlog created.
 
-Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint 54d02b6 on prototype/race1-validation: 20 tests passed in Actions, including both storage parity tests. All 91 manifest inputs verified; race-cohort-size decision and analytical acceptance remain open.
+Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint 54d02b6 on prototype/race1-validation: 20 tests passed in Actions, including both storage parity tests. All 91 manifest inputs verified; T06 configurable-cohort checkpoint d011355 passed 24 local tests; analytical acceptance remains open. Next T08 replay; T07 remains partial.
