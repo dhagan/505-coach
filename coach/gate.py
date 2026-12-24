@@ -34,14 +34,16 @@ def read_config(path=None):
     base=json.loads(DEFAULTS.read_text())
     if set(cfg)!=set(base) or cfg["schema_version"]!="gate-config-1":
         raise ValueError("invalid gate configuration schema")
-    names={"guard_track_name","first_mark_name","committee_track_name"}
+    names={"guard_track_name","first_mark_name","committee_track_name","limit_track_name"}
     for key,val in cfg.items():
         if key in names:
             if not isinstance(val,str) or not val.strip(): raise ValueError("invalid mark name")
+        elif key=="primary_opening_mode":
+            if val not in ("tracked_limit_passage","viewer_offset"):raise ValueError("invalid opening mode")
         elif key not in ("opening_sensitivity_offsets_s","schema_version"):
             if type(val) not in (int,float) or not isfinite(val):
                 raise ValueError("invalid numeric setting")
-            if key!="analysis_opening_offset_s" and val<=0:
+            if key not in ("analysis_opening_offset_s","passage_search_start_s") and val<=0:
                 raise ValueError("thresholds must be positive")
     offsets=cfg["opening_sensitivity_offsets_s"]
     if not isinstance(offsets,list) or not offsets or any(type(x) not in (int,float) or not isfinite(x) for x in offsets):
@@ -50,7 +52,8 @@ def read_config(path=None):
         raise ValueError("sensitivity offsets must be unique and include primary offset")
     if not all(0<cfg[k]<=1 for k in ("guard_match_min_fraction","guard_match_min_coverage")):
         raise ValueError("fraction out of range")
-    if len(set(cfg[k] for k in names))!=3: raise ValueError("mark names must be distinct")
+    if cfg["guard_track_name"]==cfg["limit_track_name"]:raise ValueError("guard and limit tracks must be distinct")
+    if cfg["passage_search_start_s"]>=cfg["passage_search_end_s"]:raise ValueError("invalid passage window")
     if type(cfg["guard_match_sample_s"]) is not int or type(cfg["guard_match_window_s"]) is not int:
         raise ValueError("match windows require integer seconds")
     return cfg,hashlib.sha256(raw).hexdigest()
@@ -114,8 +117,13 @@ def partition(paths,a,b):
 
 
 def build_paths(obs,course,cfg):
-    marks={m["name"]:m for m in course["marks"]}
+    marks={}
+    for m in course["marks"]:
+        name=m["name"]
+        if name in marks and marks[name]!=m: raise ValueError("ambiguous duplicate named mark")
+        marks[name]=m
     guard=marks[cfg["guard_track_name"]]
+    if not guard["samples"]:raise ValueError("guard track lacks observations in signal window")
     origin=guard["samples"][0][1:3]
     scale=111195*cos(radians(origin[0]))
     def project(lat,lon):
@@ -138,6 +146,74 @@ def build_paths(obs,course,cfg):
         rows=[(r["utc_us"],project(r["lat_deg"],r["lon_deg"]),r["ordinal"],r["quality"]=="valid") for r in f]
         tracks[s]=PathTrack(rows,[not r["gap"] and r["seconds"]<=cfg["max_boat_gap_s"] for r in e],t["source_id"])
     return tracks,mark_paths
+
+
+def limit_passage(guard,limit,signal,cfg):
+    """Closest observed guard/limit approach followed by outward movement.
+
+    Analytic minimum of squared separation between two piecewise-linear tracks.
+    Does not assert the tracked limit identity or legal crossing of a hull.
+    """
+    lo=signal+round(cfg["passage_search_start_s"]*SEC)
+    hi=signal+round(cfg["passage_search_end_s"]*SEC)
+    knots=partition([guard,limit],lo,hi)
+    candidates=[];supported=0
+    for a,b in zip(knots,knots[1:]):
+        if not (guard.covers(a,b) and limit.covers(a,b)):continue
+        supported+=b-a
+        ga,gb,la,lb=guard.at(a),guard.at(b),limit.at(a),limit.at(b)
+        r0,r1=sub(ga[0],la[0]),sub(gb[0],lb[0]);v=sub(r1,r0)
+        q=max(0,min(1,-dot(r0,v)/dot(v,v))) if dot(v,v)>0 else 0
+        t=round(a+q*(b-a));dist=norm(lerp(r0,r1,q))
+        if dist>cfg["passage_max_distance_m"] or t in (lo,hi):continue
+        # Do not convert an arbitrary supported sample on an outward leg into
+        # a passage: require an actual local distance minimum with both sides.
+        neighbors=[]
+        for u in (t-250000,t+250000):
+            g,l=guard.at(u),limit.at(u)
+            if u<lo or u>hi or not g or not l:break
+            neighbors.append(norm(sub(g[0],l[0])))
+        if len(neighbors)!=2 or any(d<dist-0.001 for d in neighbors):continue
+        later=t+round(cfg["passage_departure_window_s"]*SEC)
+        future=partition([guard,limit],t,later)
+        if not all(guard.covers(x,y) and limit.covers(x,y) for x,y in zip(future,future[1:])):continue
+        g2,l2=guard.at(later),limit.at(later)
+        if not g2 or not l2:continue
+        depart=norm(sub(g2[0],l2[0]))
+        if depart-dist<cfg["passage_min_departure_m"]:continue
+        candidates.append(dict(utc_us=t,separation_m=dist,departure_distance_m=depart,
+                               bracket_us=[a,b],guard_source_id=guard.source_id,
+                               limit_source_id=limit.source_id,
+                               guard_ordinals=list(dict.fromkeys(ga[1]+gb[1])),
+                               limit_ordinals=list(dict.fromkeys(la[1]+lb[1]))))
+    if not candidates:
+        return {"status":"no_supported_passage","supported_fraction":supported/(hi-lo)}
+    best=min(candidates,key=lambda r:(r["separation_m"],r["utc_us"]))
+    # Minima in adjacent interpolation brackets are a single passage. Preserve
+    # separate near-equal candidates rather than selecting an unrelated approach.
+    alternatives=[x for x in candidates if abs(x["utc_us"]-best["utc_us"])>10*SEC and
+                  x["separation_m"]<=best["separation_m"]+2]
+    if alternatives:
+        return {"status":"ambiguous_passage","best":best,"alternative_count":len(alternatives),
+                "supported_fraction":supported/(hi-lo)}
+    return {"status":"estimated_tracked_limit_passage",**best,"supported_fraction":supported/(hi-lo)}
+
+
+def course_passage(course,cfg):
+    """Run identical mark-only gate-opening regression on any race."""
+    signal=micros(datetime.fromisoformat(course["signal_utc"].replace("Z","+00:00")))
+    if course.get("tracking_start_utc") and course.get("tracking_end_utc"):
+        lo=micros(datetime.fromisoformat(course["tracking_start_utc"].replace("Z","+00:00")))
+        hi=micros(datetime.fromisoformat(course["tracking_end_utc"].replace("Z","+00:00")))
+        if not lo<=signal<=hi:
+            return {"status":"signal_outside_tracking_interval","signal_utc_us":signal}
+    try:
+        _,marks=build_paths({"tracks":[],"fixes":[],"edges":[]},course,cfg)
+        if cfg["limit_track_name"] not in marks:raise ValueError("limit track missing")
+        result=limit_passage(marks[cfg["guard_track_name"]],marks[cfg["limit_track_name"]],signal,cfg)
+        return {"signal_utc_us":signal,**result}
+    except (KeyError,ValueError,IndexError) as exc:
+        return {"signal_utc_us":signal,"status":"unavailable","reason":str(exc)}
 
 
 def guard_matches(tracks,guard,signal,cfg):
@@ -216,14 +292,17 @@ def moving_segment_crossings(pin,gate0,gate1,boat0,boat1,course_axis, min_length
 def crossings(track,guard,pin,axis,start,end,cfg):
     found=[];unsupported=0;total=0
     right=(axis[1],-axis[0])
-    ks=partition([track,guard],start,end)
+    limit=pin if isinstance(pin,PathTrack) else None
+    paths=[track,guard]+([limit] if limit else [])
+    ks=partition(paths,start,end)
     for a,b in zip(ks,ks[1:]):
         total+=b-a
-        if not (track.covers(a,b) and guard.covers(a,b)):
+        if not all(p.covers(a,b) for p in paths):
             unsupported+=b-a;continue
         ta,tb=track.at(a),track.at(b);ga,gb=guard.at(a),guard.at(b)
         dt=(b-a)/SEC; v=mul(sub(tb[0],ta[0]),1/dt)
-        for candidate in moving_segment_crossings(pin,ga[0],gb[0],ta[0],tb[0],axis,
+        pa,pb=(limit.at(a),limit.at(b)) if limit else ((pin,[]),(pin,[]))
+        for candidate in moving_segment_crossings((0,0),sub(ga[0],pa[0]),sub(gb[0],pb[0]),sub(ta[0],pa[0]),sub(tb[0],pb[0]),axis,
                          cfg["minimum_gate_length_m"],cfg["endpoint_margin_m"]):
             # Course-side crossing plus starboard-side ground-course proxy, not actual tack.
             if dot(v,axis)<=0 or dot(v,right)>=0 or norm(v)<cfg["minimum_crossing_speed_mps"]:continue
@@ -234,26 +313,29 @@ def crossings(track,guard,pin,axis,start,end,cfg):
             sides=[]
             for u in (before,after):
                 g,p=guard.at(u),track.at(u)
-                if not g or not p:break
-                gv=sub(g[0],pin);orientation=cross(gv,axis)
+                l=limit.at(u) if limit else (pin,[])
+                if not g or not p or not l:break
+                gv=sub(g[0],l[0]);orientation=cross(gv,axis)
                 if abs(orientation)<1e-7:break
-                sides.append(cross(gv,sub(p[0],pin))*(1 if orientation>0 else -1))
+                sides.append(cross(gv,sub(p[0],l[0]))*(1 if orientation>0 else -1))
             if len(sides)!=2 or not sides[0]<0<sides[1]:continue
             found.append(dict(**candidate,utc_us=crossing_time,bracket_us=[a,b],
                               boat_source_id=track.source_id,boat_ordinals=list(dict.fromkeys(ta[1]+tb[1])),
                               guard_source_id=guard.source_id,guard_ordinals=list(dict.fromkeys(ga[1]+gb[1])),
+                              limit_source_id=limit.source_id if limit else None,limit_ordinals=list(dict.fromkeys(pa[1]+pb[1])),
                               ground_speed_mps=norm(v),status="estimated_guard_proxy_crossing"))
     return {"candidates":found,"unsupported_seconds":unsupported/SEC,"searched_seconds":total/SEC,
             "status":"candidate" if len(found)==1 else "ambiguous_multiple" if found else "no_supported_candidate"}
 
 
 def analyze(obs,course,cfg):
-    if course["schema_version"]!="race1-course-window-2" or course["race_name"]!="Race 1" or course["viewer_status"]!="UNOFFICIAL":
-        raise ValueError("expected unofficial Race 1 viewer data")
+    if course["schema_version"]!="race1-course-window-2" or not course["race_name"].startswith("Race ") or course["viewer_status"]!="UNOFFICIAL":
+        raise ValueError("expected unofficial viewer race data")
     signal=micros(datetime.fromisoformat(course["signal_utc"].replace("Z","+00:00")))
     boats,marks=build_paths(obs,course,cfg)
     guard=marks[cfg["guard_track_name"]]; first=marks[cfg["first_mark_name"]]
-    committee=marks[cfg["committee_track_name"]]
+    committee=marks[cfg["committee_track_name"]];limit=marks[cfg["limit_track_name"]]
+    passage=limit_passage(guard,limit,signal,cfg)
     g0,f0=guard.at(signal),first.at(signal)
     if not g0 or not f0:raise ValueError("no supported launch/mark position at viewer signal")
     delta=sub(f0[0],g0[0])
@@ -272,25 +354,31 @@ def analyze(obs,course,cfg):
         return {"schema_version":"gate-analysis-1","signal_utc_us":signal,"matches":matches,
                 "slow_phase":slow,"return_phase":ret,"scenarios":[],"status":"guard phase unresolved"}
     scenarios=[]
-    for offset in cfg["opening_sensitivity_offsets_s"]:
-        opening=signal+round(offset*SEC);anchor=guard.at(opening)
+    offsets=[(u,False) for u in cfg["opening_sensitivity_offsets_s"]]
+    if cfg["primary_opening_mode"]=="tracked_limit_passage" and passage["status"]=="estimated_tracked_limit_passage":
+        offsets.insert(0,((passage["utc_us"]-signal)/SEC,True))
+    for offset,tracked in offsets:
+        opening=signal+round(offset*SEC);anchor=limit.at(opening)
+        is_primary=tracked or (cfg["primary_opening_mode"]=="viewer_offset" and offset==cfg["analysis_opening_offset_s"])
         if not anchor or opening>=ret["utc_us"]:
             scenarios.append({"offset_s":offset,"status":"no supported anchor","boats":[]});continue
         entries=[]
         for sail,path in boats.items():
             if qualifying and sail==qualifying[0]["tracker_sail"] and len(qualifying)==1:
                 entries.append({"tracker_sail":sail,"status":"pathfinder_candidate_excluded","candidates":[]});continue
-            entries.append({"tracker_sail":sail,**crossings(path,guard,anchor[0],axis,opening,ret["utc_us"],cfg)})
+            entries.append({"tracker_sail":sail,**crossings(path,guard,limit,axis,opening,ret["utc_us"],cfg)})
         scenarios.append({"offset_s":offset,"status":"estimated","opening_proxy_utc_us":opening,
-                          "anchor_assumption":"guard observed position at assumed opening, not a surveyed port limit mark",
+                          "anchor_assumption":"tracked Start/Committee Vessel endpoint used as provisional limit mark; no surveyed identity",
+                          "primary":is_primary,"opening_mode":"tracked_limit_passage" if tracked else "viewer_offset_sensitivity",
                           "anchor_ordinals":anchor[1],"boats":entries})
     committee_pos=committee.at(signal); committee_later=committee.at(signal+180*SEC)
     return {"schema_version":"gate-analysis-1","signal_utc_us":signal,
             "status":"unreviewed guard-track proxy crossings", "viewer_status":course["viewer_status"],
-            "primary_opening_offset_s":cfg["analysis_opening_offset_s"],
+            "primary_opening_mode":cfg["primary_opening_mode"],"limit_passage":passage,
+            "primary_opening_offset_s":next((s["offset_s"] for s in scenarios if s.get("primary")),None),
             "rule":{"source":RULE_SOURCE,"notice_board":NOTICE_SOURCE,"event_instructions_status":"not retrieved",
-                    "nomination":prior_race_nomination(1,[])},
-            "guard_interpretation":"owner identifies viewer PIN track as guard boat; legal gate-vessel stern and fixed port limit mark unverified",
+                    "nomination":prior_race_nomination(int(course["race_name"].split()[-1]),[])},
+            "guard_interpretation":"owner identifies viewer PIN track as guard boat; legal gate-vessel stern and tracked limit-mark identity unverified",
             "guard_source_id":guard.source_id,"matches":matches,
             "pathfinder_hypothesis":qualifying[0]["tracker_sail"] if len(qualifying)==1 else None,
             "slow_phase":slow,"return_phase":ret,"first_mark_source_id":first.source_id,
