@@ -12,7 +12,7 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 ## P1 — one-race vertical slice
 - [ ] T07 [Observation-level nested JSON, indexed SQLite, and Parquet/PyArrow benchmark measured with exact parity](validation/storage-observation-benchmark.md); reviewed event/metric query comparisons and DuckDB/hybrid evaluation remain pending.
 - [x] T08 [Synchronized track and speed replay implemented; real-data model and synthetic browser CI verified](validation/replay.md) (R01,R09); reviewed-event linkage downstream.
-- [ ] T09 Verify rabbit selection rule and moving gate geometry (R06).
+- [ ] T09 [Tracked guard/limit geometry verified in ten-race opening regression; Race 1 fleet crossing candidates implemented](validation/gate-regression.md) (R06). Official SI, nomination, closure and reviewed crossings pending; Race 6 source signal conflict explicitly recovered as candidate.
 - [ ] T10 Infer and manually review legs, tacks, gybes and roundings (R05).
 - [ ] T11 Evaluate fleet wind inference and uncertainty (R04).
 - [ ] T12 Build empirical polar and benchmark cohorts (R02).
@@ -33,4 +33,4 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 - [x] Chronological work log and expanded handoff created.
 - [x] Canonical task backlog created.
 
-Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint 54d02b6 on prototype/race1-validation: 20 tests passed in Actions, including both storage parity tests. All 91 manifest inputs verified; T06 configurable-cohort checkpoint d011355 passed 24 local tests; analytical acceptance remains open. T08 replay implemented; 29 local and Actions regression tests passed; synthetic Chromium workflow passed (1227f74). Next T09. T07 remains partial.
+Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint 54d02b6 on prototype/race1-validation: 20 tests passed in Actions, including both storage parity tests. All 91 manifest inputs verified; T06 configurable-cohort checkpoint d011355 passed 24 local tests; analytical acceptance remains open. T08 replay implemented; 29 local and Actions regression tests passed; synthetic Chromium workflow passed (1227f74). T09 geometry regression implemented; 42 local tests passed; official start review remains open. Next T10 candidate event geometry; T07 remains partial.
