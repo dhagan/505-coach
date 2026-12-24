@@ -27,5 +27,12 @@
   "return_speed_mps": 3,
   "minimum_gate_length_m": 15,
   "minimum_crossing_speed_mps": 0.5,
-  "endpoint_margin_m": 2
+  "endpoint_margin_m": 2,
+  "primary_opening_mode": "tracked_limit_passage",
+  "limit_track_name": "Committee Vessel",
+  "passage_search_start_s": -120,
+  "passage_search_end_s": 30,
+  "passage_max_distance_m": 20,
+  "passage_departure_window_s": 30,
+  "passage_min_departure_m": 35
 }
