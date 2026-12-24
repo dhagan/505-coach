@@ -157,6 +157,131 @@
         el("p", {className: "small muted hash"}, "Source file SHA-256: " + boat.source_id)));
   }
 
+  /* Tacks and headers */
+  const NS = "http://www.w3.org/2000/svg";
+  function sv(tag, attrs = {}, ...children) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    node.append(...children);
+    return node;
+  }
+  const STATE = {header: "Header", lift: "Lift", average: "Close to average", unknown: "Not known"};
+  const SIDE = {port: "Port", starboard: "Starboard"};
+  let picked = null;
+  const degrees = d => ((Math.round(d) % 360) + 360) % 360;
+  const tip = (node, text) => { node.append(sv("title", {}, text)); return node; };
+
+  function splitBars(boat) {
+    const kinds = [["starboard", "Starboard"], ["port", "Port"], ["maneuver", "Turning"], ["unknown", "Not known"]];
+    return [el("div", {className: "legend small"}, ...kinds.map(([k, name]) => el("span", {}, el("i", {className: "key part-" + k}), name))),
+      el("div", {className: "scroll"}, el("table", {className: "small num split"},
+        el("thead", {}, el("tr", {}, ...["Leg", "Share of time", "Starboard", "Port", "Turning", "Not known", "Race top " + data.cohort_sizes.race + ", on starboard", "Overall top " + data.cohort_sizes.overall + ", on starboard"].map(h => el("th", {scope: "col"}, h)))),
+        el("tbody", {}, ...boat.tacks.map(x => {
+          const total = Object.values(x.seconds).reduce((a, b) => a + b, 0), leg = data.tacks.legs.find(l => l.leg === x.leg);
+          const typical = c => c.starboard_share === null ? "No sides here" : Math.round(100 * c.starboard_share) + "% (" + c.boats + " boats)";
+          const sided = x.seconds.port + x.seconds.starboard;
+          return el("tr", {}, el("th", {scope: "row"}, "Leg " + x.leg + (leg.kind ? ", " + leg.kind : "")),
+            el("td", {}, el("span", {className: "stack"}, ...kinds.filter(([k]) => x.seconds[k] > 0).map(([k, name]) =>
+              el("i", {className: "part-" + k, style: "flex-grow:" + x.seconds[k] / total, title: name + " " + M.duration(x.seconds[k])})))),
+            el("td", {}, M.duration(x.seconds.starboard) + (sided ? " (" + Math.round(100 * x.seconds.starboard / sided) + "%)" : "")),
+            ...["port", "maneuver", "unknown"].map(k => el("td", {}, M.duration(x.seconds[k]))),
+            el("td", {}, typical(leg.cohorts.race)), el("td", {}, typical(leg.cohorts.overall)));
+        }))))];
+  }
+
+  /* The beat with the average wind blowing down the page, coloured by header and lift. */
+  function beatMap(boat, row, leg) {
+    const [a, b] = [boat.events[row.leg - 1].utc_us, boat.events[row.leg].utc_us], track = store.track(boat.sail);
+    const segs = R.segments(track, a, b);
+    if (!segs.length) return el("p", {}, "No GPS data for this leg.");
+    const o = segs[0].from, cos = Math.cos(o.lat_deg * Math.PI / 180), turn = leg.wind_from_deg * Math.PI / 180;
+    const xy = p => { const e = (p.lon_deg - o.lon_deg) * 111195 * cos, n = (p.lat_deg - o.lat_deg) * 111195;
+      return [e * Math.cos(turn) - n * Math.sin(turn), -(e * Math.sin(turn) + n * Math.cos(turn))]; };
+    const all = segs.flatMap(g => [xy(g.from), xy(g.to)]), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+    const W = 460, H = 460, x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const k = Math.min((W - 110) / Math.max(50, x1 - x0), (H - 70) / Math.max(50, y1 - y0));
+    const at = p => { const [x, y] = xy(p); return [W / 2 + (x - (x0 + x1) / 2) * k, H / 2 + (y - (y0 + y1) / 2) * k]; };
+    const svg = sv("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", class: "beat", "aria-label": "Track of " + boat.sail + " on leg " + row.leg + ", wind from the top. The list of tacks gives the same information."});
+    const draw = (from, to, cls, text) => {
+      for (const run of runs(R.segments(track, from, to)))
+        svg.append(tip(sv("polyline", {class: cls, points: [run[0].from, ...run.map(g => g.to)].map(p => at(p).map(v => v.toFixed(1)).join(",")).join(" ")}), text));
+    };
+    draw(a, b, "path", "Turning, or not known");
+    for (const t of row.tacks) for (const [from, to, state] of t.segments)
+      draw(from, to, "path s-" + state + (picked === row.leg + ":" + t.tack ? " on" : ""), `Tack ${t.tack}, ${SIDE[t.side].toLowerCase()}: ${STATE[state].toLowerCase()}`);
+    // Arrows fly with the wind, beside the boat, so shifts show as a change in slant.
+    const count = 7;
+    for (let i = 0; i < count; i++) {
+      const t = a + (b - a) * (i + .5) / count, p = R.sample(track, t).position, w = M.windAt(data, boat, t);
+      if (!p || !w) continue;
+      const [x, y] = at(p), lean = ((w.from_deg - leg.wind_from_deg + 540) % 360) - 180, right = x > W / 2;
+      svg.append(tip(sv("g", {class: "wind" + (w.moving ? "" : " mean"), transform: `translate(${x + (right ? 26 : -26)} ${y}) rotate(${lean})`},
+        sv("path", {d: "M0-15V13M-5 6L0 14L5 6"})), "Wind from about " + degrees(w.from_deg) + "° at " + utc(t)));
+      if (w.moving) svg.append(sv("text", {x: x + (right ? 36 : -36), y: y + 4, "text-anchor": right ? "start" : "end"}, degrees(w.from_deg) + "°"));
+    }
+    for (const t of row.tacks) {
+      const p = R.sample(track, (t.start_us + t.end_us) / 2).position;
+      if (!p) continue;
+      const [x, y] = at(p);
+      svg.append(sv("circle", {cx: x, cy: y, r: 10, class: "badge"}), sv("text", {x, y: y + 4, "text-anchor": "middle", class: "badge-text"}, t.tack));
+    }
+    return svg;
+  }
+
+  /* Wind direction through the beat, above the tacks sailed at the same time. */
+  function windStrip(boat, row, leg) {
+    const a = boat.events[row.leg - 1].utc_us, b = boat.events[row.leg].utc_us, W = 460, H = 190, L = 44, Rt = W - 8, top = 14, bottom = 112;
+    const x = t => L + (t - a) / (b - a) * (Rt - L);
+    const pts = []; for (let i = 0; i <= 60; i++) { const t = a + (b - a) * i / 60, w = M.windAt(data, boat, t); if (w?.moving) pts.push([t, ((w.from_deg - leg.wind_from_deg + 540) % 360) - 180]); }
+    const svg = sv("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", class: "strip", "aria-label": "Estimated wind direction through leg " + row.leg + " and the tacks sailed. The list of tacks gives the same information."});
+    if (pts.length > 1) {
+      const top5 = Math.max(5, Math.ceil(Math.max(...pts.map(p => Math.abs(p[1]))))), y = d => (top + bottom) / 2 - d / top5 * (bottom - top) / 2;
+      for (const d of [top5, 0, -top5]) svg.append(sv("line", {x1: L, x2: Rt, y1: y(d), y2: y(d), class: "grid"}), sv("text", {x: 0, y: y(d) + 4}, degrees(leg.wind_from_deg + d) + "°"));
+      svg.append(tip(sv("polyline", {class: "windline", points: pts.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" ")}), "Estimated wind direction"));
+    } else svg.append(sv("text", {x: L, y: 60}, "Wind shifts are not clear on this leg"));
+    for (const t of row.tacks) {
+      for (const [from, to, state] of t.segments) svg.append(tip(sv("rect", {x: x(from), y: 128, width: Math.max(1, x(to) - x(from)), height: 22, class: "f-" + state}), "Tack " + t.tack + ": " + STATE[state].toLowerCase()));
+      if (x(t.end_us) - x(t.start_us) > 14) svg.append(sv("text", {x: (x(t.start_us) + x(t.end_us)) / 2, y: 166, "text-anchor": "middle"}, t.tack));
+    }
+    svg.append(sv("text", {x: L, y: H - 4}, M.clock(a)), sv("text", {x: Rt, y: H - 4, "text-anchor": "end"}, M.clock(b) + " UTC"));
+    return svg;
+  }
+
+  function tacksView(s) {
+    const box = $("tacks"), boat = store.boat();
+    const say = (...text) => box.replaceChildren(...text.map(t => el("p", {}, t)));
+    if (!data.tacks) { say("Tacks have not been worked out for this page."); return; }
+    if (!boat.tacks.length) { say(M.trackReason(boat).startsWith("No usable") ? "No leg has both a start and an end time for this boat." : M.trackReason(boat)); return; }
+    const chosen = s.part.startsWith("leg:") ? Number(s.part.slice(4)) : null;
+    const rows = boat.tacks.filter(r => r.tacks.length && (chosen ? r.leg === chosen : data.tacks.legs.find(l => l.leg === r.leg).kind === "beat"));
+    const focus = box.contains(document.activeElement) && document.activeElement.dataset.tack;
+    box.replaceChildren(
+      el("p", {className: "small muted"}, "Estimates from GPS tracks, not from a wind instrument. A header is where the wind swung towards your bow, compared with your own average on that beat; a lift is the opposite."),
+      ...rows.flatMap(row => {
+        const leg = data.tacks.legs.find(l => l.leg === row.leg);
+        const total = k => row.tacks.reduce((n, t) => n + t.state_seconds[k], 0), known = total("header") + total("lift") + total("average");
+        return [el("h3", {}, M.legName(boat.legs[row.leg - 1]) + ", " + leg.kind),
+          el("p", {}, leg.kind !== "beat" ? "Headers and lifts are estimated on beats only." : leg.shift_status !== "supported" ?
+            "We cannot say when you were on a header here. Port and starboard boats did not swing together, so no wind shift is clear. The arrows show the average wind only." :
+            "We think you were on a header for about " + M.duration(Math.round(total("header") / 10) * 10) + " and a lift for about " + M.duration(Math.round(total("lift") / 10) * 10) + ", out of " + M.duration(known) + " we could judge."),
+          el("div", {className: "legend small"}, ...["header", "lift", "average", "unknown"].map(k => el("span", {}, el("i", {className: "key b-" + k}), STATE[k])), el("span", {}, "↓ Wind")),
+          el("div", {className: "plots"},
+            el("div", {}, el("h4", {}, "Track, with the average wind from the top"), beatMap(boat, row, leg)),
+            el("div", {}, el("h4", {}, "Wind direction (true) and your tacks"), windStrip(boat, row, leg))),
+          el("ol", {className: "rows"}, ...row.tacks.map(t => { const id = row.leg + ":" + t.tack; return el("li", {},
+            el("button", {type: "button", className: "row tack-row", "data-tack": id, "aria-pressed": String(picked === id), onclick: () => { picked = picked === id ? null : id; tacksView(store.state()); }},
+              span("name", "Tack " + t.tack + ", " + SIDE[t.side].toLowerCase() + " "), span("right num", M.clock(t.start_us) + " to " + M.clock(t.end_us) + ", " + M.duration(t.seconds)),
+              span("detail", M.tackNote(t, leg)))); })),
+          el("p", {}, el("button", {type: "button", onclick: () => {
+            const t = row.tacks.find(t => picked === row.leg + ":" + t.tack);
+            store.selectPart("leg:" + row.leg); if (t) store.setCursor(t.start_us); location.hash = "track"; }}, "Show this leg on Track and speed"))];
+      }),
+      rows.length ? "" : el("p", {}, chosen ? "This leg has one main course, so it has no port and starboard tacks to compare." : "No beat could be analysed for this boat."),
+      el("h3", {}, "Time on port and starboard"), ...splitBars(boat),
+      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
+    if (focus) box.querySelector('[data-tack="' + focus + '"]')?.focus();
+  }
+
   /* Track and speed */
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const shown = s => [{track: store.track(s.sail), color: css("--boat")}].concat(
@@ -223,6 +348,18 @@
       const q = R.sample(l.track, s.cursor);
       if (q.position) dot(ctx, ...at(q.position), l.color, q.position_status === "observed");
     }
+    /* Wind arrows for the chosen boat, where the fleet's angles give a direction. */
+    let arrows = 0;
+    for (let i = 0; i < 8; i++) {
+      const t = s.interval.start + (s.interval.end - s.interval.start) * (i + .5) / 8, p = R.sample(g.lines[0].track, t).position, v = M.windAt(data, boat, t);
+      if (!p || !v) continue;
+      const [x, y] = at(p), to = (v.from_deg + 180) * Math.PI / 180, ux = Math.sin(to), uy = -Math.cos(to), cx = x + 24, cy = y;
+      if (used.some(q => cx > q.x - 16 && cx < q.x + q.width + 16 && Math.abs(cy - q.y) < 28)) continue;
+      const tipAt = [cx + ux * 14, cy + uy * 14], wing = q => [tipAt[0] - 8 * (ux * Math.cos(q) - uy * Math.sin(q)), tipAt[1] - 8 * (ux * Math.sin(q) + uy * Math.cos(q))];
+      line(ctx, [[cx - ux * 14, cy - uy * 14], tipAt], css("--ink"), 1.5); line(ctx, [wing(.5), tipAt, wing(-.5)], css("--ink"), 1.5);
+      arrows++;
+    }
+    $("wind-note").hidden = !arrows;
     const power = 10 ** Math.floor(Math.log10(90 / scale)), metres = [5, 2, 1].map(k => k * power).find(m => m * scale <= 90);
     line(ctx, [[12, h - 12], [12 + metres * scale, h - 12]], muted, 2);
     ctx.fillStyle = muted; ctx.fillText(metres + " m", 12, h - 18); ctx.fillText("N ↑", 12, 18);
@@ -315,7 +452,7 @@
       $("boat").value = s.sail; $("part").value = s.part;
       $("compare").replaceChildren(option("", "No other boat"), ...sorted.filter(b => b.sail !== s.sail).map(b => option(b.sail, boatText(b))));
       $("compare").value = s.compare || "";
-      summary(s); overview(s); legs(s);
+      picked = null; summary(s); overview(s); legs(s); tacksView(s);
     }
     before = s;
     drawTrack(s);

@@ -94,3 +94,19 @@ test("text helpers do not overstate", () => {
   assert.deepEqual([M.duration(59.7), M.duration(1167.6), M.duration(3709.6)], ["1:00", "19:28", "1:01:50"]);
   assert.equal(M.eventNote({status: "unresolved", reason: "a new reason"}), "a new reason");
 });
+test("wind moves only where a shift is supported", () => {
+  const boat = M.create(data).boat("USA 1");
+  assert.deepEqual(M.windAt(data, boat, 90 * S), {from_deg: 0, moving: true});
+  assert.deepEqual(M.windAt(data, boat, 130 * S), {from_deg: 358, moving: false});
+  assert.equal(M.windAt(data, boat, 10 * S), null);
+  assert.equal(M.windAt({...data, tacks: null}, boat, 90 * S), null);
+});
+test("tack notes are estimates and admit doubt", () => {
+  const beat = data.tacks.legs[0], run = data.tacks.legs[1], secs = {header: 0, lift: 0, average: 0, unknown: 0};
+  const note = (t, leg = beat) => M.tackNote({seconds: 162, own_course_agrees: null, own_course_lift_deg: null, ...t, state_seconds: {...secs, ...t.state_seconds}}, leg);
+  assert.equal(note({state: "header", state_seconds: {header: 132}}), "We think you were on a header for about 2:10 of this 2:42 tack.");
+  assert.match(note({state: "header", state_seconds: {header: 132}, own_course_agrees: false}), /treat this as a maybe/);
+  assert.match(note({state: "average", state_seconds: {average: 162}}), /close to your average/);
+  assert.match(note({state: "unknown", state_seconds: {unknown: 162}}, run), /not estimated downwind/);
+  assert.match(note({state: "unknown", own_course_lift_deg: -5}, {kind: "beat", shift_status: "unsupported"}), /cannot tell.*5° lower.*wind, steering or current/);
+});

@@ -109,3 +109,6 @@ Leg boundaries and the source-linked event graph are implemented for Race 1 on `
 
 ## Checkpoint - 2026-12-24, merged to main
 Supersedes earlier "main unchanged" and "main branch only" notes: the owner authorised merging all current work into main. T01a, T10b, T16a and T20a are merged; T10b awaits owner review. Run `view.cmd` to see everything. New analysis tasks T21-T34 are in tasks.md, from the [gap review](analysis-gap-review.md). Next executable step: T21, time and distance on each tack, using the T10b output; then T22 and T28.
+
+## Checkpoint - 2026-12-24, tacks and headers
+T21 and a first T27 are built and on the results page; owner review pending. Proposed pages and SAP ideas are in [results-pages.md](results-pages.md). Rebuild with the pipeline, then `python -m coach.results ... --tacks .private/pipeline/tacks.json`. Next executable step: T22, then T28.

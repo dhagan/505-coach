@@ -30,7 +30,9 @@ def build(site):
     for folder in ("plan", "docs"):
         shutil.copytree(ROOT / folder, site / folder)
     shutil.copy(ROOT / "README.md", site)
-    results.write_private(private / "results.html", results.render_html(results.build_payload(*test_results.fixture())))
+    made = test_results.fixture()
+    payload = results.build_payload(*made, tacks=test_results.tacks_fixture(made[2]))
+    results.write_private(private / "results.html", results.render_html(payload))
     observations, cohorts = test_replay.fixture()
     page = replay.render_html(replay.build_payload(observations, cohorts, ["GER 2", "GBR 4"]))
     (private / "replay.html").write_text(page, encoding="utf-8")
@@ -66,8 +68,8 @@ def check(site, channel=None):
             page.on("console", lambda m: errors.append(f"{page.url}: {m.text}") if m.type == "error" else None)
 
             def go(path):
-                response = page.goto(base + path)
-                assert response.status == 200, (path, response.status)
+                response = page.goto(base + path)  # None when only the part after # changed
+                assert response is None or response.status == 200, (path, response.status)
 
             go("/")
             links = page.eval_on_selector_all("a[href^='/0/']", "all => all.map(a => a.getAttribute('href'))")
@@ -95,6 +97,17 @@ def check(site, channel=None):
                 for i in range(boats.count()):  # includes boats with no track
                     page.locator("#boat").select_option(index=i)
                     assert page.locator("#summary").inner_text().strip()
+                go("/0/.private/results.html#tacks")
+                page.reload()  # an address that differs only after the # does not reload by itself
+                page.locator("#boat").select_option("USA 1")
+                page.locator("#part").select_option("leg:1")
+                assert page.locator("#tacks .s-header").count() and page.locator("#tacks .wind").count() == 7
+                assert "We think you were on a header" in page.locator("#tacks").inner_text()
+                page.locator("#tacks [data-tack='1:2']").click()
+                assert page.locator("#tacks [data-tack='1:2']").get_attribute("aria-pressed") == "true"
+                assert fits(page), f"tacks view overflows at {width}"
+                page.locator("#part").select_option("leg:2")
+                assert "not estimated downwind" in page.locator("#tacks").inner_text()
                 go("/0/.private/pipeline/race1.html")
                 assert page.locator("#diagram g.node").count() == len(dashboard.RACE1)
                 go("/0/.private/pipeline/dashboard.html")

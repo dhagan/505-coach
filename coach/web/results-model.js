@@ -118,6 +118,37 @@ const ResultsModel = (() => {
     });
   }
 
+  /* Wind direction the fleet's own angles suggest for one boat at one time: a moving
+     estimate where a shift is supported, else the leg's average, else null. */
+  function windAt(data, boat, t) {
+    if (!data.tacks) return null;
+    const n = boat.legs.findIndex((l, i) => l.elapsed_s !== undefined && t >= boat.events[i].utc_us && t <= boat.events[i + 1].utc_us);
+    const leg = n < 0 ? null : data.tacks.legs.find(l => l.leg === boat.legs[n].leg);
+    if (!leg || leg.wind_from_deg === null) return null;
+    const p = leg.shift, k = p.findIndex(q => q[0] >= t);
+    if (k > 0 && p[k][0] - p[k - 1][0] <= data.tacks.step_us) {
+      const f = (t - p[k - 1][0]) / (p[k][0] - p[k - 1][0]);
+      return {from_deg: (leg.wind_from_deg + p[k - 1][1] + f * (p[k][1] - p[k - 1][1]) + 360) % 360, moving: true};
+    }
+    return {from_deg: leg.wind_from_deg, moving: false};
+  }
+  const about = seconds => duration(Math.max(10, Math.round(seconds / 10) * 10));
+  /* One tack in plain words. Always an estimate, never a statement of fact. */
+  function tackNote(tack, leg) {
+    const s = tack.state_seconds, own = tack.own_course_lift_deg;
+    if (tack.state === "unknown") {
+      if (leg.kind !== "beat") return "Headers and lifts are not estimated downwind.";
+      const why = leg.shift_status === "supported" ? "Not enough boats around you to judge the wind here." : "We cannot tell whether you were on a header or a lift.";
+      if (own === null || Math.abs(own) < 2) return why;
+      return why + " You sailed about " + Math.abs(own).toFixed(0) + "° " + (own < 0 ? "lower" : "higher") + " than your average on this tack, which could be wind, steering or current.";
+    }
+    const found = ["header", "lift"].filter(k => s[k] >= 20);
+    if (!found.length) return "The wind was close to your average for this beat.";
+    const text = "We think you were on " + found.map(k => "a " + k + " for about " + about(s[k])).join(", and ") + " of this " + duration(tack.seconds) + " tack.";
+    if (found.length > 1 || tack.own_course_agrees === null) return text;
+    return text + (tack.own_course_agrees ? " Your own course moved the same way." : " Your own course did not clearly show it, so treat this as a maybe.");
+  }
+
   const pad = n => String(n).padStart(2, "0");
   function duration(seconds) {
     const s = Math.round(seconds), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
@@ -126,6 +157,6 @@ const ResultsModel = (() => {
   const clock = us => new Date(Math.round(us / 1e6) * 1000).toISOString().slice(11, 19);
   /* Rounds down so that incomplete coverage never reads as 100%. */
   const percent = x => x === 1 ? "100%" : (Math.floor(x * 1000) / 10).toFixed(1) + "%";
-  return {WHOLE, LABELS, create, resolve, unpack, eventNote, legNote, legName, trackReason, duration, clock, percent};
+  return {WHOLE, LABELS, create, resolve, unpack, eventNote, legNote, legName, trackReason, duration, clock, percent, windAt, tackNote};
 })();
 if (typeof module !== "undefined") module.exports = ResultsModel;

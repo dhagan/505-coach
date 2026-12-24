@@ -1,17 +1,20 @@
 """T20a: build the private, self-contained sailor results page for one race.
 
 The page joins the verified replay tracks (T08) to the leg event graph (T10a).
-It adds no analysis: views whose results do not exist yet say so.
+Tacks, headers and lifts come from T21/T27 when supplied. It adds no analysis of
+its own: views whose results do not exist yet say so.
 """
 import argparse
 import json
 import os
 from pathlib import Path
+from statistics import median
 
 from .legs import SCHEMA as LEGS_SCHEMA
 from .replay import build_payload as replay_payload
 from .replay import digest
 from .storage_benchmark import load_observations
+from .tacks import SCHEMA as TACKS_SCHEMA
 
 WEB = Path(__file__).resolve().parent / "web"
 SCHEMA = "results-1"
@@ -27,6 +30,7 @@ VIEWS = [
     dict(id="overview", title="Overview", available=True),
     dict(id="legs", title="Legs", available=True),
     dict(id="track", title="Track and speed", available=True),
+    dict(id="tacks", title="Tacks and headers", available=True),
     dict(id="maneuvers", title="Maneuvers", available=False,
          tasks=[dict(id="T10b", title="Maneuver and rounding phases")],
          will_show="Each tack, gybe and mark rounding: how you went in, turned and got back up to speed.",
@@ -40,7 +44,7 @@ VIEWS = [
                 dict(id="T11c", title="Fleet-derived wind graph"),
                 dict(id="T11d", title="Current sensitivity")],
          will_show="Wind direction and shifts, and tidal current, each with its source and how sure we are.",
-         meanwhile="Nothing on this page uses wind or current. Legs are named by their marks, not as upwind or downwind."),
+         meanwhile="Tacks and headers shows the wind direction the fleet's own angles suggest on the beats. No wind speed or current is used anywhere."),
     dict(id="polar", title="Polar", available=False,
          tasks=[dict(id="T12a", title="Empirical polar")],
          will_show="How your speed compares with what the fleet achieved at similar angles.",
@@ -112,7 +116,45 @@ def course_of_boat(nodes, track, controls):
     return [keep(e, EVENT_FIELDS) for e in events], [keep(x, LEG_FIELDS) for x in legs]
 
 
-def build_payload(observations, cohorts, graph, requested=None):
+def pack_tacks(tacks, boats, cohorts):
+    """Per-boat tacks for the page's boats, plus both cohorts' typical split per leg."""
+    if tacks["schema_version"] != TACKS_SCHEMA:
+        raise ValueError("unsupported tack analysis schema")
+    rows = {}
+    for x in tacks["boat_legs"]:
+        rows.setdefault(x["sail"], []).append(x)
+    known = {b["sail"]: b for b in boats}
+    for b in boats:
+        mine = rows.get(b["tracker_sail"], [])
+        if any(x["source_id"] != b["source_id"] for x in mine):
+            raise ValueError("tack analysis used a different source track")
+        timed = {x["leg"]: x["elapsed_s"] for x in b["legs"] if "elapsed_s" in x}
+        if {x["leg"] for x in mine} != set(timed):
+            raise ValueError("tack analysis and leg event graph resolve different legs")
+        if any(abs(sum(x["seconds"].values()) - timed[x["leg"]]) > 1e-3 for x in mine):
+            raise ValueError("tack times do not add up to the leg")
+        b["tacks"] = [{k: x[k] for k in ("leg", "seconds", "metres", "tacks")} for x in mine]
+    legs = []
+    for leg in tacks["legs"]:
+        typical = {}
+        for name in ("race", "overall"):
+            sides = [x["seconds"] for m in cohorts[name] if m["sail"] in known
+                     for x in known[m["sail"]]["tacks"] if x["leg"] == leg["leg"]]
+            share = [s["starboard"] / (s["starboard"] + s["port"]) for s in sides if s["starboard"] + s["port"]]
+            typical[name] = dict(boats=len(share), starboard_share=median(share) if share else None)
+        # A beat's axis points at the wind and a run's points away from it.
+        from_deg = None if leg["kind"] is None else (leg["axis_deg"] + (180 if leg["kind"] == "run" else 0)) % 360
+        shift = leg["shift"]
+        legs.append(dict(leg=leg["leg"], kind=leg["kind"], side_reason=leg["side_reason"], wind_from_deg=from_deg,
+                         shift_status=shift["status"], shift_reason=shift["reason"],
+                         shift=[[p["utc_us"], p["axis_offset_deg"]] for p in shift["points"]]
+                         if shift["status"] == "supported" else [], cohorts=typical))
+    return dict(legs=legs, limitations=tacks["limitations"], review_status=tacks["review_status"],
+                threshold_deg=tacks["config"]["header_threshold_deg"], method=tacks["method"],
+                step_us=tacks["config"]["shift_step_s"] * 1_000_000)
+
+
+def build_payload(observations, cohorts, graph, requested=None, tacks=None):
     if graph["schema_version"] != LEGS_SCHEMA:
         raise ValueError("unsupported leg event graph schema")
     replay = replay_payload(observations, cohorts, default_boats(cohorts) + list(requested or []))
@@ -129,10 +171,11 @@ def build_payload(observations, cohorts, graph, requested=None):
                           race_rank=m["race_rank"], score_raw=m["score_raw"], overall_rank=m["overall_rank"],
                           in_race_cohort=t["sail"] in race, in_overall_cohort=t["sail"] in overall,
                           events=events, legs=legs, track=pack_track(t)))
+    packed = pack_tacks(tacks, boats, cohorts) if tacks else None
     return dict(schema_version=SCHEMA, race=graph["race"], subject=replay["subject"],
                 start_us=replay["start_us"], end_us=replay["end_us"], event_margin_us=EVENT_MARGIN_S * 1_000_000,
                 controls=[dict(index=c["index"], name=c["name"], kind=c["kind"]) for c in controls],
-                boats=boats, views=VIEWS,
+                boats=boats, views=VIEWS, tacks=packed,
                 cohort_sizes=dict(race=cohorts["race_size"], overall=cohorts["overall_size"]),
                 results_status=cohorts["provenance"].get("results_status"),
                 review_status=graph["review_status"], limitations=graph["limitations"],
@@ -179,14 +222,20 @@ def main():
     p.add_argument("legs", help="coach.legs event graph for the same inventory")
     p.add_argument("output", help="new private HTML file, outside docs/")
     p.add_argument("--boat", action="append", help="also include this exact published sail; repeatable")
+    p.add_argument("--tacks", help="coach.tacks output for the same event graph")
     a = p.parse_args()
     private_output(a.output)
     inputs = dict(inventory_sha256=a.inventory, cohorts_sha256=a.cohorts, legs_sha256=a.legs)
+    if a.tacks:
+        inputs["tacks_sha256"] = a.tacks
     before = {k: digest(v) for k, v in inputs.items()}
     cohorts, graph = (json.loads(Path(f).read_text(encoding="utf-8")) for f in (a.cohorts, a.legs))
     if any(x["provenance"]["inventory_sha256"] != before["inventory_sha256"] for x in (cohorts, graph)):
         raise ValueError("cohorts, legs and inventory must describe the same tracks")
-    payload = build_payload(load_observations(a.inventory, a.source_dir), cohorts, graph, a.boat)
+    tacks = json.loads(Path(a.tacks).read_text(encoding="utf-8")) if a.tacks else None
+    if tacks and tacks["provenance"]["event_graph_sha256"] != before["legs_sha256"]:
+        raise ValueError("tack analysis was built from a different event graph")
+    payload = build_payload(load_observations(a.inventory, a.source_dir), cohorts, graph, a.boat, tacks)
     if {k: digest(v) for k, v in inputs.items()} != before:
         raise ValueError("inputs changed while building the page")
     payload["input_hashes"] = before

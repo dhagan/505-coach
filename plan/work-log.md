@@ -140,3 +140,11 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner asked for an automated GitHub build, and for AGENTS.md to cover workflow upkeep and keeping AGENTS.md, the specification and tasks aligned, with permission asked first.
 - Added `tests/pages_browser_check.py` and `.github/workflows/pages.yml`: builds the home, results, replay and dashboard pages from made-up data and checks them in Chromium. Private race analysis stays local.
 - The first local run failed on a missing page icon (404) on the home page, the second on the dashboard; both pages, and the replay page, now declare an empty icon. All three workflows then passed on GitHub for c8996de, so T36 is done.
+
+## 2026-12-24 - T21 and first T27: tacks, headers, wind arrows
+- Owner asked for visual feedback per tack ("we think you were on a header for this amount"), wind arrows on the track, a view of the planned pages, and a look at SAP's repository.
+- Added `coach/tacks.py`, its configuration and tests, a pipeline stage, the Tacks and headers page, and wind arrows on Track and speed. [Evidence](validation/race1-tacks.md).
+- Exploration first: on leg 4 both tacks swung left together; on leg 1 they did not; on the runs they moved apart. Headers are therefore claimed on leg 4 only.
+- Failed attempt: the first agreement test passed leg 1 at 0.54 because of which windows it sampled. It now keeps the weakest result (0.19), so leg 1 is unknown.
+- SAP source read, not run. Ideas not yet in the plan are listed in [results-pages.md](results-pages.md) and await the owner's choice; no tasks were added for them.
+- Next: owner review of leg 4 headers, then T22 and T28.

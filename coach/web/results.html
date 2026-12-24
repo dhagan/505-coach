@@ -4,8 +4,8 @@
 <meta name="robots" content="noindex"><link rel="icon" href="data:,">
 <title>505 Coach · Race results</title>
 <style>
-:root{color-scheme:light;--page:#eef3f6;--surface:#fff;--ink:#12222e;--muted:#4c5f6c;--rule:#cbd7de;--grid:#e0e8ec;--action:#0b5a72;--on-action:#fff;--picked:#dcedf3;--boat:#2a78d6;--other:#eb6834;--caution:#7a4a00;--caution-bg:#fdf1d8}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0d1519;--surface:#191f23;--ink:#eaf1f4;--muted:#a8b8c1;--rule:#3a4850;--grid:#2a353b;--action:#7cc8de;--on-action:#08222b;--picked:#1d3a45;--boat:#3987e5;--other:#d95926;--caution:#f3cd85;--caution-bg:#382b12}}
+:root{color-scheme:light;--page:#eef3f6;--surface:#fff;--ink:#12222e;--muted:#4c5f6c;--rule:#cbd7de;--grid:#e0e8ec;--action:#0b5a72;--on-action:#fff;--picked:#dcedf3;--boat:#2a78d6;--other:#eb6834;--stbd:#008a72;--port:#6a4ce2;--caution:#7a4a00;--caution-bg:#fdf1d8}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0d1519;--surface:#191f23;--ink:#eaf1f4;--muted:#a8b8c1;--rule:#3a4850;--grid:#2a353b;--action:#7cc8de;--on-action:#08222b;--picked:#1d3a45;--boat:#3987e5;--other:#d95926;--stbd:#00a888;--port:#9887ef;--caution:#f3cd85;--caution-bg:#382b12}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 main,header{max-width:1120px;margin:auto;padding:0 20px}
@@ -48,6 +48,15 @@ canvas{display:block;width:100%;height:340px;border:1px solid var(--rule);border
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:8px 16px 8px 0;border-bottom:1px solid var(--grid);vertical-align:top}thead th{font-size:.875rem;color:var(--muted);font-weight:500}
 details{margin-top:20px}summary{cursor:pointer;min-height:44px;display:list-item;padding:9px 0;font-weight:600}.hash{overflow-wrap:anywhere}
 .hidden-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tack-row{grid-template-columns:minmax(0,1fr) auto}
+h4{font-size:.875rem;margin:0 0 6px;font-weight:600}
+.key{display:inline-block;width:18px;height:10px;border-radius:2px;margin-right:8px}
+.b-header{background:var(--other)}.b-lift{background:var(--boat)}.part-port{background:var(--port)}.part-starboard{background:var(--stbd)}.b-average,.part-maneuver{background:var(--muted)}.b-unknown,.part-unknown{background:var(--rule)}
+.stack{display:flex;gap:2px;height:14px;min-width:120px}.stack i{flex-basis:0;min-width:2px;border-radius:2px}.split td,.split th{white-space:nowrap}
+.beat,.strip{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:6px}.beat text,.strip text{font:12px system-ui;fill:var(--muted)}
+.path{fill:none;stroke:var(--rule);stroke-width:2;stroke-linejoin:round}.path.s-header{stroke:var(--other);stroke-width:4}.path.s-lift{stroke:var(--boat);stroke-width:4}.path.s-average{stroke:var(--muted);stroke-width:2.5}.path.s-unknown{stroke:var(--muted);stroke-width:2;stroke-dasharray:4 4}.path.on{stroke-width:8}
+.wind path{fill:none;stroke:var(--ink);stroke-width:1.5}.wind.mean{opacity:.55}.badge{fill:var(--surface);stroke:var(--muted)}.beat .badge-text{fill:var(--ink);font-weight:600}
+.grid{stroke:var(--grid)}.windline{fill:none;stroke:var(--ink);stroke-width:2}.f-header{fill:var(--other)}.f-lift{fill:var(--boat)}.f-average{fill:var(--muted)}.f-unknown{fill:var(--rule)}
 @media(max-width:760px){main,header{padding-left:12px;padding-right:12px}.plots{grid-template-columns:minmax(0,1fr)}.fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fields label:last-child{grid-column:1/-1}.view{padding:16px 12px}canvas{height:290px}.bar-row{grid-template-columns:minmax(0,1fr) auto}.bar-row .track{grid-column:1/-1}.course .leg-row{padding-left:20px}nav a{padding:6px 10px}}
 </style></head>
 <body>
@@ -60,11 +69,13 @@ details{margin-top:20px}summary{cursor:pointer;min-height:44px;display:list-item
 <nav aria-label="Results"><ul id="nav"></ul></nav>
 <section class="view" id="view-overview" aria-labelledby="h-overview" hidden><h2 id="h-overview">Overview</h2><div id="overview"></div></section>
 <section class="view" id="view-legs" aria-labelledby="h-legs" hidden><h2 id="h-legs">Legs</h2><div id="legs"></div></section>
+<section class="view" id="view-tacks" aria-labelledby="h-tacks" hidden><h2 id="h-tacks">Tacks and headers</h2><div id="tacks"></div></section>
 <section class="view" id="view-track" aria-labelledby="h-track" hidden><h2 id="h-track">Track and speed</h2>
 <div id="track-missing"></div>
 <div id="track-body"><div class="controls"><button id="play" class="primary" type="button">Play</button><label>Playback <select id="rate"><option value="1">1×</option><option value="5">5×</option><option value="20" selected>20×</option><option value="60">60×</option></select></label><label class="scrub"><span class="hidden-text">Time in selection</span><input id="cursor" type="range" min="0" step="1"></label><output id="time" class="num"></output></div>
 <div class="legend" id="legend"></div><p class="small muted" id="same-time" hidden>Both boats are shown at the same clock time, so they may be at different places on the course.</p>
 <div class="plots"><div><h3>Track</h3><canvas id="map" role="img"></canvas></div><div><h3>Speed over ground, knots</h3><canvas id="speed" role="img"></canvas></div></div>
+<p class="small muted" id="wind-note" style="margin-top:12px" hidden>Arrows show the way the wind blew, estimated from the fleet's angles. Tacks and headers explains how sure we are.</p>
 <p class="small muted" style="margin-top:12px">North is up. A solid dot is a recorded GPS position; a hollow dot is estimated between two of them. Breaks in a line are missing GPS data. Speed is over the ground, not through the water. Drag on the speed chart or use the slider to move through time.</p>
 <div class="scroll"><table><thead><tr><th scope="col">Boat</th><th scope="col">Speed over ground</th><th scope="col">Position</th></tr></thead><tbody id="now"></tbody></table></div>
 <details><summary>GPS records behind this moment</summary><div class="scroll"><table class="small"><thead><tr><th scope="col">Boat</th><th scope="col">Position record</th><th scope="col">Speed records</th><th scope="col">Latitude, longitude</th><th scope="col">Source file SHA-256</th></tr></thead><tbody id="evidence"></tbody></table></div></details></div>

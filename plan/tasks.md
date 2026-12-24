@@ -68,13 +68,13 @@ Specified as R11 in [specification.md](specification.md), from the [analysis gap
 
 | Task | Priority | Depends on | Exit evidence |
 |---|---|---|---|
-| T21 Time and distance on each tack | P0 | T10b | Port, starboard, maneuvering and unknown time and distance, per leg and for the race; parts sum to the leg total |
+| T21 Time and distance on each tack — IMPLEMENTED; owner review pending ([evidence](validation/race1-tacks.md)) | P0 | T10b | Port, starboard, maneuvering and unknown time and distance, per leg and for the race; parts sum to the leg total |
 | T22 Straight-line performance per tack | P0 | T10b, T21 | Speed, angle and progress on port and starboard, upwind and downwind, maneuvers excluded; shows whether a boat is weaker on one tack |
 | T23 Maneuver loss | P0 | T10b | Metres and seconds lost against a declared before/after benchmark; entry, minimum and exit speed; turn rate; port-to-starboard against starboard-to-port; overlaid tracks; ranked, with counts. Feeds T13a without double counting |
 | T24 Distance sailed | P1 | T10a | Distance sailed against leg length and cohort; extra metres per leg |
 | T25 Rank and places gained | P1 | T10a | Rank at each mark, places gained per leg, and best boat in each tenth of a leg; mark ranks reconciled with viewer splits |
 | T26 Start performance | P1 | T09 | Seconds after the gate opened, position along the gate, speed at crossing, gap to the leader at the start and 30, 60 and 120 s later, time to first tack |
-| T27 Headers and lifts (owner priority) | P0 | T11c, T21 | Share of time on the lifted tack, and response to shifts; abstains when shifts are unsupported |
+| T27 Headers and lifts (owner priority) — FIRST VERSION; response to shifts not built, owner review pending ([evidence](validation/race1-tacks.md)) | P0 | T11c, T21 | Share of time on the lifted tack, and response to shifts; for each tack, shown on the track and in words: "we think you were on a header for about this long"; abstains when shifts are unsupported |
 | T28 Laylines and overstanding (owner priority) | P0 | T10b, T22 | Owner questions: how many times did we overstand, and for how long? Count and duration of each overstand, extra metres and seconds, and the same for the cohort. Short overstands are not important: below a configurable threshold they are left out of the count and findings but kept in the evidence. Laylines come from the boat's own and the fleet's angles at that time, with uncertainty; a late shift is distinguished from overstanding where supported |
 | T29 Side of the course | P1 | T21 | Time and distance left and right of the rhumb line, compared with boats that gained and lost |
 | T30 Two-boat comparison | P1 | T21 | Gain or loss between two chosen boats, split into forward, sideways and toward-the-mark parts |

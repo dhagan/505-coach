@@ -74,6 +74,35 @@ def fixture():
     return observations, cohorts, graph
 
 
+def tacks_fixture(graph):
+    """Leg 1 a beat with a supported shift, leg 2 a run; for every timed leg."""
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    rows = []
+    for boat in (n for n in graph["nodes"] if n["type"] == "boat"):
+        for leg in (1, 2):
+            node = nodes.get(f"{boat['id']}/leg/{leg}")
+            if not node or node["elapsed_s"] is None:
+                continue
+            a, b = (nodes[f"{boat['id']}/event/{i}"]["utc_us"] for i in (leg - 1, leg))
+            half, state = (a + b) // 2, "header" if leg == 1 else "unknown"
+            tack = lambda n, side, x, y, state: dict(
+                tack=n, side=side, start_us=x, end_us=y, seconds=(y - x) / SEC, metres=30.0, state=state,
+                state_seconds={**dict.fromkeys(("header", "lift", "average", "unknown"), 0.0), state: (y - x) / SEC},
+                mean_lift_deg=None, own_course_lift_deg=None, own_course_agrees=None, segments=[[x, y, state]])
+            rows.append(dict(sail=boat["sail"], source_id=boat["source_id"], leg=leg,
+                             seconds=dict(port=(half - a) / SEC, starboard=(b - half) / SEC, maneuver=0.0, unknown=0.0),
+                             metres=dict(port=30.0, starboard=30.0, maneuver=0.0, unknown=0.0),
+                             tacks=[tack(1, "port", a, half, state),
+                                    tack(2, "starboard", half, b, "lift" if leg == 1 else state)]))
+    point = lambda t, d: dict(utc_us=t * SEC, axis_offset_deg=d)
+    legs = [dict(leg=1, kind="beat", axis_deg=358.0, side_reason=None,
+                 shift=dict(status="supported", reason=None, points=[point(0, -4.0), point(60, 0.0), point(120, 4.0)])),
+            dict(leg=2, kind="run", axis_deg=178.0, side_reason=None,
+                 shift=dict(status="unsupported", reason="headers and lifts are estimated on beats only", points=[]))]
+    return dict(schema_version="tack-analysis-1", method="m", review_status="unreviewed", limitations=["Estimate."],
+                config=dict(header_threshold_deg=2, shift_step_s=60), legs=legs, boat_legs=rows)
+
+
 class ResultsTest(unittest.TestCase):
     def setUp(self):
         self.obs, self.cohorts, self.graph = fixture()
@@ -110,6 +139,27 @@ class ResultsTest(unittest.TestCase):
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.build()
 
+    def test_tacks_join_checked_and_summarise_cohorts(self):
+        tacks = tacks_fixture(self.graph)
+        made = self.build(tacks=tacks)
+        boats = {b["sail"]: b for b in made["boats"]}
+        self.assertEqual([x["leg"] for x in boats["GER 2"]["tacks"]], [1, 2])   # joined through its alias
+        self.assertEqual(boats["GBR 3"]["tacks"], [])
+        beat, run = made["tacks"]["legs"]
+        self.assertEqual((beat["wind_from_deg"], run["wind_from_deg"]), (358.0, 358.0))
+        self.assertEqual(beat["cohorts"]["race"], dict(boats=2, starboard_share=.5))
+        self.assertEqual(run["shift"], [])
+        self.assertIsNone(self.build()["tacks"])
+        for message, change in {
+                "schema": lambda d: d.update(schema_version="x"),
+                "different source track": lambda d: d["boat_legs"][0].update(source_id="x"),
+                "different legs": lambda d: d["boat_legs"].pop(0),
+                "add up": lambda d: d["boat_legs"][0]["seconds"].update(port=1.0)}.items():
+            bad = copy.deepcopy(tacks)
+            change(bad)
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                self.build(tacks=bad)
+
     def test_unavailable_views_name_a_real_task_and_carry_no_numbers(self):
         backlog = (ROOT / "plan/tasks.md").read_text(encoding="utf-8")
         missing = [v for v in VIEWS if not v["available"]]
@@ -127,6 +177,7 @@ class ResultsTest(unittest.TestCase):
         data = page.split('id="payload">', 1)[1].split("</script>", 1)[0]
         self.assertEqual(json.loads(data), json.loads(json.dumps(payload)))
         self.assertNotRegex(data, "[<>&]")
+        page = page.replace('"http://www.w3.org/2000/svg"', "")  # a name, never fetched
         self.assertNotRegex(page, r"https?://|<link rel=.stylesheet|<script src|@import")
         self.assertIn("default-src 'none'", page)
 
@@ -150,7 +201,7 @@ class ResultsTest(unittest.TestCase):
     def test_javascript_selection_model(self):
         with tempfile.TemporaryDirectory() as folder:
             data = Path(folder) / "fixture.json"
-            data.write_text(json.dumps(self.build()), encoding="utf-8")
+            data.write_text(json.dumps(self.build(tacks=tacks_fixture(self.graph))), encoding="utf-8")
             r = subprocess.run(["node", "--test", str(ROOT / "tests/test_results_model.js")], text=True,
                                encoding="utf-8", capture_output=True, env={**os.environ, "RESULTS_FIXTURE": str(data)})
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
