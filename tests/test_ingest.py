@@ -22,6 +22,16 @@ class IngestionTests(unittest.TestCase):
         self.assertTrue(edges[0]["gap"])
         self.assertIsNone(edges[0]["speed_mps"])
 
+    def test_rejected_intermediate(self):
+        _, edges, rejected = normalize([
+            row("2026-07-01T12:00:00Z"),
+            row("2026-07-01T12:00:05Z", lat=91),
+            row("2026-07-01T12:00:10Z", lon=.0001),
+        ], "fixture")
+        self.assertEqual(len(rejected), 1)
+        self.assertTrue(edges[0]["gap"])
+        self.assertIsNone(edges[0]["speed_mps"])
+
     def test_timezone(self):
         fixes, _, rejected = normalize([row("2026-07-01T13:00:00+01:00"),row("2026-07-01T12:00:00")], "fixture")
         self.assertEqual(fixes[0]["utc"].isoformat(), "2026-07-01T12:00:00+00:00")
