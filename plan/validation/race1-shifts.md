@@ -25,6 +25,15 @@ Private engineering evidence. Status: **implemented, not yet on the results page
 - USA 9252 met three headers. It tacked off the first after 4:11, of which 2:12 was headed, and off the second after 1:00. Both times the next tack began on a lift. The third ran to the mark.
 - **Sooner or later than the top boats cannot be answered from this race.** There are too few cases, and the race top 15's middle wait goes from 164 s to 251 s when the shortest header counted goes from 15 s to 60 s.
 
+## Early leg 4, before the first tack
+
+T25 found USA 9252 losing three places between 12:41:12 and 12:43:50 UTC, before its first tack at 12:46:12. This is a one-off private look at that stretch, not part of `coach/shifts.py`.
+
+- **Most top boats did not tack then either.** 5 of the race top 15 made their first tack in that window. The middle top boat's first tack came 5:24 after rounding, against 5:00 for USA 9252.
+- **The places were lost by small margins.** Measured straight upwind, the boats that newly got ahead before the first tack were GBR 9093, which left on the other tack, and GBR 9104. Each was 20 m or less ahead, and both swapped back and forth when the wind drift was allowed for. The count of three depends on how "ahead" is measured.
+- **USA 9252 sailed lower at the same speed.** From 12:41:30 to 12:43:50 it was compared with the 10 other race top 15 boats on port. Speed was the same (3.67 m/s), its course was about 5 degrees further from the wind, and it made 2.19 m/s upwind against 2.41. Over 140 s that is about 30 m. It ranked 9th of 11.
+- This does not say why. Bad air, tide, where boats left the gate and a different wind out there would all look like this.
+
 ## Checks
 
 - Two runs were byte-identical (`fd169f6ea5b5...`).
