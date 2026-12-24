@@ -1,0 +1,160 @@
+import copy
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from coach.results import VIEWS, build_payload, render_html, write_private
+
+ROOT = Path(__file__).resolve().parents[1]
+SEC = 1_000_000
+NO_APPROACH = "no supported approach in course order"
+CONTROLS = [("Start", "line"), ("Mark 1", "mark"), ("Finish", "line")]
+
+
+def boat_nodes(tracker, source, times, statuses, reasons=()):
+    key = "R1/" + tracker.replace(" ", "-")
+    nodes = [dict(id=key, type="boat", sail=tracker, source_id=source, fixes=19)]
+    for i, (t, status) in enumerate(zip(times, statuses)):
+        e = dict(id=f"{key}/event/{i}", type="boundary_event", control=i, name=CONTROLS[i][0],
+                 status=status, utc_us=None if t is None else t * SEC)
+        if t is None:
+            e["reason"] = dict(reasons).get(i, NO_APPROACH)
+        else:
+            e.update(boat_ordinals=[t // 10], bracket_us=[t * SEC, t * SEC], marks=[], alternatives_us=[])
+        nodes.append(e)
+    for i in (1, 2):
+        a, b = times[i - 1], times[i]
+        leg = dict(id=f"{key}/leg/{i}", type="leg", leg=i, name=f"{CONTROLS[i-1][0]} -> {CONTROLS[i][0]}")
+        if a is None or b is None:
+            leg.update(status="unresolved", reason="unresolved boundary", elapsed_s=None)
+        else:
+            leg.update(status="ambiguous" if "ambiguous" in (statuses[i-1], statuses[i]) else "candidate",
+                       elapsed_s=float(b - a), supported_distance_m=100.0, supported_fraction=1.0)
+        nodes.append(leg)
+    return nodes
+
+
+def fixture():
+    """Five published boats: resolved, ambiguous (via alias), unresolved, empty and unmatched."""
+    published = [("USA 1", "USA 1", "verified_nonempty"), ("GER 2", "GER 22", "verified_nonempty"),
+                 ("GBR 3", "GBR 3", "verified_nonempty"), ("GBR 4", "GBR 4", "verified_empty"),
+                 ("GBR 5", None, "no_matching_track")]
+    members = [dict(sail=s, tracker_sail=t, track_state=state, identity_match="exact" if t == s else "reviewed_alias",
+                    candidate_for_comparison=False, overall_rank=i + 1, race_rank=i + 1 if i < 4 else None,
+                    score_raw=str(i + 1) if i < 4 else "91 DNF")
+               for i, (s, t, state) in enumerate(published)]
+    fixes, edges = [], []
+    for sail in ("USA 1", "GER 22", "GBR 3"):
+        mine = [dict(sail=sail, ordinal=i, utc_us=i * 10 * SEC, lat_deg=50 + i * .0001, lon_deg=-1.0,
+                     quality="valid") for i in range(19)]
+        fixes += mine
+        for a, b in zip(mine, mine[1:]):
+            gap = sail == "USA 1" and a["ordinal"] == 12
+            edges.append(dict(sail=sail, from_ordinal=a["ordinal"], to_ordinal=b["ordinal"], start_us=a["utc_us"],
+                              end_us=b["utc_us"], seconds=10, gap=gap, gap_reason="time threshold" if gap else None,
+                              metres=None if gap else 11.1, speed_mps=None if gap else 1.11))
+    observations = dict(fixes=fixes, edges=edges, tracks=[
+        dict(sail=t, source_id="src-" + t, state=state) for _, t, state in published if t])
+    cohorts = dict(subject="USA 1", results=members, race=members[:4], overall=members, individual=None,
+                   race_size=4, overall_size=5, configuration={}, provenance=dict(results_status="provisional"))
+    nodes = [dict(id=f"R1/course/{i}", type="control_point", index=i, name=n, kind=k, marks=[])
+             for i, (n, k) in enumerate(CONTROLS)]
+    nodes += boat_nodes("USA 1", "src-USA 1", [40, 100, 160], ["provisional_start_proxy", "candidate", "candidate"])
+    nodes += boat_nodes("GER 22", "src-GER 22", [50, 110, 170], ["provisional_start_proxy", "ambiguous", "candidate"])
+    nodes += boat_nodes("GBR 3", "src-GBR 3", [None, None, 150], ["unresolved", "unresolved", "isolated"],
+                        {0: "ambiguous_multiple"}.items())
+    nodes.append(dict(id="R1/GBR-4", type="boat", sail="GBR 4", source_id="src-GBR 4", fixes=0))
+    graph = dict(schema_version="leg-event-graph-1", method="m", race="Race 1", review_status="unreviewed",
+                 limitations=[], nodes=nodes)
+    return observations, cohorts, graph
+
+
+class ResultsTest(unittest.TestCase):
+    def setUp(self):
+        self.obs, self.cohorts, self.graph = fixture()
+
+    def build(self, **kw):
+        return build_payload(self.obs, self.cohorts, self.graph, **kw)
+
+    def test_boats_join_by_reviewed_identity_and_missing_are_kept(self):
+        boats = {b["sail"]: b for b in self.build()["boats"]}
+        self.assertEqual(set(boats), {"USA 1", "GER 2", "GBR 3", "GBR 4", "GBR 5"})
+        self.assertEqual(boats["GER 2"]["events"][1]["status"], "ambiguous")
+        self.assertEqual(boats["GBR 3"]["events"][2]["status"], "isolated")
+        self.assertEqual(boats["GBR 3"]["events"][0]["reason"], "ambiguous_multiple")
+        self.assertNotIn("elapsed_s", boats["GBR 3"]["legs"][1])
+        for sail in ("GBR 4", "GBR 5"):
+            self.assertEqual((boats[sail]["events"], boats[sail]["legs"], boats[sail]["track"]["ordinal"]), ([], [], []))
+        self.assertEqual(boats["GBR 5"]["score_raw"], "91 DNF")
+
+    def test_rejects_graph_that_does_not_match_the_tracks(self):
+        node = lambda g, i: next(n for n in g["nodes"] if n["id"] == i)
+        def drop(g, i): g["nodes"].remove(node(g, i))
+        changes = {
+            "schema": lambda g: g.update(schema_version="other"),
+            "different source track": lambda g: node(g, "R1/USA-1").update(source_id="x"),
+            "missing a tracked boat": lambda g: drop(g, "R1/USA-1"),
+            "cover the course once": lambda g: drop(g, "R1/USA-1/event/1"),
+            "source fixes": lambda g: node(g, "R1/USA-1/event/1").update(utc_us=101 * SEC),
+            "without a reason": lambda g: node(g, "R1/GBR-3/event/1").update(reason=None),
+            "agree with its boundaries": lambda g: node(g, "R1/USA-1/leg/1").update(elapsed_s=None)}
+        original = self.graph
+        for message, change in changes.items():
+            self.graph = copy.deepcopy(original)
+            change(self.graph)
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                self.build()
+
+    def test_unavailable_views_name_a_real_task_and_carry_no_numbers(self):
+        backlog = (ROOT / "plan/tasks.md").read_text(encoding="utf-8")
+        missing = [v for v in VIEWS if not v["available"]]
+        self.assertEqual([v["id"] for v in missing], ["maneuvers", "gaps", "wind", "polar", "debrief"])
+        for v in missing:
+            self.assertTrue(v["tasks"])
+            for t in v["tasks"]:
+                self.assertRegex(backlog, rf"\| {t['id']} {re.escape(t['title'])}")
+            self.assertNotRegex(v["will_show"] + v["meanwhile"], r"\d")
+
+    def test_page_is_self_contained_and_escapes_data(self):
+        self.graph["limitations"] = ["</script><script>alert(1)</script>/*RESULTS_UI*/&"]
+        payload = self.build()
+        page = render_html(payload)
+        data = page.split('id="payload">', 1)[1].split("</script>", 1)[0]
+        self.assertEqual(json.loads(data), json.loads(json.dumps(payload)))
+        self.assertNotRegex(data, "[<>&]")
+        self.assertNotRegex(page, r"https?://|<link rel=.stylesheet|<script src|@import")
+        self.assertIn("default-src 'none'", page)
+
+    def test_private_output_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("docs", "Docs"):
+                (Path(folder) / name / "sub").mkdir(parents=True, exist_ok=True)
+                for target in (Path(folder, name, "r.html"), Path(folder, name, "sub", "r.html")):
+                    with self.assertRaisesRegex(ValueError, "outside docs"):
+                        write_private(target, "x")
+                    self.assertFalse(target.exists())
+            with self.assertRaises(ValueError):
+                write_private(Path(folder, "absent", "r.html"), "x")
+            out = Path(folder, "r.html")
+            write_private(out, "é")
+            self.assertEqual(out.read_text(encoding="utf-8"), "é")
+            with self.assertRaises(FileExistsError):
+                write_private(out, "y")
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js required for the selection model")
+    def test_javascript_selection_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = Path(folder) / "fixture.json"
+            data.write_text(json.dumps(self.build()), encoding="utf-8")
+            r = subprocess.run(["node", "--test", str(ROOT / "tests/test_results_model.js")], text=True,
+                               encoding="utf-8", capture_output=True, env={**os.environ, "RESULTS_FIXTURE": str(data)})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

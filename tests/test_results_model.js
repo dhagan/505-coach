@@ -1,0 +1,96 @@
+"use strict";
+const test = require("node:test"), assert = require("node:assert/strict");
+const fs = require("node:fs");
+globalThis.ReplayModel = require("../coach/web/replay-model.js");
+const M = require("../coach/web/results-model.js");
+// Written by tests/test_results.py from the same Python code that builds the page.
+const data = JSON.parse(fs.readFileSync(process.env.RESULTS_FIXTURE, "utf8"));
+const S = 1e6;
+
+test("starts on the subject and the whole race", () => {
+  const s = M.create(data).state();
+  assert.match(s.note, /start time is provisional/);
+  assert.deepEqual([s.sail, s.part, s.interval, s.cursor], ["USA 1", "race", {start: 40 * S, end: 160 * S}, 40 * S]);
+});
+test("boat, leg and event each publish one interval to every listener", () => {
+  const store = M.create(data), a = [], b = [];
+  store.subscribe(s => a.push(s)); store.subscribe(s => b.push(s));
+  store.selectPart("leg:2");
+  assert.deepEqual(store.state().interval, {start: 100 * S, end: 160 * S});
+  store.selectPart("event:1");
+  assert.deepEqual(store.state().interval, {start: 70 * S, end: 130 * S});
+  assert.equal(store.state().cursor, 100 * S);
+  store.selectBoat("GER 2");
+  assert.equal(store.state().part, "event:1");
+  assert.deepEqual(store.state().interval, {start: 80 * S, end: 140 * S});
+  assert.equal(a.length, 4);
+  a.forEach((s, i) => assert.equal(s, b[i]));
+  assert.throws(() => { store.state().interval.start = 0; }, TypeError);
+});
+test("event interval is clipped to the recording", () => {
+  const store = M.create(data);
+  store.selectPart("event:2");
+  assert.deepEqual(store.state().interval, {start: 130 * S, end: 180 * S});
+});
+test("cursor stays inside the interval and survives a change of comparison only", () => {
+  const store = M.create(data);
+  store.selectPart("leg:1"); store.setCursor(999 * S);
+  assert.equal(store.state().cursor, 100 * S);
+  store.setCursor(55 * S); store.selectCompare("GER 2");
+  assert.deepEqual([store.state().cursor, store.state().compare], [55 * S, "GER 2"]);
+  store.selectBoat("GER 2");
+  assert.deepEqual([store.state().cursor, store.state().compare], [50 * S, null]);
+  assert.throws(() => store.setCursor(NaN));
+});
+test("unresolved boundaries give no interval, a reason, and never an earlier one", () => {
+  const store = M.create(data);
+  store.selectPart("leg:2"); store.selectBoat("GBR 3");
+  let s = store.state();
+  assert.deepEqual([s.status, s.interval, s.cursor], ["unresolved", null, null]);
+  assert.match(s.note, /^Mark 1 has no time\. The GPS track does not show/);
+  store.setCursor(60 * S);
+  assert.equal(store.state().cursor, null);
+  store.selectPart("event:1");
+  assert.equal(store.state().interval, null);
+  store.selectPart("event:2");
+  s = store.state();
+  assert.equal(s.status, "isolated");
+  assert.match(s.note, /may not have been racing/);
+  store.selectPart("race");
+  assert.deepEqual([store.state().label, store.state().interval], ["Whole recording", {start: 0, end: 180 * S}]);
+});
+test("ambiguous boundary keeps its flag", () => {
+  const store = M.create(data);
+  store.selectBoat("GER 2"); store.selectPart("event:1");
+  assert.equal(store.state().status, "ambiguous");
+  store.selectPart("leg:1");
+  assert.equal(store.state().status, "ambiguous");
+});
+test("boats without a track have no interval anywhere", () => {
+  const store = M.create(data);
+  for (const [sail, note] of [["GBR 4", /is empty/], ["GBR 5", /No tracker file/]])
+    for (const part of ["race", "leg:1", "event:0"]) {
+      store.selectBoat(sail); store.selectPart(part);
+      assert.deepEqual([store.state().status, store.state().interval], ["missing", null]);
+      assert.match(store.state().note, note);
+    }
+});
+test("rejects unknown selections and leaves the state alone", () => {
+  const store = M.create(data), before = store.state();
+  for (const bad of ["leg:0", "leg:3", "event:9", "tack:1", ""]) assert.throws(() => store.selectPart(bad));
+  assert.throws(() => store.selectBoat("USA 99"));
+  assert.throws(() => store.selectCompare("USA 99"));
+  assert.equal(store.state(), before);
+});
+test("unpacked track keeps ordinals, gaps and reasons", () => {
+  const t = M.create(data).track("USA 1"), gap = t.edges.find(e => e.gap);
+  assert.equal(t.edges.length, t.fixes.length - 1);
+  assert.deepEqual([gap.start_us, gap.gap_reason, gap.speed_mps], [120 * S, "time threshold", null]);
+  assert.equal(ReplayModel.sample(t, 125 * S).position, null);
+});
+test("text helpers do not overstate", () => {
+  assert.deepEqual([M.clock(31.93 * S), M.clock(59.6 * S)], ["00:00:32", "00:01:00"]);
+  assert.deepEqual([M.percent(1), M.percent(0.99996), M.percent(0.9966)], ["100%", "99.9%", "99.6%"]);
+  assert.deepEqual([M.duration(59.7), M.duration(1167.6), M.duration(3709.6)], ["1:00", "19:28", "1:01:50"]);
+  assert.equal(M.eventNote({status: "unresolved", reason: "a new reason"}), "a new reason");
+});
