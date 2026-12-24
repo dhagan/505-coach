@@ -44,7 +44,7 @@ Retain T01–T19 and R01–R10; T20 explicitly tracks the sailor-facing UI that 
 | Subtask | Priority | Depends on | Exit evidence |
 |---|---|---|---|
 | T01a Requirements traceability | P0 | Existing audit | Every R01–R10 and new environment/UI acceptance item maps to task, test and artifact; reconcile race cohort default and numerical tolerances |
-| T10a Leg boundaries and event graph | P0 | T06, provisional T09 | Race 1 reviewed legs and leg/event evidence JSON, explicit unresolved boundaries |
+| T10a Leg boundaries and event graph — IMPLEMENTED; owner review pending ([evidence](validation/race1-legs.md)) | P0 | T06, provisional T09 | Race 1 reviewed legs and leg/event evidence JSON, explicit unresolved boundaries |
 | T10b Maneuver and rounding phases | P0 | T10a | Manually reviewed tacks, gybes, composite roundings, phase boundaries, unit tests and source IDs |
 | T11a Inventory measured/forecast environmental sources — SOURCES VERIFIED; metadata review pending ([evidence](validation/environment-source-inventory.md)) | P0 | None (can proceed independently of T10) | 35 weather CSVs and manifest verified; locate and hash previously downloaded current data; document source, station/model, temporal and spatial coverage, units, direction convention, time zone, quality and gaps; report missing sources rather than assume coverage |
 | T11b Environmental adapters — NORMALIZATION VERIFIED; alignment pending ([evidence](validation/environment-source-inventory.md)) | P0 | T11a | Normalize available measured wind and modeled/predicted tidal-current vectors into distinct UTC, georeferenced versioned artifacts; test conventions, alignment, coverage and missing inputs |

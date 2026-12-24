@@ -1,0 +1,144 @@
+{
+ "schema_version": "split-check-1",
+ "tolerance_s": 10,
+ "event_graph_sha256": "c3985a7057f45d4e2f61364cddcbd11fcd5b3e44c8041763965cd840fda9e4a2",
+ "split_sha256": [
+  "604a95e91f07c2282cbf55205204096758800ae4bb2eb0e487b225710fb2a705",
+  "e2fbea8342d461f4cf0413e372319a9cea9916b6b3cf9e07f9e1e143737e81b7",
+  "d441e66c6d76bf88b6b446e8bc88b6e6f45a4da086229923ab2f0e62c5ae5941",
+  "ae6c491b60153d2517314a1fbc97645227d386727d57fc4d814e54b7d23b2419",
+  "e12ba9997955b76ccad659072030d1e81e3661ef5373c35e044aa237747839c4",
+  "76ddb0506ad83ff9cf8ce3f77dd7e0fc5723471c206bfeb4156e8ecd636eee38"
+ ],
+ "controls": [
+  {
+   "control": 1,
+   "name": "Mark 1",
+   "compared": 85,
+   "median_difference_s": 1.29424999999992,
+   "p95_absolute_s": 3.5214710000000196,
+   "max_absolute_s": 6.143653000000086,
+   "beyond_tolerance": [],
+   "split_only": [],
+   "detected_only": [],
+   "neither": [
+    "GBR 8583",
+    "GBR 9236",
+    "USA 9179"
+   ],
+   "ambiguous": []
+  },
+  {
+   "control": 2,
+   "name": "Mark 1A",
+   "compared": 83,
+   "median_difference_s": 0.5209930000000895,
+   "p95_absolute_s": 1.6698320000000422,
+   "max_absolute_s": 2.5309970000000703,
+   "beyond_tolerance": [],
+   "split_only": [
+    "AUS 9263",
+    "BEL 9163"
+   ],
+   "detected_only": [],
+   "neither": [
+    "GBR 8583",
+    "GBR 9236",
+    "USA 9179"
+   ],
+   "ambiguous": []
+  },
+  {
+   "control": 3,
+   "name": "Gate 3",
+   "compared": 82,
+   "median_difference_s": -2.228885000000105,
+   "p95_absolute_s": 6.180172999999968,
+   "max_absolute_s": 10.55346899999995,
+   "beyond_tolerance": [
+    "GBR 8793"
+   ],
+   "split_only": [
+    "GBR 8881"
+   ],
+   "detected_only": [
+    "GBR 9236",
+    "USA 9179"
+   ],
+   "neither": [
+    "AUS 9257",
+    "GBR 8583",
+    "GBR 8857"
+   ],
+   "ambiguous": []
+  },
+  {
+   "control": 4,
+   "name": "Change 2",
+   "compared": 81,
+   "median_difference_s": 2.1239999999997963,
+   "p95_absolute_s": 4.773623999999927,
+   "max_absolute_s": 21.081752999999935,
+   "beyond_tolerance": [
+    "GBR 8749"
+   ],
+   "split_only": [],
+   "detected_only": [],
+   "neither": [
+    "AUS 9257",
+    "GBR 8583",
+    "GBR 8793",
+    "GBR 8857",
+    "GBR 8881",
+    "GBR 9236",
+    "USA 9179"
+   ],
+   "ambiguous": []
+  },
+  {
+   "control": 5,
+   "name": "Mark 4",
+   "compared": 80,
+   "median_difference_s": 2.9030370000000403,
+   "p95_absolute_s": 4.766144000000168,
+   "max_absolute_s": 6.811225999999806,
+   "beyond_tolerance": [],
+   "split_only": [
+    "GER 9281"
+   ],
+   "detected_only": [],
+   "neither": [
+    "AUS 9257",
+    "GBR 8583",
+    "GBR 8793",
+    "GBR 8857",
+    "GBR 8881",
+    "GBR 9236",
+    "USA 9179"
+   ],
+   "ambiguous": []
+  },
+  {
+   "control": 6,
+   "name": "Finish",
+   "compared": 81,
+   "median_difference_s": 2.93554099999983,
+   "p95_absolute_s": 4.072217999999793,
+   "max_absolute_s": 4.3907570000001215,
+   "beyond_tolerance": [],
+   "split_only": [],
+   "detected_only": [
+    "GBR 8793"
+   ],
+   "neither": [
+    "AUS 9257",
+    "GBR 8583",
+    "GBR 8857",
+    "GBR 8881",
+    "GBR 9236",
+    "USA 9179"
+   ],
+   "ambiguous": []
+  }
+ ]
+}
