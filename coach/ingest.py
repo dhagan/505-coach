@@ -33,9 +33,10 @@ def normalize(rows, source_id, gap_seconds=30):
         dlon = radians(b["lon_deg"] - a["lon_deg"])
         h = sin((q-p)/2)**2 + cos(p)*cos(q)*sin(dlon/2)**2
         metres = 2*6371008.8*asin(sqrt(max(0,min(1,h))))
-        gap = dt > gap_seconds
+        gap = dt > gap_seconds or abs(b['ordinal'] - a['ordinal']) != 1
         edges.append(dict(source_id=source_id, from_ordinal=a["ordinal"],
                           to_ordinal=b["ordinal"], seconds=dt, gap=gap,
+                          gap_reason=('time threshold' if dt > gap_seconds else 'nonadjacent source records') if gap else None,
                           metres=None if gap else metres,
                           speed_mps=None if gap else metres/dt))
     return clean, edges, rejected
