@@ -105,3 +105,31 @@ class GateTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"bad.json";p.write_text(json.dumps(cfg))
             with self.assertRaises(ValueError):read_config(p)
+
+    def test_tracked_limit_passage_not_viewer_signal(self):
+        from coach.gate import limit_passage
+        cfg={**self.config,"passage_search_start_s":-10,"passage_search_end_s":3,
+             "passage_departure_window_s":5,"passage_min_departure_m":2}
+        g=path([(-10,(-6,2)),(0,(4,2)),(10,(14,2))])
+        limit=path([(-10,(0,0)),(0,(0,0)),(10,(0,0))],source="limit")
+        result=limit_passage(g,limit,0,cfg)
+        self.assertEqual(result["status"],"estimated_tracked_limit_passage")
+        self.assertAlmostEqual(result["utc_us"]/SEC,-4)
+        self.assertAlmostEqual(result["separation_m"],2)
+        self.assertEqual(result["limit_source_id"],"limit")
+
+    def test_dynamic_limit_relative_crossing(self):
+        guard=path([(0,(20,0)),(10,(30,2))])
+        limit=path([(0,(0,0)),(10,(0,2))],source="limit")
+        boat=path([(0,(10,-5)),(10,(8,7))])
+        c=crossings(boat,guard,limit,(0,1),0,10*SEC,self.config)
+        self.assertEqual(c["status"],"candidate")
+        self.assertAlmostEqual(c["candidates"][0]["utc_us"]/SEC,5)
+        self.assertEqual(c["candidates"][0]["limit_source_id"],"limit")
+        self.assertEqual(c["candidates"][0]["limit_ordinals"],[0,1])
+
+    def test_conflicting_signal_date_abstains(self):
+        from coach.gate import course_passage
+        c={"signal_utc":"2026-07-10T12:23:00Z","tracking_start_utc":"2026-07-08T14:17:37Z",
+           "tracking_end_utc":"2026-07-08T16:16:35Z"}
+        self.assertEqual(course_passage(c,self.config)["status"],"signal_outside_tracking_interval")
