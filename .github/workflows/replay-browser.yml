@@ -1,0 +1,29 @@
+name: Replay browser regression
+on:
+  push:
+    paths:
+      - 'coach/replay.py'
+      - 'coach/web/**'
+      - 'tests/test_replay*'
+      - 'tests/replay_browser_check.py'
+      - '.github/workflows/replay-browser.yml'
+  pull_request:
+    paths:
+      - 'coach/replay.py'
+      - 'coach/web/**'
+      - 'tests/test_replay*'
+      - 'tests/replay_browser_check.py'
+      - '.github/workflows/replay-browser.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/replay_browser_check.py
