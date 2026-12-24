@@ -1,0 +1,68 @@
+{
+  "default_run": {
+    "configuration": {
+      "individual_reference_sail": null,
+      "overall_cohort_size": 15,
+      "race_cohort_size": 15,
+      "schema_version": "analysis-config-1",
+      "subject_sail": "USA 9252"
+    },
+    "provenance": {
+      "aliases_sha256": "4eab14b4ccd7207ca658a819ae0c5abafc321bf3ad23d60df1d0a7e0c0544935",
+      "configuration": {
+        "config_file_sha256": "4bfa246db9fa5496f2768dc82cb8662cd432c39586b44da9a9b585148af26d49",
+        "config_source": "project_default",
+        "effective_config_sha256": "04298ead6ed1d70f5e862f5574884906a9db57da97ae07b9459ece8ee0bf0f95",
+        "overall_size_status": "approved_default",
+        "overrides": {},
+        "race_size_status": "approved_default"
+      },
+      "inventory_sha256": "8b193ac6cfbee579294246fd23938fd5db429664ee8b48812c083c7716d895d7",
+      "race_size_status": "approved_default",
+      "results_as_of": "2026-07-11 17:48 (source label; zone unspecified)",
+      "results_sha256": "3bab0d161d9efc434b6af72c4eca8a6a0d25423a561ae803fdd7a3a48cb6d4df",
+      "results_source": "https://www.sailwave.com/results/hisc/505ClassWorldChampionships.htm",
+      "results_status": "provisional"
+    },
+    "overall_members": 15,
+    "race_members": 15,
+    "overall_candidates": 14,
+    "race_candidates": 14,
+    "individual": null
+  },
+  "override_run": {
+    "configuration": {
+      "individual_reference_sail": "GER 9251",
+      "overall_cohort_size": 20,
+      "race_cohort_size": 10,
+      "schema_version": "analysis-config-1",
+      "subject_sail": "USA 9252"
+    },
+    "provenance": {
+      "aliases_sha256": "4eab14b4ccd7207ca658a819ae0c5abafc321bf3ad23d60df1d0a7e0c0544935",
+      "configuration": {
+        "config_file_sha256": "4bfa246db9fa5496f2768dc82cb8662cd432c39586b44da9a9b585148af26d49",
+        "config_source": "project_default",
+        "effective_config_sha256": "cccc84955890c0c16cbfc81ce3e805a87bd731bf06aa9cca99662149c9a54d01",
+        "overall_size_status": "configured",
+        "overrides": {
+          "individual_reference_sail": "GER 9251",
+          "overall_cohort_size": 20,
+          "race_cohort_size": 10
+        },
+        "race_size_status": "configured"
+      },
+      "inventory_sha256": "8b193ac6cfbee579294246fd23938fd5db429664ee8b48812c083c7716d895d7",
+      "race_size_status": "configured",
+      "results_as_of": "2026-07-11 17:48 (source label; zone unspecified)",
+      "results_sha256": "3bab0d161d9efc434b6af72c4eca8a6a0d25423a561ae803fdd7a3a48cb6d4df",
+      "results_source": "https://www.sailwave.com/results/hisc/505ClassWorldChampionships.htm",
+      "results_status": "provisional"
+    },
+    "overall_members": 20,
+    "race_members": 10,
+    "overall_candidates": 19,
+    "race_candidates": 10,
+    "individual": "GER 9251"
+  }
+}
