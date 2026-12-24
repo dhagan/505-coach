@@ -20,17 +20,17 @@ Status: **questions and page plan proposed; Questions page built, owner review p
 
 | # | Question | Answered by | Now |
 |---:|---|---|---|
-| 4 | Did we start at the right time and the right place on the gate? | T26 | No |
-| 5 | Were we at full speed when we crossed? | T26 | No |
-| 6 | One and two minutes later, were we still level with the boats that started near us? | T26 | No |
-| 7 | Did our first tack help us or hurt us? | T26, T29 | No |
+| 4 | Did we start at the right time and the right place on the gate? | T26 | Partly |
+| 5 | Were we at full speed when we crossed? | T26 | Yes |
+| 6 | One and two minutes later, were we still level with the boats that started near us? | T26 | Yes |
+| 7 | Did our first tack help us or hurt us? | T26, T29 | Partly |
 
 ### Did we go the right way upwind?
 
 | # | Question | Answered by | Now |
 |---:|---|---|---|
-| 8 | Which side of the beat paid, and were we on it? | T29 | No |
-| 9 | Did we sail the long tack first? | T29 | No |
+| 8 | Which side of the beat paid, and were we on it? | T29 | Yes |
+| 9 | Did we sail the long tack first? | T29 | Partly |
 | 10 | How long did we sail on headers? | T27 | Partly |
 | 11 | When the wind shifted, did we tack sooner or later than the top boats? | T27, T11c | No |
 | 12 | Did we tack more often than the top boats? | T23 | Partly |

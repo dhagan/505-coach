@@ -213,6 +213,36 @@ const ResultsModel = (() => {
       const notes = [unsure ? unsure + (unsure === 1 ? " tack was" : " tacks were") + " too close to the line to call." : "", unknown ? unknown + (unknown === 1 ? " tack" : " tacks") + " could not be judged." : "", rows.length < 2 ? "Only one beat could be judged." : ""].filter(Boolean).join(" ");
       return notes ? partly(text, notes) : {state: "answered", text};
     }
+    if (/^(start-|first-tack)/.test(id) && data.start) {
+      const s = boat.start, t = data.start.typical.find(x => x.group === "race");
+      if (!s || s.status !== "measured") return null;
+      if (id === "start-time-place") return partly("You started " + s.after_opening_s.toFixed(0) + " s after the gate opened, " + s.order + " of " + s.boats_started + (s.behind_gate_boat_m === null ? "" : ", about " + s.behind_gate_boat_m.toFixed(0) + " m behind the gate boat's GPS" + (t.behind_gate_boat_m === null ? "" : "; the middle of " + top + " was " + t.behind_gate_boat_m.toFixed(0) + " m")) + ".", "Whether early or late was better needs more than one race.");
+      if (id === "start-speed") return s.crossing_share === null ? null : {state: "answered", text: "You crossed at " + (100 * s.crossing_share).toFixed(0) + "% of your own settled speed on that tack" + (t.crossing_share === null ? "" : ", against " + (100 * t.crossing_share).toFixed(0) + "% for the middle of " + top) + "."};
+      if (id === "start-lane") {
+        const known = s.after.filter(a => a.seconds >= 60 && a.gained_m !== null);
+        return !known.length ? null : {state: "answered", text: known.map(a => "After " + a.seconds + " s you had " + (a.gained_m >= 0 ? "gained " : "lost ") + sized(a.gained_m, "m", 0) + " upwind on the middle of your neighbours, and gained on " + a.beaten + " of " + a.neighbours).join(". ") + "."};
+      }
+      return s.first_tack_s === null ? null : partly("You first tacked " + duration(s.first_tack_s) + " after starting" + (t.first_tack_s === null ? "" : ", against " + duration(t.first_tack_s) + " for the middle of " + top) + ".", "We cannot say yet whether it helped.");
+    }
+    if (id === "side" && data.courseside) {
+      const rows = boat.courseside.filter(r => r.supported);
+      if (!rows.length) return null;
+      const place = v => sized(v, "m", 0) + (v > 0 ? " right" : " left");
+      return {state: "answered", text: rows.map(r => {
+        const t = data.courseside.typical.find(x => x.leg === r.leg && x.group === "race"), paid = data.courseside.legs.find(l => l.leg === r.leg).paid;
+        return "Leg " + r.leg + ": you averaged " + place(r.mean_offset_m) + " of the middle" + (t.mean_offset_m === null ? "" : ", against " + place(t.mean_offset_m) + " for the middle of " + top) + ". " +
+          (paid.status === "clear" ? "Boats further " + paid.side + " did better." : paid.status === "not_clear" ? "Neither side clearly paid." : "We cannot say which side paid.");
+      }).join(" ")};
+    }
+    if (id === "long-tack" && data.courseside) {
+      const rows = boat.courseside.map(r => [r, data.courseside.legs.find(l => l.leg === r.leg).long_tack]).filter(([r, l]) => l.side === null || r.long_first !== null);
+      if (!rows.length) return null;
+      return partly(rows.map(([r, l]) => {
+        if (l.side === null) return "Leg " + r.leg + ": the two tacks were about equal, so there was no long one.";
+        const t = data.courseside.typical.find(x => x.leg === r.leg && x.group === "race"), pc = v => (100 * v).toFixed(0) + "%";
+        return "Leg " + r.leg + ": " + l.side + " was the longer tack" + (l.share < .6 ? ", but only just" : "") + " (" + pc(l.share) + " of the route). You spent " + pc(r.long_first) + " of the first half on it" + (t.long_first === null ? "" : ", against " + pc(t.long_first) + " for the middle of " + top) + ".";
+      }).join(" "), "A wind shift during the leg can change which tack is the long one.");
+    }
     if (id === "top-approach" && data.topcone) {
       const radius = data.topcone.distances_m[0], rows = boat.topcone.filter(r => r.radius_m === radius && r.status === "measured");
       if (!rows.length) return null;

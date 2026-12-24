@@ -335,6 +335,47 @@
             .map(cells => el("tr", {}, el("th", {scope: "row"}, cells[0]), ...cells.slice(1).map(c => el("td", {}, c)))))))])];
   }
 
+  /* Which side of the middle line, and how much of the long tack came first. */
+  function sideOfBeat(boat) {
+    if (!data.courseside) return [el("p", {}, "The side of the beat has not been worked out for this page.")];
+    const place = v => v === null ? "Not known" : Math.abs(v).toFixed(0) + " m " + (v > 0 ? "right" : "left"), pc = v => v === null || v === undefined ? "Not known" : (100 * v).toFixed(0) + "%";
+    return [el("p", {className: "small muted"}, "Left and right are looking at the windward mark, from one middle line for the whole fleet."),
+      ...boat.courseside.flatMap(r => {
+        const leg = data.courseside.legs.find(l => l.leg === r.leg), all = Object.values(r.seconds).reduce((a, b) => a + b, 0), peers = ["race", "overall", "fleet"].map(g => data.courseside.typical.find(t => t.leg === r.leg && t.group === g));
+        const names = {race: "Race top " + data.cohort_sizes.race, overall: "Overall top " + data.cohort_sizes.overall, fleet: "Whole fleet"};
+        return [el("h4", {}, "Leg " + r.leg),
+          el("p", {}, (leg.paid.status === "clear" ? "Boats further " + leg.paid.side + " did better, after allowing for their regatta standing." : leg.paid.status === "not_clear" ? "Neither side clearly paid, after allowing for each boat's regatta standing." : "We cannot say which side paid: " + leg.paid.reason + ".") +
+            (r.supported ? " The furthest you went was " + place(r.furthest_m) + " of the middle." : " GPS is missing for part of your leg.") + (leg.long_tack.side ? " The longer tack was " + leg.long_tack.side + "." : " The two tacks were about equal.")),
+          el("div", {className: "scroll"}, el("table", {className: "small num", "data-side": r.leg},
+            el("thead", {}, el("tr", {}, ...["Boats", "Average place", "Time on the left", "Time on the right", ...(leg.long_tack.side ? ["Longer tack, first half", "Longer tack, second half"] : [])].map(h => el("th", {scope: "col"}, h)))),
+            el("tbody", {}, ...[[boat.sail, r.mean_offset_m, all ? r.seconds.left / all : null, all ? r.seconds.right / all : null, r.long_first, r.long_second],
+              ...peers.map(t => [names[t.group] + " (" + t.boats + ")", t.mean_offset_m, t.left_share, t.right_share, t.long_first, t.long_second])]
+              .map(c => el("tr", {}, el("th", {scope: "row"}, c[0]), ...[place(c[1]), pc(c[2]), pc(c[3]), ...(leg.long_tack.side ? [pc(c[4]), pc(c[5])] : [])].map(x => el("td", {}, x)))))))];
+      })];
+  }
+
+  function startView() {
+    const boat = store.boat(), s = boat.start;
+    if (!data.start) { fill("start", el("p", {}, "The start has not been worked out for this page.")); return; }
+    if (!s) { fill("start", el("p", {}, M.trackReason(boat))); return; }
+    if (s.status !== "measured") { fill("start", el("p", {}, "We could not find a clear crossing of the start gate for this boat.")); return; }
+    const show = (v, f) => v === null || v === undefined ? "Not known" : f(v), whole = u => v => v.toFixed(0) + u, signed = v => { const n = Math.round(v); return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n) + " m"; };
+    const peers = ["race", "overall", "fleet"].map(g => data.start.typical.find(t => t.group === g)), columns = [s, ...peers];
+    const rows = [["Started after the gate opened", x => show(x.after_opening_s, whole(" s"))], ["Behind the gate boat's GPS", x => show(x.behind_gate_boat_m, whole(" m"))],
+      ["Speed crossing", x => show(x.crossing_mps, v => knots(v).toFixed(1) + " kn")], ["Share of own settled speed", x => show(x.crossing_share, v => (100 * v).toFixed(0) + "%")],
+      ...s.after.flatMap((a, i) => [["Gained on neighbours after " + a.seconds + " s", x => show(x.after[i].gained_m, signed)], ["Behind the leader after " + a.seconds + " s", x => show(x.after[i].behind_leader_m, whole(" m"))]]),
+      ["First tack, after starting", x => show(x.first_tack_s, M.duration)]];
+    fill("start",
+      el("p", {}, "You started " + s.order + " of " + s.boats_started + ". The last boat started " + M.duration(data.start.last_start_s) + " after the gate opened."),
+      ...s.after.filter(a => a.gained_m !== null).map(a => el("p", {}, "After " + a.seconds + " seconds you had gained on " + a.beaten + " of the " + a.neighbours + " boats that started within " + data.start.window_s + " seconds of you.")),
+      el("div", {className: "scroll"}, el("table", {className: "small num", "data-start": ""},
+        el("thead", {}, el("tr", {}, ...["", boat.sail, "Race top " + data.cohort_sizes.race, "Overall top " + data.cohort_sizes.overall, "Whole fleet"].map(h => el("th", {scope: "col"}, h)))),
+        el("tbody", {}, ...rows.map(([name, f]) => el("tr", {}, el("th", {scope: "row"}, name), ...columns.map(x => el("td", {}, f(x)))))))),
+      el("p", {className: "small muted"}, "Gains and gaps are measured upwind. The other columns show the middle boat of each group."),
+      el("p", {}, el("button", {type: "button", onclick: () => { store.selectPart("leg:1"); store.setCursor(s.start_us); location.hash = "track"; }}, "Show the start on Track and speed")),
+      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.start.limitations.concat("Nobody has checked these starts by hand yet.").map(t => el("li", {}, t))));
+  }
+
   /* Every turn of one kind laid over the others: wind from the top, all turned the same way. */
   function overlay(boat, kind, turns, worst) {
     const track = store.track(boat.sail), W = 420, H = 300, before = 20, after = 35, lines = [];
@@ -425,10 +466,11 @@
       }),
       rows.length ? "" : el("p", {}, chosen ? "This leg has one main course, so it has no port and starboard tacks to compare." : "No beat could be analysed for this boat."),
       el("h3", {}, "Time on port and starboard"), ...splitBars(boat),
+      el("h3", {}, "Side of the beat"), ...sideOfBeat(boat),
       el("h3", {}, "Overstanding the windward mark"), ...overstands(boat),
       el("h3", {}, "Top of the beat"), ...topOfBeat(boat),
       el("h3", {}, "Straight-line speed on each tack"), ...straightLine(boat),
-      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.concat(data.straightline ? data.straightline.limitations : [], data.laylines ? data.laylines.limitations : [], data.topcone ? data.topcone.limitations : []).map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
+      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.concat(data.straightline ? data.straightline.limitations : [], data.laylines ? data.laylines.limitations : [], data.topcone ? data.topcone.limitations : [], data.courseside ? data.courseside.limitations : []).map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
     if (focus) box.querySelector('[data-tack="' + focus + '"]')?.focus();
   }
 
@@ -602,7 +644,7 @@
       $("boat").value = s.sail; $("part").value = s.part;
       $("compare").replaceChildren(option("", "No other boat"), ...sorted.filter(b => b.sail !== s.sail).map(b => option(b.sail, boatText(b))));
       $("compare").value = s.compare || "";
-      picked = null; summary(s); questions(); overview(s); legs(s); tacksView(s); turnsView();
+      picked = null; summary(s); questions(); overview(s); legs(s); tacksView(s); turnsView(); startView();
     }
     before = s;
     drawTrack(s);

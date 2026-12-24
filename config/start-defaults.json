@@ -1,0 +1,10 @@
+{
+  "schema_version": "start-config-1",
+  "guard_track_name": "PIN",
+  "after_s": [30, 60, 120],
+  "neighbour_window_s": 15,
+  "minimum_neighbours": 3,
+  "settle_s": 15,
+  "speed_window_s": 10,
+  "minimum_group": 3
+}

@@ -35,7 +35,9 @@ def build(site):
                                     straightline=test_results.straightline_fixture(made[2], made[1]),
                                     laylines=test_results.laylines_fixture(made[2], made[1]),
                                     topcone=test_results.topcone_fixture(made[2], made[1]),
-                                    turncost=test_results.turncost_fixture(made[2], made[1]))
+                                    turncost=test_results.turncost_fixture(made[2], made[1]),
+                                    start=test_results.start_fixture(made[2], made[1]),
+                                    courseside=test_results.courseside_fixture(made[2], made[1]))
     results.write_private(private / "results.html", results.render_html(payload))
     observations, cohorts = test_replay.fixture()
     page = replay.render_html(replay.build_payload(observations, cohorts, ["GER 2", "GBR 4"]))
@@ -116,6 +118,8 @@ def check(site, channel=None):
                 assert page.locator("#tacks [data-straight] tbody tr").count() == 8
                 assert page.locator("#tacks [data-overstands] tbody tr").count() == 1
                 assert page.locator("#tacks [data-cone]").count() == 1
+                assert page.locator("#tacks [data-side] tbody tr").count() == 4
+                assert page.locator("#start [data-start] tbody tr").count() == 7
                 assert "Not known" in page.locator("#tacks [data-straight-legs]").inner_text()
                 assert page.locator("#tacks .s-header").count() and page.locator("#tacks .wind").count() == 7
                 assert "We think you were on a header" in page.locator("#tacks").inner_text()

@@ -166,6 +166,32 @@ def turncost_fixture(graph, cohorts):
                                lost_m=None, lost_s=None))])
 
 
+def start_fixture(graph, cohorts):
+    boats = [b for b in graph["nodes"] if b["type"] == "boat" and b["fixes"]]
+    value = dict(after_opening_s=40.0, behind_gate_boat_m=5.0, crossing_mps=3.2, crossing_share=.9, first_tack_s=None)
+    after = dict(seconds=60, gained_m=15.0, behind_leader_m=25.0)
+    return dict(schema_version="start-1", method="m", limitations=["Not official."], last_start_s=270.0,
+                config=dict(neighbour_window_s=15),
+                cohorts={k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")},
+                typical=[dict(value, group=g, boats=["A", "B", "C"], after=[after]) for g in ("fleet", "race", "overall")],
+                starts=[dict(value, sail=b["sail"], source_id=b["source_id"], status="measured", reason=None, start_us=0,
+                             order=1, boats_started=3, after=[dict(after, neighbours=["A", "B", "C"], beaten=2)])
+                        for b in boats])
+
+
+def courseside_fixture(graph, cohorts):
+    boats = [b for b in graph["nodes"] if b["type"] == "boat" and b["fixes"]]
+    return dict(schema_version="courseside-1", method="m", limitations=["One line."],
+                cohorts={k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")},
+                legs=[dict(leg=1, long_tack=dict(side="port", share=.6),
+                           paid=dict(status="not_clear", side=None, reason="neither side"))],
+                typical=[dict(leg=1, group=g, boats=["A", "B", "C"], right_share=.3, left_share=.6, mean_offset_m=-90.0,
+                              long_first=.7, long_second=None) for g in ("fleet", "race", "overall")],
+                boat_legs=[dict(sail=b["sail"], source_id=b["source_id"], leg=1, unknown_s=0.0, supported=True,
+                                seconds=dict(left=60.0, middle=0.0, right=0.0), mean_offset_m=-200.0, furthest_m=-300.0,
+                                long_first=.9, long_second=.2) for b in boats])
+
+
 class ResultsTest(unittest.TestCase):
     def setUp(self):
         self.obs, self.cohorts, self.graph = fixture()
@@ -257,12 +283,14 @@ class ResultsTest(unittest.TestCase):
 
     def test_top_of_beat_and_turn_cost_join_and_are_checked(self):
         for name, fixture_of, field, rows in (("topcone", topcone_fixture, "topcone", "approaches"),
-                                              ("turncost", turncost_fixture, "turns", "turns")):
+                                              ("turncost", turncost_fixture, "turns", "turns"),
+                                              ("start", start_fixture, "start", "starts"),
+                                              ("courseside", courseside_fixture, "courseside", "boat_legs")):
             made = fixture_of(self.graph, self.cohorts)
             built = self.build(**{name: made})
             boats = {b["sail"]: b for b in built["boats"]}
             self.assertTrue(boats["GER 2"][field])
-            self.assertEqual(boats["GBR 4"][field], [])
+            self.assertFalse(boats["GBR 4"][field])
             self.assertEqual(built[name]["typical"][0]["boats"], 3)
             self.assertIsNone(self.build()[name])
             for message, change in {

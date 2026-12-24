@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 from statistics import median
 
+from .courseside import SCHEMA as COURSESIDE_SCHEMA
 from .laylines import SCHEMA as LAYLINES_SCHEMA
 from .legs import SCHEMA as LEGS_SCHEMA
 from .replay import build_payload as replay_payload
@@ -17,6 +18,7 @@ from .replay import digest
 from .storage_benchmark import load_observations
 from .topcone import SCHEMA as TOPCONE_SCHEMA
 from .turncost import SCHEMA as TURNCOST_SCHEMA
+from .start import SCHEMA as START_SCHEMA
 from .straightline import SCHEMA as STRAIGHTLINE_SCHEMA
 from .tacks import SCHEMA as TACKS_SCHEMA
 
@@ -34,6 +36,7 @@ QUESTIONS = Path(__file__).resolve().parents[1] / "config" / "coaching-questions
 VIEWS = [
     dict(id="questions", title="Questions", available=True),
     dict(id="overview", title="Overview", available=True),
+    dict(id="start", title="Start", available=True),
     dict(id="legs", title="Legs", available=True),
     dict(id="track", title="Track and speed", available=True),
     dict(id="tacks", title="Tacks and headers", available=True),
@@ -236,8 +239,29 @@ def pack_turncost(turncost, boats, cohorts):
                 limitations=turncost["limitations"], method=turncost["method"])
 
 
+def pack_start(start, boats, cohorts):
+    found = checked(start, START_SCHEMA, "start", boats, cohorts, "starts")
+    keep = ("status", "reason", "start_us", "after_opening_s", "order", "boats_started", "behind_gate_boat_m",
+            "crossing_mps", "crossing_share", "first_tack_s")
+    for b in boats:
+        b["start"] = next((dict({k: x[k] for k in keep},
+                                after=[dict(a, neighbours=len(a["neighbours"])) for a in x["after"]])
+                           for x in found[b["tracker_sail"]]), None)
+    return dict(typical=[dict(t, boats=len(t["boats"])) for t in start["typical"]], last_start_s=start["last_start_s"],
+                window_s=start["config"]["neighbour_window_s"], limitations=start["limitations"], method=start["method"])
+
+
+def pack_courseside(courseside, boats, cohorts):
+    found = checked(courseside, COURSESIDE_SCHEMA, "course-side", boats, cohorts, "boat_legs")
+    keep = ("leg", "seconds", "unknown_s", "supported", "mean_offset_m", "furthest_m", "long_first", "long_second")
+    for b in boats:
+        b["courseside"] = [{k: x[k] for k in keep} for x in found[b["tracker_sail"]]]
+    return dict(typical=[dict(t, boats=len(t["boats"])) for t in courseside["typical"]], legs=courseside["legs"],
+                limitations=courseside["limitations"], method=courseside["method"])
+
+
 def build_payload(observations, cohorts, graph, requested=None, tacks=None, straightline=None, laylines=None,
-                  topcone=None, turncost=None):
+                  topcone=None, turncost=None, start=None, courseside=None):
     if graph["schema_version"] != LEGS_SCHEMA:
         raise ValueError("unsupported leg event graph schema")
     replay = replay_payload(observations, cohorts, default_boats(cohorts) + list(requested or []))
@@ -259,10 +283,13 @@ def build_payload(observations, cohorts, graph, requested=None, tacks=None, stra
     lay = pack_laylines(laylines, boats, cohorts) if laylines else None
     cone = pack_topcone(topcone, boats, cohorts) if topcone else None
     turns = pack_turncost(turncost, boats, cohorts) if turncost else None
+    began = pack_start(start, boats, cohorts) if start else None
+    sides = pack_courseside(courseside, boats, cohorts) if courseside else None
     return dict(schema_version=SCHEMA, race=graph["race"], subject=replay["subject"],
                 start_us=replay["start_us"], end_us=replay["end_us"], event_margin_us=EVENT_MARGIN_S * 1_000_000,
                 controls=[dict(index=c["index"], name=c["name"], kind=c["kind"]) for c in controls],
                 boats=boats, views=VIEWS, questions=json.loads(QUESTIONS.read_text(encoding="utf-8"))["groups"], tacks=packed, straightline=straight, laylines=lay, topcone=cone, turncost=turns,
+                start=began, courseside=sides,
                 cohort_sizes=dict(race=cohorts["race_size"], overall=cohorts["overall_size"]),
                 results_status=cohorts["provenance"].get("results_status"),
                 review_status=graph["review_status"], limitations=graph["limitations"],
@@ -314,6 +341,8 @@ def main():
     p.add_argument("--laylines", help="coach.laylines output for the same event graph and cohorts")
     p.add_argument("--topcone", help="coach.topcone output for the same event graph and cohorts")
     p.add_argument("--turncost", help="coach.turncost output for the same event graph and cohorts")
+    p.add_argument("--start", help="coach.start output for the same event graph and cohorts")
+    p.add_argument("--courseside", help="coach.courseside output for the same event graph and cohorts")
     a = p.parse_args()
     private_output(a.output)
     inputs = dict(inventory_sha256=a.inventory, cohorts_sha256=a.cohorts, legs_sha256=a.legs)
@@ -327,6 +356,10 @@ def main():
         inputs["topcone_sha256"] = a.topcone
     if a.turncost:
         inputs["turncost_sha256"] = a.turncost
+    if a.start:
+        inputs["start_sha256"] = a.start
+    if a.courseside:
+        inputs["courseside_sha256"] = a.courseside
     before = {k: digest(v) for k, v in inputs.items()}
     cohorts, graph = (json.loads(Path(f).read_text(encoding="utf-8")) for f in (a.cohorts, a.legs))
     if any(x["provenance"]["inventory_sha256"] != before["inventory_sha256"] for x in (cohorts, graph)):
@@ -334,15 +367,15 @@ def main():
     tacks = json.loads(Path(a.tacks).read_text(encoding="utf-8")) if a.tacks else None
     if tacks and tacks["provenance"]["event_graph_sha256"] != before["legs_sha256"]:
         raise ValueError("tack analysis was built from a different event graph")
-    straightline, laylines, topcone, turncost = (json.loads(Path(f).read_text(encoding="utf-8")) if f else None
-                              for f in (a.straightline, a.laylines, a.topcone, a.turncost))
+    straightline, laylines, topcone, turncost, start, courseside = (json.loads(Path(f).read_text(encoding="utf-8")) if f else None
+                              for f in (a.straightline, a.laylines, a.topcone, a.turncost, a.start, a.courseside))
     for name, made in (("straight-line", straightline), ("layline", laylines),
-                       ("top-of-beat", topcone), ("turn-cost", turncost)):
+                       ("top-of-beat", topcone), ("turn-cost", turncost), ("start", start), ("course-side", courseside)):
         if made and [made["provenance"][k] for k in ("event_graph_sha256", "cohorts_sha256")] != [
                 before["legs_sha256"], before["cohorts_sha256"]]:
             raise ValueError(f"{name} analysis was built from a different event graph or cohorts")
     payload = build_payload(load_observations(a.inventory, a.source_dir), cohorts, graph, a.boat, tacks, straightline,
-                            laylines, topcone, turncost)
+                            laylines, topcone, turncost, start, courseside)
     if {k: digest(v) for k, v in inputs.items()} != before:
         raise ValueError("inputs changed while building the page")
     payload["input_hashes"] = before

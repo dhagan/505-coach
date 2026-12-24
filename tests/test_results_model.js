@@ -152,3 +152,19 @@ test("top of the beat and turn cost compare with the race cohort and admit noise
   assert.match(cost.missing, /1 of 3 could not be measured.*about 4 m/);
   assert.equal(ask({turns: []}, "gybe-cost"), null);
 });
+test("start and side answers name the comparison and what is missing", () => {
+  const after = [{seconds: 60, gained_m: 15.1, beaten: 9, neighbours: 9}, {seconds: 120, gained_m: -4, beaten: 2, neighbours: 9}];
+  const me = {start: {status: "measured", after_opening_s: 40.2, order: 13, boats_started: 83, behind_gate_boat_m: 4.6, crossing_share: .9, first_tack_s: 562, after},
+    courseside: [{leg: 1, supported: true, mean_offset_m: -714, long_first: .97}, {leg: 4, supported: true, mean_offset_m: 367, long_first: null}]};
+  const d = {cohort_sizes: {race: 15}, boats: [], start: {typical: [{group: "race", behind_gate_boat_m: 10, crossing_share: .94, first_tack_s: 430}]},
+    courseside: {legs: [{leg: 1, long_tack: {side: "starboard", share: .56}, paid: {status: "not_clear"}}, {leg: 4, long_tack: {side: null}, paid: {status: "clear", side: "right"}}],
+      typical: [{leg: 1, group: "race", mean_offset_m: -335, long_first: .73}, {leg: 4, group: "race", mean_offset_m: null, long_first: null}]}};
+  const ask = id => M.answer(d, me, id).text;
+  assert.equal(ask("start-time-place"), "You started 40 s after the gate opened, 13 of 83, about 5 m behind the gate boat's GPS; the middle of the race top 15 was 10 m.");
+  assert.equal(ask("start-speed"), "You crossed at 90% of your own settled speed on that tack, against 94% for the middle of the race top 15.");
+  assert.match(ask("start-lane"), /After 60 s you had gained 15 m .* gained on 9 of 9\. After 120 s you had lost 4 m/);
+  assert.match(ask("first-tack"), /9:22 after starting, against 7:10/);
+  assert.equal(ask("side"), "Leg 1: you averaged 714 m left of the middle, against 335 m left for the middle of the race top 15. Neither side clearly paid. Leg 4: you averaged 367 m right of the middle. Boats further right did better.");
+  assert.equal(ask("long-tack"), "Leg 1: starboard was the longer tack, but only just (56% of the route). You spent 97% of the first half on it, against 73% for the middle of the race top 15. Leg 4: the two tacks were about equal, so there was no long one.");
+  assert.equal(M.answer(d, {...me, start: {status: "unknown"}}, "start-speed"), null);
+});
