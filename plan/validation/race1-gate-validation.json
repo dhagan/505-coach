@@ -11,6 +11,7 @@
     "guard_match_sample_s": 3,
     "guard_match_window_s": 180,
     "guard_track_name": "PIN",
+    "limit_track_name": "Committee Vessel",
     "max_boat_gap_s": 10,
     "max_mark_gap_s": 6,
     "minimum_crossing_speed_mps": 0.5,
@@ -24,6 +25,12 @@
       0,
       15
     ],
+    "passage_departure_window_s": 30,
+    "passage_max_distance_m": 20,
+    "passage_min_departure_m": 35,
+    "passage_search_end_s": 30,
+    "passage_search_start_s": -120,
+    "primary_opening_mode": "tracked_limit_passage",
     "return_speed_mps": 3,
     "return_window_s": 15,
     "schema_version": "gate-config-1",
@@ -62,17 +69,39 @@
     "utc_us": 1783340158000000,
     "window_end_us": 1783340178000000
   },
-  "interpretation": "owner identifies viewer PIN track as guard boat; legal gate-vessel stern and fixed port limit mark unverified",
+  "interpretation": "owner identifies viewer PIN track as guard boat; legal gate-vessel stern and tracked limit-mark identity unverified",
+  "limit_passage": {
+    "bracket_us": [
+      1783339921000000,
+      1783339924000000
+    ],
+    "departure_distance_m": 92.18409268025545,
+    "guard_ordinals": [
+      123,
+      124
+    ],
+    "guard_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:09fa14f0-5785-013f-c1a8-04421a259aad",
+    "limit_ordinals": [
+      109,
+      110
+    ],
+    "limit_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:d8e228b0-5783-013f-bffd-04421a259aad",
+    "separation_m": 2.77637857899495,
+    "status": "estimated_tracked_limit_passage",
+    "supported_fraction": 1.0,
+    "utc_us": 1783339922164170
+  },
   "limitations": [
     "No official nomination or event sailing instructions verified.",
-    "Fixed port limit point estimated from guard position at assumed opening; no official gate closure or stern antenna offset.",
+    "Tracked Start/Committee Vessel endpoint treated as provisional leeward limit mark; official gate-vessel stern and closure unverified.",
     "Ground course proxy, not true tack or legal start.",
     "Crossings are candidates, not accepted events; raw time-position data stays private."
   ],
   "pathfinder_hypothesis": "AUS 9278",
-  "primary_offset_s": -60,
+  "primary_offset_s": -57.83583,
+  "primary_opening_mode": "tracked_limit_passage",
   "provenance": {
-    "config_sha256": "ac0f67a16a48efee86c2df678e44a5e2936a29c714edc27bda477491659239f0",
+    "config_sha256": "fe34e4abbf69636c1f25016a3a90ef0144030a7b8f96f3ddd60fc630df0f2e48",
     "course_source": {
       "capture": "2026-11-25T20:34:09.716546+00:00",
       "commit": "dd70f52e3bc7a1ba9e2ed90172dd7fdf267b859c",
@@ -82,7 +111,7 @@
       "repo": "dhagan/hayling-vpp",
       "viewer_url": "https://live.tractrac.com/viewer/index.html?target=https://em.liveserver1.tractrac.com/events/2f630e20-fa12-013e-aa84-04421a259aad/races/a656b180-5787-013f-c3b9-04421a259aad.json"
     },
-    "course_window_sha256": "7461a3658323cc9ee4a55f89d621390768a0116dc1446dfe83cfe5f065794b13",
+    "course_window_sha256": "650f1dd429627f5273f2e4c5dd0f3f057a478394afb5ee5aa734ab2a85d9c1a5",
     "inventory_sha256": "8b193ac6cfbee579294246fd23938fd5db429664ee8b48812c083c7716d895d7"
   },
   "rule": {
@@ -99,7 +128,9 @@
   "scenarios": [
     {
       "fully_unsupported_boats": 3,
-      "offset_s": -90,
+      "offset_s": -57.83583,
+      "opening_mode": "tracked_limit_passage",
+      "primary": true,
       "status_counts": {
         "ambiguous_multiple": 2,
         "candidate": 83,
@@ -113,15 +144,57 @@
             124
           ],
           "boat_source_id": "10cc0e550317138a2e49dd6daba7b4c5db4e4987a6d8e1163dabf96f9628d18b",
-          "distance_along_gate_m": 170.154,
-          "gate_length_m": 177.096,
+          "distance_along_gate_m": 120.722,
+          "gate_length_m": 125.321,
           "guard_ordinals": [
             136,
             137
           ],
           "guard_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:09fa14f0-5785-013f-c1a8-04421a259aad",
-          "relative_assumed_opening_s": 72.971,
-          "relative_viewer_signal_s": -17.029
+          "limit_ordinals": [
+            122,
+            123
+          ],
+          "limit_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:d8e228b0-5783-013f-bffd-04421a259aad",
+          "relative_assumed_opening_s": 40.166,
+          "relative_viewer_signal_s": -17.67
+        }
+      ],
+      "subject_status": "candidate",
+      "subject_unsupported_seconds": 0.0
+    },
+    {
+      "fully_unsupported_boats": 3,
+      "offset_s": -90,
+      "opening_mode": "viewer_offset_sensitivity",
+      "primary": false,
+      "status_counts": {
+        "ambiguous_multiple": 2,
+        "candidate": 83,
+        "no_supported_candidate": 5,
+        "pathfinder_candidate_excluded": 1
+      },
+      "subject_candidates": [
+        {
+          "boat_ordinals": [
+            123,
+            124
+          ],
+          "boat_source_id": "10cc0e550317138a2e49dd6daba7b4c5db4e4987a6d8e1163dabf96f9628d18b",
+          "distance_along_gate_m": 120.722,
+          "gate_length_m": 125.321,
+          "guard_ordinals": [
+            136,
+            137
+          ],
+          "guard_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:09fa14f0-5785-013f-c1a8-04421a259aad",
+          "limit_ordinals": [
+            122,
+            123
+          ],
+          "limit_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:d8e228b0-5783-013f-bffd-04421a259aad",
+          "relative_assumed_opening_s": 72.33,
+          "relative_viewer_signal_s": -17.67
         }
       ],
       "subject_status": "candidate",
@@ -130,6 +203,8 @@
     {
       "fully_unsupported_boats": 3,
       "offset_s": -75,
+      "opening_mode": "viewer_offset_sensitivity",
+      "primary": false,
       "status_counts": {
         "ambiguous_multiple": 2,
         "candidate": 83,
@@ -143,15 +218,20 @@
             124
           ],
           "boat_source_id": "10cc0e550317138a2e49dd6daba7b4c5db4e4987a6d8e1163dabf96f9628d18b",
-          "distance_along_gate_m": 162.192,
-          "gate_length_m": 168.47,
+          "distance_along_gate_m": 120.722,
+          "gate_length_m": 125.321,
           "guard_ordinals": [
             136,
             137
           ],
           "guard_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:09fa14f0-5785-013f-c1a8-04421a259aad",
-          "relative_assumed_opening_s": 57.8,
-          "relative_viewer_signal_s": -17.2
+          "limit_ordinals": [
+            122,
+            123
+          ],
+          "limit_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:d8e228b0-5783-013f-bffd-04421a259aad",
+          "relative_assumed_opening_s": 57.33,
+          "relative_viewer_signal_s": -17.67
         }
       ],
       "subject_status": "candidate",
@@ -160,6 +240,8 @@
     {
       "fully_unsupported_boats": 3,
       "offset_s": -60,
+      "opening_mode": "viewer_offset_sensitivity",
+      "primary": false,
       "status_counts": {
         "ambiguous_multiple": 2,
         "candidate": 83,
@@ -173,15 +255,20 @@
             124
           ],
           "boat_source_id": "10cc0e550317138a2e49dd6daba7b4c5db4e4987a6d8e1163dabf96f9628d18b",
-          "distance_along_gate_m": 129.0,
-          "gate_length_m": 133.645,
+          "distance_along_gate_m": 120.722,
+          "gate_length_m": 125.321,
           "guard_ordinals": [
             136,
             137
           ],
           "guard_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:09fa14f0-5785-013f-c1a8-04421a259aad",
-          "relative_assumed_opening_s": 42.344,
-          "relative_viewer_signal_s": -17.656
+          "limit_ordinals": [
+            122,
+            123
+          ],
+          "limit_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:d8e228b0-5783-013f-bffd-04421a259aad",
+          "relative_assumed_opening_s": 42.33,
+          "relative_viewer_signal_s": -17.67
         }
       ],
       "subject_status": "candidate",
@@ -190,10 +277,12 @@
     {
       "fully_unsupported_boats": 3,
       "offset_s": -45,
+      "opening_mode": "viewer_offset_sensitivity",
+      "primary": false,
       "status_counts": {
         "ambiguous_multiple": 2,
-        "candidate": 76,
-        "no_supported_candidate": 12,
+        "candidate": 79,
+        "no_supported_candidate": 9,
         "pathfinder_candidate_excluded": 1
       },
       "subject_candidates": [
@@ -203,15 +292,20 @@
             124
           ],
           "boat_source_id": "10cc0e550317138a2e49dd6daba7b4c5db4e4987a6d8e1163dabf96f9628d18b",
-          "distance_along_gate_m": 82.786,
-          "gate_length_m": 87.161,
+          "distance_along_gate_m": 120.722,
+          "gate_length_m": 125.321,
           "guard_ordinals": [
             136,
             137
           ],
           "guard_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:09fa14f0-5785-013f-c1a8-04421a259aad",
-          "relative_assumed_opening_s": 27.259,
-          "relative_viewer_signal_s": -17.741
+          "limit_ordinals": [
+            122,
+            123
+          ],
+          "limit_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:d8e228b0-5783-013f-bffd-04421a259aad",
+          "relative_assumed_opening_s": 27.33,
+          "relative_viewer_signal_s": -17.67
         }
       ],
       "subject_status": "candidate",
@@ -220,10 +314,12 @@
     {
       "fully_unsupported_boats": 3,
       "offset_s": -30,
+      "opening_mode": "viewer_offset_sensitivity",
+      "primary": false,
       "status_counts": {
         "ambiguous_multiple": 2,
-        "candidate": 73,
-        "no_supported_candidate": 15,
+        "candidate": 74,
+        "no_supported_candidate": 14,
         "pathfinder_candidate_excluded": 1
       },
       "subject_candidates": [
@@ -233,15 +329,20 @@
             124
           ],
           "boat_source_id": "10cc0e550317138a2e49dd6daba7b4c5db4e4987a6d8e1163dabf96f9628d18b",
-          "distance_along_gate_m": 35.006,
-          "gate_length_m": 39.566,
+          "distance_along_gate_m": 120.722,
+          "gate_length_m": 125.321,
           "guard_ordinals": [
             136,
             137
           ],
           "guard_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:09fa14f0-5785-013f-c1a8-04421a259aad",
-          "relative_assumed_opening_s": 12.318,
-          "relative_viewer_signal_s": -17.682
+          "limit_ordinals": [
+            122,
+            123
+          ],
+          "limit_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:d8e228b0-5783-013f-bffd-04421a259aad",
+          "relative_assumed_opening_s": 12.33,
+          "relative_viewer_signal_s": -17.67
         }
       ],
       "subject_status": "candidate",
@@ -250,10 +351,12 @@
     {
       "fully_unsupported_boats": 3,
       "offset_s": 0,
+      "opening_mode": "viewer_offset_sensitivity",
+      "primary": false,
       "status_counts": {
-        "ambiguous_multiple": 1,
-        "candidate": 60,
-        "no_supported_candidate": 29,
+        "ambiguous_multiple": 2,
+        "candidate": 62,
+        "no_supported_candidate": 26,
         "pathfinder_candidate_excluded": 1
       },
       "subject_candidates": [],
@@ -263,10 +366,12 @@
     {
       "fully_unsupported_boats": 3,
       "offset_s": 15,
+      "opening_mode": "viewer_offset_sensitivity",
+      "primary": false,
       "status_counts": {
         "ambiguous_multiple": 1,
-        "candidate": 51,
-        "no_supported_candidate": 38,
+        "candidate": 57,
+        "no_supported_candidate": 32,
         "pathfinder_candidate_excluded": 1
       },
       "subject_candidates": [],
@@ -274,7 +379,7 @@
       "subject_unsupported_seconds": 0.0
     }
   ],
-  "schema_version": "gate-validation-1",
+  "schema_version": "gate-validation-2",
   "subject": "USA 9252",
   "unique_qualifying_matches": 1,
   "viewer_signal_utc": "2026-07-06T12:13:00+00:00",
