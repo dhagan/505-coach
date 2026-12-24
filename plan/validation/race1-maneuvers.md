@@ -106,7 +106,7 @@ These durations are not losses, and no comparison with other boats has been made
 
 ## Owner must review by hand
 
-`coach/maneuver_review.py` builds a private page for this: 51 records with track, speed, course and phases, plus verdict fields that start empty. It holds the 20 USA 9252 records, 19 doubtful cases from other boats (the first two of each reason) and the 12 side changes the detector missed. The map puts upwind at the top, using the middle of the fleet's tacking courses on legs 1 and 4 (about 204 deg). That is an estimate for display, labelled as such on the page, not a measured wind. Verdicts are kept in the browser and downloaded as `maneuver-verdicts.json`, tied to the hash of the reviewed output. Nothing has been filled in yet.
+`coach/maneuver_review.py` builds a private page for this: 51 records with track, speed, course and phases, plus verdict fields that start empty. It holds the 20 USA 9252 records, 19 doubtful cases from other boats (the first two of each reason) and the 12 side changes the detector missed. The map puts upwind at the top, using the middle of the fleet's tacking courses on legs 1 and 4 (about 204 deg). That is an estimate for display, labelled as such on the page, not a measured wind. The course chart and text give the angle of the track over the ground off that same estimate, with port or starboard tack. Verdicts are kept in the browser and downloaded as `maneuver-verdicts.json`, tied to the hash of the reviewed output. Nothing has been filled in yet.
 
 1. USA 9252, all 20 rows above, against the replay: is each one real, is the label right, and are the phase limits sensible?
 2. The Mark 1 + 1A and Gate 3 roundings: should a tack or gybe inside the rounding stay there, or be listed separately?

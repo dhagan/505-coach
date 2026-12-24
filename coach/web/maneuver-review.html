@@ -24,7 +24,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;padding:5px 8px
 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button><h2 id="name"></h2></div>
 <p id="about" class="muted" style="margin:8px 0 0"></p>
 <div class="views"><div class="card"><h3 id="maptitle"></h3><svg id="map" viewBox="0 0 480 420" role="img" aria-label="Boat track around the maneuver"></svg></div>
-<div class="card"><h3>Ground speed (m/s)</h3><svg id="speed" viewBox="0 0 480 185" role="img" aria-label="Ground speed over time"></svg><h3>Course over ground (deg)</h3><svg id="course" viewBox="0 0 480 215" role="img" aria-label="Course over time"></svg></div></div>
+<div class="card"><h3>Ground speed (m/s)</h3><svg id="speed" viewBox="0 0 480 185" role="img" aria-label="Ground speed over time"></svg><h3 id="coursetitle"></h3><svg id="course" viewBox="0 0 480 215" role="img" aria-label="Angle off the estimated wind over time"></svg></div></div>
 <div class="legend" id="legend"></div><div id="read" class="muted"></div>
 <div class="card scroll"><h3>Phases</h3><div id="phases"></div></div>
 <form class="card" id="form">
@@ -51,6 +51,11 @@ function list(){const n=$("list");n.replaceChildren();let g="";D.items.forEach((
  $("progress").textContent=`${D.items.filter(done).length} of ${D.items.length} reviewed`}
 const UP=D.upwind_deg,W=(UP||0)*Math.PI/180,turn=p=>({...p,x:p.x*Math.cos(W)-p.y*Math.sin(W),y:p.x*Math.sin(W)+p.y*Math.cos(W)});
 $("maptitle").textContent=UP===null?"Track, north at the top (no wind estimate)":`Track, upwind at the top (wind from about ${Math.round(UP)}\u00b0, estimated from the fleet's tacks)`;
+$("coursetitle").textContent=UP===null?"Course over ground (compass degrees)":"Angle off the wind (0 = straight into it, 180 = dead downwind; P port tack, S starboard)";
+// Signed angle off the estimated wind: right of it is port tack, left is starboard.
+const off=c=>{const a=((c-(UP||0)+180)%360+360)%360-180;return Math.abs(a)>179.5?180:a};
+const angle=c=>{if(UP===null)return Math.round((c%360+360)%360);const a=Math.round(off(c));return a===0||a===180?Math.abs(a):Math.abs(a)+(a>0?" P":" S")};
+const say=c=>{if(UP===null)return`course ${angle(c)}\u00b0`;const a=Math.round(off(c));return a===0?"straight into the wind":a===180?"dead downwind":`${Math.abs(a)}\u00b0 off the wind on ${a>0?"port":"starboard"}`};
 function arrow(s,x,y,deg,text){const g=el(s,"g",{transform:`translate(${x} ${y}) rotate(${deg})`});el(g,"path",{d:"M0 15V-13M-5 -6L0 -14L5 -6",fill:"none",stroke:"var(--ink)","stroke-width":2});el(s,"text",{x,y:y+32,"text-anchor":"middle"},text)}
 function map(raw){const i={...raw,fixes:raw.fixes.map(turn),marks:raw.marks.map(turn)},s=$("map");s.replaceChildren();if(UP!==null)arrow(s,28,22,180,"wind");arrow(s,452,22,-(UP||0),"north");const P=[...i.fixes,...i.marks],xs=P.map(p=>p.x),ys=P.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
  const k=Math.min(400/Math.max(x1-x0,20),300/Math.max(y1-y0,20)),X=x=>240+(x-(x0+x1)/2)*k,Y=y=>220-(y-(y0+y1)/2)*k;
@@ -62,7 +67,7 @@ function map(raw){const i={...raw,fixes:raw.fixes.map(turn),marks:raw.marks.map(
  const dot=el(s,"circle",{r:6,fill:"none",stroke:"var(--ink)","stroke-width":2,visibility:"hidden"});return q=>{const a=i.fixes[q],b=i.fixes[q+1];dot.setAttribute("cx",X((a.x+b.x)/2));dot.setAttribute("cy",Y((a.y+b.y)/2));dot.setAttribute("visibility","visible")}}
 function chart(id,i,get,H,lines,step){const s=$(id);s.replaceChildren();const v=i.edges.filter(Boolean).map(get),end=i.fixes.at(-1).t;let lo=id==="speed"?0:Math.min(...v),hi=Math.max(...v);
  lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;if(hi<=lo)hi=lo+step;while((hi-lo)/step>5)step*=2;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
- const X=t=>44+t/end*426,Y=y=>H-24-(y-lo)/(hi-lo)*(H-36),name=y=>id==="course"?((y%360)+360)%360:y;
+ const X=t=>44+t/end*426,Y=y=>H-24-(y-lo)/(hi-lo)*(H-36),name=y=>id==="course"?angle(y+(UP||0)):y;
  for(let y=lo;y<=hi+1e-9;y+=step){el(s,"line",{x1:44,x2:470,y1:Y(y),y2:Y(y),stroke:"var(--grid)"});el(s,"text",{x:38,y:Y(y)+4,"text-anchor":"end"},name(y))}
  lines.forEach(d=>{for(let y=d-1080;y<=hi;y+=360)if(y>=lo){el(s,"line",{x1:44,x2:470,y1:Y(y),y2:Y(y),stroke:"var(--ink2)","stroke-dasharray":"4 4"})}});
  const tick=[15,30,60,120].find(t=>end/t<=6)||240;for(let t=0;t<=end;t+=tick)el(s,"text",{x:X(t),y:H-6,"text-anchor":t?"middle":"start"},t?"+"+t+" s":clock(i,0));
@@ -70,12 +75,12 @@ function chart(id,i,get,H,lines,step){const s=$(id);s.replaceChildren();const v=
  const c=el(s,"line",{y1:8,y2:H-24,stroke:"var(--ink)",visibility:"hidden"});
  s.onpointermove=s.onpointerdown=ev=>{const r=s.getBoundingClientRect(),t=((ev.clientX-r.left)/r.width*480-44)/426*end;let q=i.fixes.findIndex((f,k)=>k<i.edges.length&&t<i.fixes[k+1].t);if(q<0)q=i.edges.length-1;hover(q)};
  return q=>{const x=X((i.fixes[q].t+i.fixes[q+1].t)/2);c.setAttribute("x1",x);c.setAttribute("x2",x);c.setAttribute("visibility","visible")}}
-function hover(q){const i=D.items[now],e=i.edges[q],a=i.fixes[q],b=i.fixes[q+1];plot.forEach(f=>f(q));$("read").textContent=`${clock(i,a.t)} to ${clock(i,b.t)}, fixes ${a.ordinal}-${b.ordinal}: `+(e?`${e.speed.toFixed(1)} m/s, course ${Math.round(((e.course%360)+360)%360)}\u00b0, ${phaseAt(i,q)||"outside phases"}`:"unsupported data")}
+function hover(q){const i=D.items[now],e=i.edges[q],a=i.fixes[q],b=i.fixes[q+1];plot.forEach(f=>f(q));$("read").textContent=`${clock(i,a.t)} to ${clock(i,b.t)}, fixes ${a.ordinal}-${b.ordinal}: `+(e?`${e.speed.toFixed(1)} m/s, ${say(e.course)}, ${phaseAt(i,q)||"outside phases"}`:"unsupported data")}
 function show(k){now=(k+D.items.length)%D.items.length;const i=D.items[now],v=store[i.id]||{};
  $("name").textContent=`${i.sail}, ${moment(i)} UTC: ${label(i)}`;
- $("about").textContent=[i.leg&&`Leg ${i.leg}`,i.change!==null&&`course ${Math.round(i.before)}\u00b0, change ${i.change>0?"+":""}${Math.round(i.change)}\u00b0`,i.contains.length&&"contains "+i.contains.map(words).join(", then "),i.reason,i.ended_by&&"recovery ended by "+i.ended_by].filter(Boolean).join(". ")+".";
- plot=[map(i),chart("speed",i,e=>e.speed,185,[],1),chart("course",i,e=>e.course,215,i.sides||[],30)];
- const L=$("legend");L.replaceChildren();[["entry","Entry"],["execution","Execution"],["recovery","Recovery"],[null,"Outside phases"]].forEach(([p,t])=>{const x=document.createElement("span"),c=document.createElement("i");c.className="key";c.style.background=color(p);x.append(c,t);L.append(x)});if(i.sides){const x=document.createElement("span");x.className="muted";x.textContent="Dashed: the fleet's two main courses on this leg";L.append(x)}
+ $("about").textContent=[i.leg&&`Leg ${i.leg}`,i.change!==null&&`from ${say(i.before)} to ${say(i.before+i.change)}, turning ${Math.round(Math.abs(i.change))}\u00b0 to the ${i.change>0?"right":"left"}`,i.contains.length&&"contains "+i.contains.map(words).join(", then "),i.reason,i.ended_by&&"recovery ended by "+i.ended_by].filter(Boolean).join(". ")+".";
+ plot=[map(i),chart("speed",i,e=>e.speed,185,[],1),chart("course",i,e=>e.course-(UP||0),215,(i.sides||[]).map(d=>d-(UP||0)),30)];
+ const L=$("legend");L.replaceChildren();[["entry","Entry"],["execution","Execution"],["recovery","Recovery"],[null,"Outside phases"]].forEach(([p,t])=>{const x=document.createElement("span"),c=document.createElement("i");c.className="key";c.style.background=color(p);x.append(c,t);L.append(x)});if(i.sides){const x=document.createElement("span");x.className="muted";x.textContent="Dashed: the fleet's two usual angles on this leg";L.append(x)}
  $("read").textContent="Point at a chart to read one interval.";
  const box=$("phases");box.replaceChildren();if(i.phases){const t=document.createElement("table"),row=(c,tag)=>{const r=t.insertRow();c.forEach(x=>{const d=document.createElement(tag);d.textContent=x;r.append(d)})};row(["Phase","Seconds","Mean m/s","Lowest m/s","Fixes"],"th");i.phases.forEach(p=>row([p.name,p.seconds.toFixed(0),p.mean.toFixed(1),p.low.toFixed(1),`${p.first}-${p.last}`],"td"));box.append(t)}else box.textContent="No phases for this record.";
  for(const f of $("form").elements)f.value=v[f.name]||"";$("form").elements.phases.disabled=!i.phases;list()}
