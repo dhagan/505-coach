@@ -16,3 +16,5 @@ Keep private tracks, unpublished results and credentials outside docs/. Technolo
 - [Private Race 1 fleet inventory and standings evidence](plan/validation/race1-fleet.md)
 
 - [Private observation-storage benchmark evidence](plan/validation/storage-observation-benchmark.md)
+
+- [Private synchronized replay contract and instructions](plan/validation/replay.md)
