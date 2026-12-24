@@ -1,0 +1,8 @@
+# Private raw tracks and local inspection outputs
+.private/
+private-data/
+*.kml.gz
+*.kmz
+__pycache__/
+*.pyc
+.pytest_cache/
