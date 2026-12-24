@@ -40,7 +40,8 @@ A failed run keeps no output of its own, and stays failed until rerun. The test 
 
 - Seven of eight stages ran on the real inputs. Wind and current did not: its source commit is not in the local `hayling-vpp` clone, so the input files were unavailable.
 - Fleet inventory and course window equal the earlier private artifacts. The leg graph equals `legs3a.json` apart from recorded inventory and configuration hashes (line endings, see below). The split check reproduces the committed [control summary](race1-legs-split-check.json).
-- Changing `mark_passage_radius_m` made the leg graph stale, and the split check stale through it; the other five stages that had run stayed current. Setting it to 0 made the leg stage fail with its own error message, and the split check was skipped. The setting was then restored and the stages rerun.
+- Changing `mark_passage_radius_m` made the leg graph stale, and the split check stale through it; the other five stages that had run stayed current. Setting it to 0 made the leg stage fail with its own error message, and the split check was skipped. The setting was then restored and the leg stage rerun; its output was byte-identical, so the split check was current again without rerunning.
+- The page was checked in a browser at desktop and phone width, light colours only.
 - Tests in `tests/test_dashboard.py` run a small real package through the runner and cover current, stale, downstream-stale, failed and not-run stages, plus altered outputs, corrupt manifests and failing test suites.
 
 ## Limits
