@@ -21,6 +21,7 @@ PAGES = [
     ("Results", "Your race: legs, track and speed", ("results.html",)),
     ("Developer dashboard", "What has run, what is out of date, and test results", ("pipeline/dashboard.html", "dashboard.html")),
     ("Track replay", "Boats side by side on one clock", ("replay.html", "pipeline/replay.html")),
+    ("Maneuver review", "Check each tack, gybe and mark rounding by hand", ("maneuver-review.html",)),
 ]
 PLANNED = [("Tutorial", "Not built yet (task T16b)")]
 STYLE = """:root{color-scheme:light dark}body{font:16px/1.55 system-ui,sans-serif;max-width:60rem;margin:auto;padding:1.5rem}

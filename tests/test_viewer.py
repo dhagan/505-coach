@@ -39,7 +39,7 @@ class ViewerTest(unittest.TestCase):
         self.assertIn('href="/0/plan/tasks.md"', page)
         self.assertNotIn('href="/1/plan/tasks.md"', page)
         self.assertRegex(page, r"validation/extra</a> <small>\(not merged yet, from feature\)")
-        self.assertEqual(page.count("Not built on this computer"), 2)
+        self.assertEqual(page.count("Not built on this computer"), 3)
 
     def test_markdown_subset(self):
         page = markdown("# A `b`\n\n- [x] done\n- [ ] open\n  more\n\n| x | y |\n|---|--:|\n| **1** | [z](a.md) |\n\n```\n<i>\n```")
