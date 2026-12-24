@@ -7,7 +7,7 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 - [x] T03 Decode original Race 1 USA-9252 KML gzip; verified timestamp structure, hashes, counts and gaps in [validation evidence](validation/race1-9252.md).
 - [x] T04 Inspect invalid/duplicate/reversed timestamps and adjacency; conflicting duplicate motion suppressed; synthetic and one-track validation completed in [evidence](validation/race1-9252.md).
 - [ ] T05 Readable inspection output generated and validated; review/merge of successor branch prototype/race1-validation remains pending (no main merge authorized during this run).
-- [ ] T06 Inventory Race 1 fleet and official results; establish overall top 15 and resolve race cohort size.
+- [ ] T06 [Full fleet inventory and host-published results reconciliation verified](validation/race1-fleet.md); overall top 15 fixed; owner choice of distinct race-finish cohort size pending.
 
 ## P1 — one-race vertical slice
 - [ ] T07 Compare nested JSON and relational/hybrid storage on identical inputs.
@@ -33,4 +33,4 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 - [x] Chronological work log and expanded handoff created.
 - [x] Canonical task backlog created.
 
-Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint bc680c3 on prototype/race1-validation: nine tests passed in Actions. Single-track validation only; fleet and analytical acceptance remain open.
+Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint d0a7b6d on prototype/race1-validation: 18 tests passed in Actions. All 91 manifest inputs verified; race-cohort-size decision and analytical acceptance remain open.
