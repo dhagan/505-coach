@@ -63,10 +63,10 @@ def build_payload(observations, cohorts, requested=None):
 
 
 def render_html(payload):
-    template = (WEB / "replay.html").read_text()
+    template = (WEB / "replay.html").read_text(encoding="utf-8")
     # Embed only structured JSON; escape HTML-significant characters to prevent script injection.
     data = json.dumps(payload, ensure_ascii=True, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    return template.replace("/*REPLAY_MODEL*/", (WEB/"replay-model.js").read_text(), 1).replace("/*REPLAY_UI*/", (WEB/"replay-ui.js").read_text(), 1).replace("/*REPLAY_DATA*/", data, 1)
+    return template.replace("/*REPLAY_MODEL*/", (WEB/"replay-model.js").read_text(encoding="utf-8"), 1).replace("/*REPLAY_UI*/", (WEB/"replay-ui.js").read_text(encoding="utf-8"), 1).replace("/*REPLAY_DATA*/", data, 1)
 
 
 def main():
@@ -82,7 +82,7 @@ def main():
         raise ValueError("use an existing private output directory, outside docs/")
     inv_hash = digest(args.inventory)
     cohorts_hash = digest(args.cohorts)
-    cohorts = json.loads(Path(args.cohorts).read_text())
+    cohorts = json.loads(Path(args.cohorts).read_text(encoding="utf-8"))
     if cohorts["provenance"]["inventory_sha256"] != inv_hash:
         raise ValueError("cohort inventory hash mismatch")
     payload = build_payload(load_observations(args.inventory, args.source_dir), cohorts, args.boat)

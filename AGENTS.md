@@ -11,3 +11,8 @@ Read plan/handoff.md, plan/architecture-draft.md, plan/prototype-acceptance.md a
 
 ## Mandatory work log
 Append every substantive work session to [plan/work-log.md](plan/work-log.md), including research, failed attempts, decisions, code changes, exact test outcomes, branch/commit and next steps. Keep the log chronological and distinguish verified facts from hypotheses. Owner approved feature branches with validated merges into main; this supersedes earlier direct-main-only guidance.
+
+## Keeping instructions and plans current
+Owner direction, 2026-12-24:
+- When work changes scope, requirements or ways of working, propose matching updates to `AGENTS.md`, `plan/specification.md` and `plan/tasks.md` together, so they do not drift apart. Ask the owner for permission before changing any of the three. A direct owner request for the change is that permission.
+- Nice to have: when a change adds a page, build step or check, update the GitHub workflows in `.github/workflows/` to cover it. Workflows use made-up data only; race analysis on real tracks stays on the owner's computer.

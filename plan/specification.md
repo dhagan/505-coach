@@ -14,6 +14,7 @@ Normative requirements. Design rationale and candidate methods: [architecture-dr
 | R08 | Support same-day upload-to-debrief | Measure end-to-end elapsed time; numeric target TBD |
 | R09 | Support GPS-only workflow; richer sensors optional | Missing heading, water speed and wind sensors do not block supported ground metrics |
 | R10 | Expose developer dashboard and reproducibility tutorial | Show versions, dependency hashes, tests and change impact |
+| R11 | Report the sailing analysis measures a crew expects in a debrief | Each of R11.1-R11.14 is shown for the subject and both cohorts, traced to source fixes, or marked unknown with a reason |
 
 ## Data and integrity
 - Preserve original source bytes, hashes, source identity and zero-based point ordinal.
@@ -65,3 +66,36 @@ No required video, inferred sailor intent, or mandatory instrument telemetry. Ha
 ## T09 moving gate and observed limit-passage contract (R06)
 - Time-matched guard and limit tracks drive the proposed gate. The guard track is a separately identified viewer endpoint, not inferred from rabbit trajectory; match the rabbit independently. The primary geometric opening is a supported close passage of the observed limit track with outward motion; preserve the unofficial viewer start independently. The actual legal mark/guard roles, official signal, gate closure and committee appointment must be reviewed. A viewer timestamp outside tracking range must fail explicitly; any track-only recovery is separate and cannot silently replace it.
 - Configurable role mappings, gap limits, passage windows, proximity/departure and slow/return thresholds are retained with input hashes. Solve moving finite-line crossings between jointly supported observations with approach/departure signs and ground-course proxies; store source IDs and original ordinals for boat, guard and limit. Unavailable/ambiguous crossings stay unresolved, never infer OCS or DNS. The same passage regression must run on all ten races. See [T09 evidence](validation/gate-regression.md).
+
+
+## R11 - Sailing analysis measures (mandatory)
+
+Added 2026-12-24 from the owner's direction and the [analysis gap review](analysis-gap-review.md). Items marked **owner priority** come first.
+
+Common rules for every R11 measure:
+- Report per leg and for the race, for the subject, the overall top 15 and the race top 15, naming contributing boats and sample size (R02).
+- Link every value to its source fixes, method version and configuration. Never bridge gaps; report unsupported time as unknown instead of dropping it.
+- Port and starboard are inferred from which of the fleet's two courses a boat is on. Where a leg has no two clear sides, the tack is unknown.
+- Use ground speed and ground track. Do not describe a result as speed through the water, heading or measured wind.
+
+| ID | SHALL | Task |
+|---|---|---|
+| R11.1 | Report time and distance on port, on starboard, in maneuvers and unknown. The parts sum to the leg total | T21 |
+| R11.2 | Report straight-line speed, angle and progress separately for port and starboard, upwind and downwind, with maneuvers excluded, and show any difference between tacks | T22 |
+| R11.3 | Report metres and seconds lost per maneuver against a declared benchmark, with entry, minimum and exit speed and turn rate, and compare port-to-starboard with starboard-to-port turns. Losses here SHALL NOT be counted again in R03 | T23 |
+| R11.4 | Report distance sailed against leg length and cohort | T24 |
+| R11.5 | Report rank at each mark and places gained or lost on each leg | T25 |
+| R11.6 | Report start performance: time after the gate opened, position along the gate, speed at crossing, and gap to the leader at the start and after 30, 60 and 120 s | T26 |
+| R11.7 | **Owner priority.** Report headers and lifts: when each shift reached the boat, share of time on the lifted tack, and how long the boat stayed on a header. For every tack, colour the track and say in plain words how long we think the boat was on a header, with wind arrows on the track; word it as an estimate. Requires a supported shift estimate (R04); otherwise unknown | T27, T11c |
+| R11.8 | **Owner priority.** Report how many times the boat overstood, for how long, and the extra metres and seconds sailed. Short overstands are not important: those below a configurable threshold SHALL be left out of the count and findings but kept in the evidence. State layline uncertainty, and distinguish a late shift from overstanding where supported | T28 |
+| R11.9 | **Owner priority.** Analyse the top of the cone, the last 300-400 m to the windward mark (configurable): whether the boat entered from the left or the right, looking upwind, and its time, distance, tacks, overstand and places gained or lost from there to the mark, compared with the cohort and with boats entering from the other side | T34 |
+| R11.10 | Report time and distance left and right of the rhumb line, looking upwind on beats | T29 |
+| R11.11 | Compare two chosen boats, splitting the gain into forward, sideways and toward-the-mark parts | T30 |
+| R11.12 | Report best speed sustained over set durations, none shorter than fix spacing supports | T31 |
+| R11.13 | Apply one shared filter for leg type, tack and maneuvers to every results view | T32 |
+| R11.14 | Combine the same measures across races without mixing cohorts or hiding missing races | T33 |
+
+Open parameters, not to be assumed silently:
+- The threshold for a short overstand (R11.8). TBD by the owner.
+- The top-of-cone distance (R11.9). Proposed: report both 300 m and 400 m until the owner picks one.
+- "Last 300-400 m" is read as the approach to each windward mark. To be confirmed by the owner.

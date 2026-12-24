@@ -43,24 +43,49 @@ Retain T01–T19 and R01–R10; T20 explicitly tracks the sailor-facing UI that 
 
 | Subtask | Priority | Depends on | Exit evidence |
 |---|---|---|---|
-| T01a Requirements traceability | P0 | Existing audit | Every R01–R10 and new environment/UI acceptance item maps to task, test and artifact; reconcile race cohort default and numerical tolerances |
+| T01a Requirements traceability — DONE ([matrix](traceability.md)) | P0 | Existing audit | Every R01–R10 and new environment/UI acceptance item maps to task, test and artifact; reconcile race cohort default and numerical tolerances |
 | T10a Leg boundaries and event graph — DONE, owner accepted 2026-12-24 ([evidence](validation/race1-legs.md)) | P0 | T06, provisional T09 | Race 1 reviewed legs and leg/event evidence JSON, explicit unresolved boundaries |
-| T10b Maneuver and rounding phases | P0 | T10a | Manually reviewed tacks, gybes, composite roundings, phase boundaries, unit tests and source IDs |
+| T10b Maneuver and rounding phases — IMPLEMENTED; owner review pending ([evidence](validation/race1-maneuvers.md)) | P0 | T10a | Manually reviewed tacks, gybes, composite roundings, phase boundaries, unit tests and source IDs |
 | T11a Inventory measured/forecast environmental sources — SOURCES VERIFIED; metadata review pending ([evidence](validation/environment-source-inventory.md)) | P0 | None (can proceed independently of T10) | 35 weather CSVs and manifest verified; locate and hash previously downloaded current data; document source, station/model, temporal and spatial coverage, units, direction convention, time zone, quality and gaps; report missing sources rather than assume coverage |
 | T11b Environmental adapters — NORMALIZATION VERIFIED; alignment pending ([evidence](validation/environment-source-inventory.md)) | P0 | T11a | Normalize available measured wind and modeled/predicted tidal-current vectors into distinct UTC, georeferenced versioned artifacts; test conventions, alignment, coverage and missing inputs |
-| T11c Fleet-derived wind graph | P1 | T10a, T11a | Compare defensible inferred directions/shifts against context where supported; store uncertainty, alternatives, support, manual corrections; abstain where unsupported |
+| T11c Fleet-derived wind graph (needed by T27) | P0 | T10a, T11a | Compare defensible inferred directions/shifts against context where supported; store uncertainty, alternatives, support, manual corrections; abstain where unsupported |
 | T11d Current sensitivity | P1 | T11b, T10a | Compare ground-based and model-current-adjusted estimates with uncertainty; document assumptions and avoid claiming measured current/through-water speed; GPS-only outputs remain valid when current is unavailable |
 | T12a Empirical polar | P1 | T10, T11 | One supported polar with sample counts, condition bins, quantiles and holdout evaluation; explicit unlabeled/unknown wind-speed bins, not invented true-wind speed |
 | T13a Gap and attribution | P1 | T10, T12; T11 for wind/current-dependent quantities | Time/metres/boat lengths at comparable progress, intra-leg hotspots, leg reconciliation and residual, distinct VMC/VMG; separate observable loss from uncertain attribution. Verify Race 1 leg 4 hypothesis without assuming answer |
 | T14a Evidence-ranked debrief | P1 | T13 | Ranked observations, evidence IDs, alternative explanations, confidence and crew questions |
-| T16a Actual developer dashboard | P0 scaffold; P1 integration | T01a; each stage manifest | Per-stage status, inputs/outputs/hashes, schema/config/revision, tests, timings, dependencies and private evidence links, generated from real run metadata; no static success claims |
+| T16a Actual developer dashboard — SCAFFOLD DONE; environment stage not run here ([evidence](validation/dashboard.md)) | P0 scaffold; P1 integration | T01a; each stage manifest | Per-stage status, inputs/outputs/hashes, schema/config/revision, tests, timings, dependencies and private evidence links, generated from real run metadata; no static success claims |
 | T16b Executable developer tutorial | P1 | T16a, T10b, T13 | Change threshold; show dependency invalidation, regenerate, diff, CI/tests and resulting evidence; runnable example, not prose-only |
-| T20a Results UI scaffold | P0 | T01a, T08 | Private navigation and shared selection; use fixture/explicit unavailable states until analytical outputs are ready |
+| T20a Results UI scaffold — DONE; owner review pending ([evidence](validation/results-ui.md)) | P0 | T01a, T08 | Private navigation and shared selection; use fixture/explicit unavailable states until analytical outputs are ready |
 | T20b Core sailor views | P1 | T10–T13, T20a | Race/boat/reference selector, standings and splits, synchronized track/time/event/evidence, cumulative and intra-leg gap plots in seconds/metres/boat lengths, maneuver and rounding comparisons, gate, wind/current provenance and polar; browser interactions and missing-state tests |
 | T20c Ranked results/debrief UI | P1 | T14, T20b | Click each hotspot/finding to drill into the exact interval, metric, uncertainty and underlying evidence; results not inferred sailor intent |
 | T15a End-to-end timing | P1 | T14, T20 | Measure actual private upload-to-debrief on Race 1, record hardware, inputs, timing and failures |
 | T17a Competitor capability matrix | P1 | T01a; T20 for controlled review | Map Njord, SailViewer, SAP, Outsail, SailSix capabilities to tests/evidence; where practical compare same input. Mark vendor claims, untested gaps and explicitly deferred video/sensor features separately |
 | T19a Release acceptance | P1 | All required first-slice gates | Audit R01–R10 with working UIs and test evidence; fail incomplete requirements; separately review ten-race gate opening vs full-fleet starts and regatta expansion; approve merge only after validation |
+
+### Sailing analysis tasks added 2026-12-24
+
+Specified as R11 in [specification.md](specification.md), from the [analysis gap review](analysis-gap-review.md). Every measure is per boat, shown beside the overall and race top 15 with contributing boats and sample size, traced to source fixes, and "unknown" where unsupported.
+
+| Task | Priority | Depends on | Exit evidence |
+|---|---|---|---|
+| T21 Time and distance on each tack — IMPLEMENTED; owner review pending ([evidence](validation/race1-tacks.md)) | P0 | T10b | Port, starboard, maneuvering and unknown time and distance, per leg and for the race; parts sum to the leg total |
+| T22 Straight-line performance per tack | P0 | T10b, T21 | Speed, angle and progress on port and starboard, upwind and downwind, maneuvers excluded; shows whether a boat is weaker on one tack |
+| T23 Maneuver loss | P0 | T10b | Metres and seconds lost against a declared before/after benchmark; entry, minimum and exit speed; turn rate; port-to-starboard against starboard-to-port; overlaid tracks; ranked, with counts. Feeds T13a without double counting |
+| T24 Distance sailed | P1 | T10a | Distance sailed against leg length and cohort; extra metres per leg |
+| T25 Rank and places gained | P1 | T10a | Rank at each mark, places gained per leg, and best boat in each tenth of a leg; mark ranks reconciled with viewer splits |
+| T26 Start performance | P1 | T09 | Seconds after the gate opened, position along the gate, speed at crossing, gap to the leader at the start and 30, 60 and 120 s later, time to first tack |
+| T27 Headers and lifts (owner priority) — FIRST VERSION; response to shifts not built, owner review pending ([evidence](validation/race1-tacks.md)) | P0 | T11c, T21 | Share of time on the lifted tack, and response to shifts; for each tack, shown on the track and in words: "we think you were on a header for about this long"; abstains when shifts are unsupported |
+| T28 Laylines and overstanding (owner priority) | P0 | T10b, T22 | Owner questions: how many times did we overstand, and for how long? Count and duration of each overstand, extra metres and seconds, and the same for the cohort. Short overstands are not important: below a configurable threshold they are left out of the count and findings but kept in the evidence. Laylines come from the boat's own and the fleet's angles at that time, with uncertainty; a late shift is distinguished from overstanding where supported |
+| T29 Side of the course | P1 | T21 | Time and distance left and right of the rhumb line, compared with boats that gained and lost |
+| T30 Two-boat comparison | P1 | T21 | Gain or loss between two chosen boats, split into forward, sideways and toward-the-mark parts |
+| T31 Sustained speed | P2 | T10a | Best speed held for 10, 20, 30 and 60 s, and speed spread; nothing shorter than the fix spacing supports |
+| T32 Shared analysis filters | P1 | T20a, T21 | One control for upwind/downwind, port/starboard and maneuvers in or out, applied to every results view |
+| T33 Several races combined | P2 | T19a | The same measures across races, to separate habits from one-off results |
+| T34 Top of the cone (owner priority) | P0 | T10b, T21, T28 | The last 300-400 m to the windward mark (distance configurable): did we enter from the left or the right, looking upwind; and how did we do from there to the mark: time, distance, tacks, overstand and places gained or lost, against the cohort and against boats entering from the other side |
+| T35 Specify the new analyses | P0 | T21-T34 defined | R11 in the specification, with every task above mapped to a requirement. DONE |
+| T36 GitHub build and page checks — DONE | P1 | T16a, T20a | Every push builds the results, replay, dashboard and home pages from made-up data and checks them in a browser at desktop and phone width; fails if private tracks are committed |
+
+Build order: T21, T22, T28, T34, T23; T11c alongside, then T27; T32 connects them to the results screen. The rest feed T13, T14 and T20b.
 
 ### Execution and reporting policy
 

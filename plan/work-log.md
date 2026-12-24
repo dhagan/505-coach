@@ -113,3 +113,38 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 ## 2026-12-24 - T10a accepted
 - Owner instructed that T10a be marked done. Code checkpoint cd021de, pushed on `feature/t10a-leg-event-graph`. No individual boundary review notes were supplied; this is acceptance, not a new validation result. Parent T10 stays open for T10b.
 - Next: T10b maneuver phases; T01a, T16a and T20a can proceed independently.
+
+## 2026-12-24 - Local viewer
+- Owner asked for one way to see the pages, dashboard and evidence. Added `coach/viewer.py`, `view.cmd` and `tests/test_viewer.py` on `feature/t10a-leg-event-graph`: a read-only, this-computer-only home page that finds the newest generated pages in this checkout and its worktrees, and renders the Markdown evidence.
+- Fixed `coach/replay.py` reading its web files without UTF-8, which garbled text on Windows. Its known slider defect (one microsecond per arrow key) is not fixed.
+- Local suite: 75 tests, OK (1 skipped, PyArrow absent). Checked in a browser: home page, 21 documents, dashboard and its 23 links, results and replay with real data, no console errors.
+- T01a, T16a and T20a are finished on their own branches and not merged. Tutorial (T16b) is not built.
+
+## 2026-12-24 - Parallel work merged and backlog gaps filled
+- Owner instructed merging everything, including into main. Merged without conflicts: T01a (6150b8d), T10b (fd7c3f3), T16a (cdcd746), T20a (a4da751). Combined local suite before later edits: 115 tests, OK (1 skipped, PyArrow absent).
+- T01a: no requirement R01-R10 is verified as a whole; R01, R02, R06, R09 partial, the rest open. Event graph assembly still has no unit test, and hashes depend on line endings.
+- T10b: 741 tacks, 204 gybes, 319 roundings; USA 9252 has 12 tacks, 4 gybes, 4 roundings. Side-switch check missed 1 of 766 on beats and 11 of 244 on runs. No manual review, so it stays open.
+- T16a: runner and dashboard; status derived from hashes. Added the T10b stage at merge. The environment stage has not run on this machine (inputs absent).
+- T20a: results page with one shared selection; five views marked unavailable.
+- Owner found that basic measures such as port and starboard time were missing. Reread SailViewer and Njord help pages and added T21-T34; see [gap review](analysis-gap-review.md). Owner prioritised headers and lifts (T27) and overstanding (T28).
+- Owner defined overstanding output (count and duration, short ones unimportant) and asked for a "top of the cone" analysis (T34). Assumption to confirm: "last 300-400 m" means the approach to each windward mark. The threshold for a short overstand is not set.
+- Known replay defect remains: its slider moves one microsecond per arrow key.
+- Next: T21, then T22 and T28.
+
+## 2026-12-24 - T35 new analyses specified
+- Owner asked why the new analyses were only in the task list. Added R11 (R11.1-R11.14) to the specification, each mapped to T21-T34, and noted them as open in the traceability matrix. Documentation only.
+- Owner input still needed: the short-overstand threshold, the top-of-cone distance, and confirmation that it applies to each windward mark.
+- main was fast-forwarded to 8f6e44f before this change, after CI passed on that commit.
+
+## 2026-12-24 - T36 GitHub build and page checks
+- Owner asked for an automated GitHub build, and for AGENTS.md to cover workflow upkeep and keeping AGENTS.md, the specification and tasks aligned, with permission asked first.
+- Added `tests/pages_browser_check.py` and `.github/workflows/pages.yml`: builds the home, results, replay and dashboard pages from made-up data and checks them in Chromium. Private race analysis stays local.
+- The first local run failed on a missing page icon (404) on the home page, the second on the dashboard; both pages, and the replay page, now declare an empty icon. All three workflows then passed on GitHub for c8996de, so T36 is done.
+
+## 2026-12-24 - T21 and first T27: tacks, headers, wind arrows
+- Owner asked for visual feedback per tack ("we think you were on a header for this amount"), wind arrows on the track, a view of the planned pages, and a look at SAP's repository.
+- Added `coach/tacks.py`, its configuration and tests, a pipeline stage, the Tacks and headers page, and wind arrows on Track and speed. [Evidence](validation/race1-tacks.md).
+- Exploration first: on leg 4 both tacks swung left together; on leg 1 they did not; on the runs they moved apart. Headers are therefore claimed on leg 4 only.
+- Failed attempt: the first agreement test passed leg 1 at 0.54 because of which windows it sampled. It now keeps the weakest result (0.19), so leg 1 is unknown.
+- SAP source read, not run. Ideas not yet in the plan are listed in [results-pages.md](results-pages.md) and await the owner's choice; no tasks were added for them.
+- Next: owner review of leg 4 headers, then T22 and T28.

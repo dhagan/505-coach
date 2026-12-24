@@ -1,0 +1,14 @@
+{
+  "schema_version": "tacks-config-1",
+  "minimum_side_deg": 15,
+  "maximum_side_deg": 90,
+  "minimum_tack_s": 12,
+  "shift_step_s": 60,
+  "shift_window_s": 120,
+  "shift_minimum_boats_per_side": 5,
+  "shift_minimum_boat_support_s": 15,
+  "shift_minimum_points": 8,
+  "shift_minimum_agreement": 0.5,
+  "header_threshold_deg": 2,
+  "own_course_minimum_s": 30
+}

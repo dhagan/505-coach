@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="robots" content="noindex"><link rel="icon" href="data:,">
+<title>505 Coach · Race results</title>
+<style>
+:root{color-scheme:light;--page:#eef3f6;--surface:#fff;--ink:#12222e;--muted:#4c5f6c;--rule:#cbd7de;--grid:#e0e8ec;--action:#0b5a72;--on-action:#fff;--picked:#dcedf3;--boat:#2a78d6;--other:#eb6834;--stbd:#008a72;--port:#6a4ce2;--caution:#7a4a00;--caution-bg:#fdf1d8}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0d1519;--surface:#191f23;--ink:#eaf1f4;--muted:#a8b8c1;--rule:#3a4850;--grid:#2a353b;--action:#7cc8de;--on-action:#08222b;--picked:#1d3a45;--boat:#3987e5;--other:#d95926;--stbd:#00a888;--port:#9887ef;--caution:#f3cd85;--caution-bg:#382b12}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,header{max-width:1120px;margin:auto;padding:0 20px}
+header{padding-top:20px;display:flex;flex-wrap:wrap;gap:0 16px;align-items:baseline}
+h1{font-size:1.6rem;line-height:1.2;margin:0}h2{font-size:1.3rem;line-height:1.25;margin:0 0 12px}h3{font-size:1rem;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:68ch}.muted{color:var(--muted)}.small{font-size:.875rem}.num{font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--muted);border-radius:6px;min-height:44px;padding:8px 12px}
+button{cursor:pointer}button.primary{background:var(--action);border-color:var(--action);color:var(--on-action);font-weight:600;min-width:88px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.select{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:16px;margin:16px 0}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fields label{font-size:.875rem;font-weight:600}.fields select{display:block;width:100%;margin-top:4px;font-size:1rem;font-weight:400}
+#summary{margin-top:14px}#summary p{margin:4px 0 0}#summary strong{font-size:1.1rem}
+.tag{display:inline-block;font-size:.8125rem;font-weight:600;line-height:1.4;padding:1px 8px;border-radius:4px;border:1px solid var(--muted);color:var(--ink);white-space:nowrap}
+.tag.warn{background:var(--caution-bg);border-color:var(--caution);color:var(--caution)}
+nav ul{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+nav a{display:flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:6px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);text-decoration:none}
+nav a:hover,button:hover:not(:disabled):not(.primary){border-color:var(--action)}
+nav a.missing{border-style:dashed;border-color:var(--muted);background:none;color:var(--muted)}
+nav a[aria-current]{background:var(--action);border:1px solid var(--action);color:var(--on-action);font-weight:600}
+.view{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:20px;margin-bottom:24px}
+.facts{display:flex;flex-wrap:wrap;gap:12px 36px;margin:0 0 8px}.facts dt{font-size:.875rem;color:var(--muted)}.facts dd{margin:0;font-size:1.35rem;font-weight:600}
+ol.rows{list-style:none;margin:0;padding:0}
+.row{display:grid;width:100%;text-align:left;gap:2px 16px;align-items:center;border:1px solid transparent;border-radius:6px;padding:8px 12px}
+.row[aria-pressed=true]{background:var(--picked);border-color:var(--action)}
+.bar-row{grid-template-columns:minmax(12rem,1fr) 4.5rem minmax(0,2fr)}
+.bar{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--boat);min-width:2px}
+.course>li{border-bottom:1px solid var(--grid)}.course>li:last-child{border:0}
+.course .row{grid-template-columns:minmax(0,1fr) auto}
+.course .leg-row{padding-left:32px}.course .leg-row .name{font-weight:400}.name{font-weight:600}
+.row .detail{grid-column:1/-1;font-size:.875rem;color:var(--muted)}
+.right{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-end;align-items:center}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.controls label{display:flex;gap:8px;align-items:center}.scrub{flex:1 1 220px}.scrub input{width:100%;min-height:44px;margin:0;accent-color:var(--action)}
+#time{font-weight:600;min-width:9ch}
+.plots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.plots h3{margin-top:4px}
+canvas{display:block;width:100%;height:340px;border:1px solid var(--rule);border-radius:6px}#speed{cursor:crosshair;touch-action:pan-y}
+.legend{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:8px}.legend span span{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:8px;vertical-align:middle}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:8px 16px 8px 0;border-bottom:1px solid var(--grid);vertical-align:top}thead th{font-size:.875rem;color:var(--muted);font-weight:500}
+details{margin-top:20px}summary{cursor:pointer;min-height:44px;display:list-item;padding:9px 0;font-weight:600}.hash{overflow-wrap:anywhere}
+.hidden-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tack-row{grid-template-columns:minmax(0,1fr) auto}
+h4{font-size:.875rem;margin:0 0 6px;font-weight:600}
+.key{display:inline-block;width:18px;height:10px;border-radius:2px;margin-right:8px}
+.b-header{background:var(--other)}.b-lift{background:var(--boat)}.part-port{background:var(--port)}.part-starboard{background:var(--stbd)}.b-average,.part-maneuver{background:var(--muted)}.b-unknown,.part-unknown{background:var(--rule)}
+.stack{display:flex;gap:2px;height:14px;min-width:120px}.stack i{flex-basis:0;min-width:2px;border-radius:2px}.split td,.split th{white-space:nowrap}
+.beat,.strip{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:6px}.beat text,.strip text{font:12px system-ui;fill:var(--muted)}
+.path{fill:none;stroke:var(--rule);stroke-width:2;stroke-linejoin:round}.path.s-header{stroke:var(--other);stroke-width:4}.path.s-lift{stroke:var(--boat);stroke-width:4}.path.s-average{stroke:var(--muted);stroke-width:2.5}.path.s-unknown{stroke:var(--muted);stroke-width:2;stroke-dasharray:4 4}.path.on{stroke-width:8}
+.wind path{fill:none;stroke:var(--ink);stroke-width:1.5}.wind.mean{opacity:.55}.badge{fill:var(--surface);stroke:var(--muted)}.beat .badge-text{fill:var(--ink);font-weight:600}
+.grid{stroke:var(--grid)}.windline{fill:none;stroke:var(--ink);stroke-width:2}.f-header{fill:var(--other)}.f-lift{fill:var(--boat)}.f-average{fill:var(--muted)}.f-unknown{fill:var(--rule)}
+@media(max-width:760px){main,header{padding-left:12px;padding-right:12px}.plots{grid-template-columns:minmax(0,1fr)}.fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fields label:last-child{grid-column:1/-1}.view{padding:16px 12px}canvas{height:290px}.bar-row{grid-template-columns:minmax(0,1fr) auto}.bar-row .track{grid-column:1/-1}.course .leg-row{padding-left:20px}nav a{padding:6px 10px}}
+</style></head>
+<body>
+<header><h1 id="title"></h1><p class="muted small">505 Coach. Private: contains boat positions, so please do not share this file.</p></header>
+<main>
+<section class="select" aria-label="What you are looking at">
+<div class="fields"><label>Boat <select id="boat"></select></label><label>Leg or mark <select id="part"></select></label><label>Compare with <select id="compare"></select></label></div>
+<div id="summary" role="status"></div>
+</section>
+<nav aria-label="Results"><ul id="nav"></ul></nav>
+<section class="view" id="view-overview" aria-labelledby="h-overview" hidden><h2 id="h-overview">Overview</h2><div id="overview"></div></section>
+<section class="view" id="view-legs" aria-labelledby="h-legs" hidden><h2 id="h-legs">Legs</h2><div id="legs"></div></section>
+<section class="view" id="view-tacks" aria-labelledby="h-tacks" hidden><h2 id="h-tacks">Tacks and headers</h2><div id="tacks"></div></section>
+<section class="view" id="view-track" aria-labelledby="h-track" hidden><h2 id="h-track">Track and speed</h2>
+<div id="track-missing"></div>
+<div id="track-body"><div class="controls"><button id="play" class="primary" type="button">Play</button><label>Playback <select id="rate"><option value="1">1×</option><option value="5">5×</option><option value="20" selected>20×</option><option value="60">60×</option></select></label><label class="scrub"><span class="hidden-text">Time in selection</span><input id="cursor" type="range" min="0" step="1"></label><output id="time" class="num"></output></div>
+<div class="legend" id="legend"></div><p class="small muted" id="same-time" hidden>Both boats are shown at the same clock time, so they may be at different places on the course.</p>
+<div class="plots"><div><h3>Track</h3><canvas id="map" role="img"></canvas></div><div><h3>Speed over ground, knots</h3><canvas id="speed" role="img"></canvas></div></div>
+<p class="small muted" id="wind-note" style="margin-top:12px" hidden>Arrows show the way the wind blew, estimated from the fleet's angles. Tacks and headers explains how sure we are.</p>
+<p class="small muted" style="margin-top:12px">North is up. A solid dot is a recorded GPS position; a hollow dot is estimated between two of them. Breaks in a line are missing GPS data. Speed is over the ground, not through the water. Drag on the speed chart or use the slider to move through time.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Boat</th><th scope="col">Speed over ground</th><th scope="col">Position</th></tr></thead><tbody id="now"></tbody></table></div>
+<details><summary>GPS records behind this moment</summary><div class="scroll"><table class="small"><thead><tr><th scope="col">Boat</th><th scope="col">Position record</th><th scope="col">Speed records</th><th scope="col">Latitude, longitude</th><th scope="col">Source file SHA-256</th></tr></thead><tbody id="evidence"></tbody></table></div></details></div>
+</section>
+<div id="unavailable"></div>
+</main>
+<script type="application/json" id="payload">/*RESULTS_DATA*/</script><script>/*REPLAY_MODEL*/</script><script>/*RESULTS_MODEL*/</script><script>/*RESULTS_UI*/</script></body></html>
