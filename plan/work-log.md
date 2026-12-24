@@ -139,4 +139,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 ## 2026-12-24 - T36 GitHub build and page checks
 - Owner asked for an automated GitHub build, and for AGENTS.md to cover workflow upkeep and keeping AGENTS.md, the specification and tasks aligned, with permission asked first.
 - Added `tests/pages_browser_check.py` and `.github/workflows/pages.yml`: builds the home, results, replay and dashboard pages from made-up data and checks them in Chromium. Private race analysis stays local.
-- The first local run failed on a missing page icon (404) on the home page, the second on the dashboard; both pages, and the replay page, now declare an empty icon. T36 stays open until the workflow passes on GitHub.
+- The first local run failed on a missing page icon (404) on the home page, the second on the dashboard; both pages, and the replay page, now declare an empty icon. All three workflows then passed on GitHub for c8996de, so T36 is done.

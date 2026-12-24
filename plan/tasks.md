@@ -83,7 +83,7 @@ Specified as R11 in [specification.md](specification.md), from the [analysis gap
 | T33 Several races combined | P2 | T19a | The same measures across races, to separate habits from one-off results |
 | T34 Top of the cone (owner priority) | P0 | T10b, T21, T28 | The last 300-400 m to the windward mark (distance configurable): did we enter from the left or the right, looking upwind; and how did we do from there to the mark: time, distance, tacks, overstand and places gained or lost, against the cohort and against boats entering from the other side |
 | T35 Specify the new analyses | P0 | T21-T34 defined | R11 in the specification, with every task above mapped to a requirement. DONE |
-| T36 GitHub build and page checks | P1 | T16a, T20a | Every push builds the results, replay, dashboard and home pages from made-up data and checks them in a browser at desktop and phone width; fails if private tracks are committed |
+| T36 GitHub build and page checks — DONE | P1 | T16a, T20a | Every push builds the results, replay, dashboard and home pages from made-up data and checks them in a browser at desktop and phone width; fails if private tracks are committed |
 
 Build order: T21, T22, T28, T34, T23; T11c alongside, then T27; T32 connects them to the results screen. The rest feed T13, T14 and T20b.
 
