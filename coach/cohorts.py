@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from .fleet_inventory import SAIL
+from .config import resolve
 
 SCORE = re.compile(r"([0-9]+)(?:\.0+)?(?: ([A-Z][A-Za-z0-9-]*))?")
 
@@ -66,15 +67,17 @@ def read_aliases(path):
     return result
 
 
-def reconcile(results, inventory, aliases, *, subject, race_size, overall_size=15):
-    if not isinstance(race_size, int) or race_size < 1 or overall_size != 15:
-        raise ValueError("race cohort size must be positive; overall cohort fixed at 15")
+def reconcile(results, inventory, aliases, *, subject, race_size, overall_size=15, individual=None):
+    if any(type(n) is not int or n < 1 for n in (race_size, overall_size)):
+        raise ValueError("cohort sizes must be positive integers")
     tracks = {t["sail"]: t for t in inventory["tracks"]}
     official = {r["sail"] for r in results}
     if len(tracks) != len(inventory["tracks"]):
         raise ValueError("duplicate inventory sail")
     if subject not in official or not SAIL.fullmatch(subject):
         raise ValueError("subject missing from published results")
+    if individual is not None and (individual not in official or individual == subject):
+        raise ValueError("individual reference must be a distinct published sail")
     if len(results) < overall_size or sum(r["race_rank"] is not None for r in results) < race_size:
         raise ValueError("cohort exceeds published ranking range")
     if len(set(aliases.values())) != len(aliases):
@@ -100,9 +103,10 @@ def reconcile(results, inventory, aliases, *, subject, race_size, overall_size=1
     overall = [m for m in members if m["overall_rank"] <= overall_size]
     race = sorted((m for m in members if m["race_rank"] is not None and m["race_rank"] <= race_size),
                   key=lambda m: m["race_rank"])
-    return dict(schema_version="cohorts-1", subject=subject,
+    return dict(schema_version="cohorts-2", subject=subject,
                 overall_size=overall_size, race_size=race_size,
                 results=members, overall=overall, race=race,
+                individual=next((m for m in members if m["sail"] == individual), None),
                 tracker_only=sorted(set(tracks)-used))
 
 CSV_FIELDS = ("sail", "tracker_sail", "identity_match", "overall_rank", "race_rank",
@@ -124,21 +128,31 @@ if __name__ == "__main__":
     parser.add_argument("results")
     parser.add_argument("inventory")
     parser.add_argument("--aliases")
-    parser.add_argument("--subject", required=True)
-    parser.add_argument("--race-size", required=True, type=int)
+    parser.add_argument("--config", help="Versioned settings file; default is config/analysis-defaults.json")
+    parser.add_argument("--subject", help="Override subject sail")
+    parser.add_argument("--overall-size", type=int, help="Override overall cohort size")
+    parser.add_argument("--race-size", type=int, help="Override race finish cohort size")
+    parser.add_argument("--individual", help="Optional distinct published-sail individual reference")
     parser.add_argument("--results-source", required=True)
     parser.add_argument("--results-as-of", required=True)
     parser.add_argument("--results-status", required=True, choices=["provisional", "final"])
-    parser.add_argument("--race-size-status", required=True, choices=["provisional", "approved"])
+    parser.add_argument("--race-size-status", choices=["provisional", "approved", "configured"], help="Optional explicit status, e.g. reproduce a historical provisional selection")
     parser.add_argument("--csv", action="store_true")
     args = parser.parse_args()
+    config, cfg_provenance = resolve(args.config, subject=args.subject,
+                                     overall_size=args.overall_size, race_size=args.race_size,
+                                     individual=args.individual)
     output = reconcile(read_results(args.results), json.loads(Path(args.inventory).read_text()),
-                       read_aliases(args.aliases), subject=args.subject, race_size=args.race_size)
+                       read_aliases(args.aliases), subject=config["subject_sail"],
+                       race_size=config["race_cohort_size"], overall_size=config["overall_cohort_size"],
+                       individual=config["individual_reference_sail"])
+    output["configuration"] = config
     def digest(path):
         return hashlib.sha256(Path(path).read_bytes()).hexdigest() if path else None
     output["provenance"] = dict(results_source=args.results_source, results_as_of=args.results_as_of,
                                 results_status=args.results_status,
-                                race_size_status=args.race_size_status,
+                                race_size_status=args.race_size_status or cfg_provenance["race_size_status"],
+                                configuration=cfg_provenance,
                                 results_sha256=digest(args.results), aliases_sha256=digest(args.aliases),
                                 inventory_sha256=digest(args.inventory))
     if args.csv:
