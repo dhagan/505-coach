@@ -130,3 +130,8 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner defined overstanding output (count and duration, short ones unimportant) and asked for a "top of the cone" analysis (T34). Assumption to confirm: "last 300-400 m" means the approach to each windward mark. The threshold for a short overstand is not set.
 - Known replay defect remains: its slider moves one microsecond per arrow key.
 - Next: T21, then T22 and T28.
+
+## 2026-12-24 - T35 new analyses specified
+- Owner asked why the new analyses were only in the task list. Added R11 (R11.1-R11.14) to the specification, each mapped to T21-T34, and noted them as open in the traceability matrix. Documentation only.
+- Owner input still needed: the short-overstand threshold, the top-of-cone distance, and confirmation that it applies to each windward mark.
+- main was fast-forwarded to 8f6e44f before this change, after CI passed on that commit.

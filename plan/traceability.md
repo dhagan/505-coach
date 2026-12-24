@@ -187,3 +187,7 @@ Every suggested value is a **proposal for the owner**, not a decision.
 - Committed CSV and config hashes match the hashes in the evidence, using Git's bytes.
 - N2–N5 used private Race 1 data, read-only and as aggregates. The graph's hash matches the committed split check.
 - Not checked: the published results site, private environmental inputs, original course files for Races 2–10, or CI runs older than the current branch.
+
+## R11 - added 2026-12-24, after this matrix was checked
+
+R11.1 to R11.14 are all **open**: no implementing module, no test and no evidence yet. T10a and T10b supply their inputs. Owning tasks are listed beside each item in [specification.md](specification.md).

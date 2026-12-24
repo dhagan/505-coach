@@ -64,7 +64,7 @@ Retain T01–T19 and R01–R10; T20 explicitly tracks the sailor-facing UI that 
 
 ### Sailing analysis tasks added 2026-12-24
 
-From the [analysis gap review](analysis-gap-review.md). Every measure is per boat, shown beside the overall and race top 15 with contributing boats and sample size, traced to source fixes, and "unknown" where unsupported.
+Specified as R11 in [specification.md](specification.md), from the [analysis gap review](analysis-gap-review.md). Every measure is per boat, shown beside the overall and race top 15 with contributing boats and sample size, traced to source fixes, and "unknown" where unsupported.
 
 | Task | Priority | Depends on | Exit evidence |
 |---|---|---|---|
@@ -82,6 +82,7 @@ From the [analysis gap review](analysis-gap-review.md). Every measure is per boa
 | T32 Shared analysis filters | P1 | T20a, T21 | One control for upwind/downwind, port/starboard and maneuvers in or out, applied to every results view |
 | T33 Several races combined | P2 | T19a | The same measures across races, to separate habits from one-off results |
 | T34 Top of the cone (owner priority) | P0 | T10b, T21, T28 | The last 300-400 m to the windward mark (distance configurable): did we enter from the left or the right, looking upwind; and how did we do from there to the mark: time, distance, tacks, overstand and places gained or lost, against the cohort and against boats entering from the other side |
+| T35 Specify the new analyses | P0 | T21-T34 defined | R11 in the specification, with every task above mapped to a requirement. DONE |
 
 Build order: T21, T22, T28, T34, T23; T11c alongside, then T27; T32 connects them to the results screen. The rest feed T13, T14 and T20b.
 
