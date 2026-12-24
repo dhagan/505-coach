@@ -10,7 +10,7 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 - [ ] T06 [Full fleet inventory and host-published results reconciliation verified](validation/race1-fleet.md); overall top 15 fixed; owner choice of distinct race-finish cohort size pending.
 
 ## P1 — one-race vertical slice
-- [ ] T07 Compare nested JSON and relational/hybrid storage on identical inputs.
+- [ ] T07 [Observation-level nested JSON, indexed SQLite, and Parquet/PyArrow benchmark measured with exact parity](validation/storage-observation-benchmark.md); reviewed event/metric query comparisons and DuckDB/hybrid evaluation remain pending.
 - [ ] T08 Synchronized track and speed replay (R01,R09).
 - [ ] T09 Verify rabbit selection rule and moving gate geometry (R06).
 - [ ] T10 Infer and manually review legs, tacks, gybes and roundings (R05).
@@ -33,4 +33,4 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 - [x] Chronological work log and expanded handoff created.
 - [x] Canonical task backlog created.
 
-Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint d0a7b6d on prototype/race1-validation: 18 tests passed in Actions. All 91 manifest inputs verified; race-cohort-size decision and analytical acceptance remain open.
+Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint 54d02b6 on prototype/race1-validation: 20 tests passed in Actions, including both storage parity tests. All 91 manifest inputs verified; race-cohort-size decision and analytical acceptance remain open.
