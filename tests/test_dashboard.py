@@ -91,7 +91,7 @@ class DashboardTest(unittest.TestCase):
         self.run_all()
         (self.root / "config/b.json").write_text('{"schema_version": "b-config-1", "limit": 2}')
         self.assertEqual(self.statuses(), dict(a=CURRENT, b=STALE, c=STALE, d=CURRENT))
-        self.assertEqual(self.reasons("b"), ["config config/b.json changed"])
+        self.assertEqual(self.reasons("b"), ["config/b.json changed"])
 
     def test_imported_code_counts_but_unrelated_code_does_not(self):
         self.run_all()

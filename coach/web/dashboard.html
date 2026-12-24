@@ -54,7 +54,7 @@ const rev=r=>r.commit?r.commit.slice(0,7)+(r.dirty?" with "+plural(r.uncommitted
 const title=n=>(D.stages.find(s=>s.name===n)||{title:n}).title;
 
 const C=D.counts,N=D.stages.length;
-$("verdict").textContent=C.current+" of "+plural(N,"stage")+" current"+["stale","failed","not_run"].filter(k=>C[k]).map(k=>", "+C[k]+" "+LABEL[k].toLowerCase()).join("")+". Tests: "+LABEL[D.tests.status].toLowerCase()+".";
+$("verdict").textContent=C.current+" of "+plural(N,"stage")+" current"+["stale","failed","not_run"].filter(k=>C[k]).map(k=>", "+C[k]+" "+LABEL[k].toLowerCase()).join("")+". Tests "+{current:"passed",stale:"passed before later changes",failed:"failed",not_run:"not run"}[D.tests.status]+".";
 $("when").textContent="Checked "+when(D.generated_utc)+" at "+rev(D.revision)+". This page is a snapshot: regenerate it to see later changes. “Current” means the hashes still match, not that a result has been reviewed.";
 
 function diagram(){
@@ -93,11 +93,13 @@ const mono=(t,full)=>el("span",{class:"mono",title:full||t},t);
 const files=o=>Object.entries(o).map(([k,v])=>[k,mono(v.path.split(/[\\/]/).slice(-2).join("/")+(v.glob?"/"+v.glob:""),v.path),plural(v.files,"file")+", "+size(v.bytes),mono(short(v.sha256),v.sha256)]);
 function links(list){const p=el("p");list.forEach((l,i)=>{if(i)p.append(" · ");p.append(l.href?el("a",{href:l.href},l.name):l.name+" (missing)")});return p}
 function section(name,...kids){return[el("h3",{},name),...kids]}
-function why(s){const m=s.manifest,r=s.reasons;if(!r.length)return m.stage==="tests"?"":"Inputs, code, configuration and output match the manifest";
+function why(s){const m=s.manifest,r=s.reasons;if(!r.length)return m.stage==="tests"?"":"All recorded hashes match";
   return r[0].text+(r.length>1?`, and ${plural(r.length-1,"more reason")}`:"")}
 function details(s,name,extra){
   const m=s.manifest,b=el("div",{class:"body"});
   if(s.reasons.length)b.append(...section("Why "+LABEL[s.status].toLowerCase(),el("ul",{},...s.reasons.map(r=>el("li",{},r.text,"was"in r?el("span",{class:"mono muted"}," "+short(r.was)+" → "+short(r.now)):null)))));
+  const log=m&&m.log?section("Log",el("pre",{tabindex:0},m.log)):[];
+  if(s.status==="failed")b.append(...log.splice(0));
   if(extra)b.append(...extra);
   if(m){
     b.append(...section("Run",el("p",{},when(m.started_utc)+", "+secs(m)+", exit code "+m.exit_code+", Python "+m.python),el("p",{},"Code "+rev(m.revision)+(m.revision.branch?" on "+m.revision.branch:""))));
@@ -109,7 +111,7 @@ function details(s,name,extra){
       b.append(...section("Configuration",cfg.length?table(["File","Schema","SHA-256"],cfg.map(([k,v])=>[mono(k),v.schema_version||"none declared",mono(short(v.sha256),v.sha256)])):el("p",{},"No configuration files.")));
       b.append(...section("Code",table(["File","SHA-256"],Object.entries(m.code).map(([k,v])=>[mono(k),mono(short(v),v)]))));
     }
-    if(m.log)b.append(...section("Log",el("pre",{tabindex:0},m.log)));
+    b.append(...log);
   }
   if(s.evidence.length)b.append(...section("Evidence",links(s.evidence)));
   if(s.docs)b.append(...section("Validation notes",links(s.docs)));

@@ -69,7 +69,7 @@ RACE1 = (
           ("@legs", "@splits*"), "split-check.json",
           {"splits": Input("inputs", "splits", "0[1-6].csv")}, ("legs",),
           docs=("plan/validation/race1-legs.md",)),
-    Stage("environment", "Wind and current", "T11b", "coach.environment_batch",
+    Stage("environment", "Wind and tide", "T11b", "coach.environment_batch",
           ("@sources", "@files", "@out"), "environment/",
           {"sources": Input("repo", "config/hayling-environment-sources.json"),
            "files": Input("environment", "", "*")},
@@ -385,12 +385,12 @@ def run_tests(out, root=ROOT):
 # --- judging -----------------------------------------------------------------
 
 def differences(kind, recorded, now):
-    out = []
+    out, label = [], f"{kind} " if kind in ("input", "output") else ""
     for name in sorted(set(recorded) | set(now)):
         a, b = recorded.get(name), now.get(name)
         if a != b:
             how = "is missing" if b is None else "was added" if a is None else "changed"
-            out.append(dict(kind=kind, name=name, was=a, now=b, text=f"{kind} {name} {how}"))
+            out.append(dict(kind=kind, name=name, was=a, now=b, text=f"{label}{name} {how}"))
     return out
 
 
