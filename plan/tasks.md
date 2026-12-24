@@ -3,10 +3,10 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 
 ## P0 — current
 - [ ] T01 Expand architecture draft into consolidated factual specification; preserve R01–R10; add schemas, algorithms, evidence, diagrams, quantitative acceptance and traceability.
-- [ ] T02 Execute existing ingestion and KML regression tests; record exact results.
-- [ ] T03 Decode original Race 1 USA-9252 KML gzip; verify timestamp structure, hashes, counts and gaps.
-- [ ] T04 Inspect invalid/duplicate/reversed timestamps and adjacency; correct adapter/normalizer as needed.
-- [ ] T05 Produce actual readable inspection output; merge prototype/kml-adapter only after validation.
+- [x] T02 Execute existing ingestion and KML regression tests; [6 original and 9 current tests passed in GitHub Actions](validation/race1-9252.md).
+- [x] T03 Decode original Race 1 USA-9252 KML gzip; verified timestamp structure, hashes, counts and gaps in [validation evidence](validation/race1-9252.md).
+- [x] T04 Inspect invalid/duplicate/reversed timestamps and adjacency; conflicting duplicate motion suppressed; synthetic and one-track validation completed in [evidence](validation/race1-9252.md).
+- [ ] T05 Readable inspection output generated and validated; review/merge of successor branch prototype/race1-validation remains pending (no main merge authorized during this run).
 - [ ] T06 Inventory Race 1 fleet and official results; establish overall top 15 and resolve race cohort size.
 
 ## P1 — one-race vertical slice
@@ -33,4 +33,4 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 - [x] Chronological work log and expanded handoff created.
 - [x] Canonical task backlog created.
 
-Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. No tests or real-data validation currently confirmed.
+Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint bc680c3 on prototype/race1-validation: nine tests passed in Actions. Single-track validation only; fleet and analytical acceptance remain open.
