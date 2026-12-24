@@ -2,6 +2,12 @@
 
 Fleet GPS-based sailing coaching. Incremental one-race prototype authorized; validation is in progress. The private development branch has verified ingestion and fleet reconciliation tests and private fleet inspection; no full race analytics or deployment yet.
 
+## See it running
+
+Double-click `view.cmd`, or run `python -m coach.viewer --open`. It opens a home page with the results screen, developer dashboard, track replay and every evidence document. Keep its window open while you browse. It is served to this computer only.
+
+The pages themselves are built separately into `.private/` and are never committed. The home page says when each was built and which branch it came from.
+
 - [Requirements and handoff](plan/handoff.md)
 - [Architecture review](plan/architecture-review.md)
 - [Public dashboard source](docs/index.html)

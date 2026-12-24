@@ -113,3 +113,9 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 ## 2026-12-24 - T10a accepted
 - Owner instructed that T10a be marked done. Code checkpoint cd021de, pushed on `feature/t10a-leg-event-graph`. No individual boundary review notes were supplied; this is acceptance, not a new validation result. Parent T10 stays open for T10b.
 - Next: T10b maneuver phases; T01a, T16a and T20a can proceed independently.
+
+## 2026-12-24 - Local viewer
+- Owner asked for one way to see the pages, dashboard and evidence. Added `coach/viewer.py`, `view.cmd` and `tests/test_viewer.py` on `feature/t10a-leg-event-graph`: a read-only, this-computer-only home page that finds the newest generated pages in this checkout and its worktrees, and renders the Markdown evidence.
+- Fixed `coach/replay.py` reading its web files without UTF-8, which garbled text on Windows. Its known slider defect (one microsecond per arrow key) is not fixed.
+- Local suite: 75 tests, OK (1 skipped, PyArrow absent). Checked in a browser: home page, 21 documents, dashboard and its 23 links, results and replay with real data, no console errors.
+- T01a, T16a and T20a are finished on their own branches and not merged. Tutorial (T16b) is not built.

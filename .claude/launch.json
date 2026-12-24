@@ -1,0 +1,1 @@
+{"version":"0.0.1","configurations":[{"name":"505-coach","runtimeExecutable":"python","runtimeArgs":["-m","coach.viewer"],"port":8505}]}
