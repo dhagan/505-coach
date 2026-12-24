@@ -15,6 +15,8 @@ The pages themselves are built separately into `.private/` and are never committ
 Keep private tracks, unpublished results and credentials outside docs/. Technology choices remain provisional.
 
 - [Task backlog](plan/tasks.md)
+- [Analysis gap review](plan/analysis-gap-review.md)
+- [Requirements traceability](plan/traceability.md)
 - [Specification](plan/specification.md)
 - [Chronological work log](plan/work-log.md)
 - [Private Race 1 ingestion evidence](plan/validation/race1-9252.md)

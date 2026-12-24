@@ -119,3 +119,13 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Fixed `coach/replay.py` reading its web files without UTF-8, which garbled text on Windows. Its known slider defect (one microsecond per arrow key) is not fixed.
 - Local suite: 75 tests, OK (1 skipped, PyArrow absent). Checked in a browser: home page, 21 documents, dashboard and its 23 links, results and replay with real data, no console errors.
 - T01a, T16a and T20a are finished on their own branches and not merged. Tutorial (T16b) is not built.
+
+## 2026-12-24 - Parallel work merged and backlog gaps filled
+- Owner instructed merging everything, including into main. Merged without conflicts: T01a (6150b8d), T10b (fd7c3f3), T16a (cdcd746), T20a (a4da751). Combined local suite before later edits: 115 tests, OK (1 skipped, PyArrow absent).
+- T01a: no requirement R01-R10 is verified as a whole; R01, R02, R06, R09 partial, the rest open. Event graph assembly still has no unit test, and hashes depend on line endings.
+- T10b: 741 tacks, 204 gybes, 319 roundings; USA 9252 has 12 tacks, 4 gybes, 4 roundings. Side-switch check missed 1 of 766 on beats and 11 of 244 on runs. No manual review, so it stays open.
+- T16a: runner and dashboard; status derived from hashes. Added the T10b stage at merge. The environment stage has not run on this machine (inputs absent).
+- T20a: results page with one shared selection; five views marked unavailable.
+- Owner found that basic measures such as port and starboard time were missing. Reread SailViewer and Njord help pages and added T21-T33; see [gap review](analysis-gap-review.md). Owner prioritised headers and lifts (T27) and overstanding (T28).
+- Known replay defect remains: its slider moves one microsecond per arrow key.
+- Next: T21, then T22 and T28.
