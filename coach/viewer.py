@@ -135,7 +135,7 @@ def markdown(source):
 def shell(title, body, home=True):
     nav = '<nav><a href="/">Home</a></nav>' if home else ""
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
-            f'content="width=device-width,initial-scale=1"><title>{escape(title)}</title>'
+            f'content="width=device-width,initial-scale=1"><link rel=icon href="data:,"><title>{escape(title)}</title>'
             f"<style>{STYLE}</style></head><body>{nav}{body}</body></html>")
 
 

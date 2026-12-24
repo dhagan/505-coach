@@ -135,3 +135,8 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner asked why the new analyses were only in the task list. Added R11 (R11.1-R11.14) to the specification, each mapped to T21-T34, and noted them as open in the traceability matrix. Documentation only.
 - Owner input still needed: the short-overstand threshold, the top-of-cone distance, and confirmation that it applies to each windward mark.
 - main was fast-forwarded to 8f6e44f before this change, after CI passed on that commit.
+
+## 2026-12-24 - T36 GitHub build and page checks
+- Owner asked for an automated GitHub build, and for AGENTS.md to cover workflow upkeep and keeping AGENTS.md, the specification and tasks aligned, with permission asked first.
+- Added `tests/pages_browser_check.py` and `.github/workflows/pages.yml`: builds the home, results, replay and dashboard pages from made-up data and checks them in Chromium. Private race analysis stays local.
+- The first local run failed on a missing page icon (404) on the home page, the second on the dashboard; both pages, and the replay page, now declare an empty icon. T36 stays open until the workflow passes on GitHub.
