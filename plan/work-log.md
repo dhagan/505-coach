@@ -287,3 +287,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Going through the specification line by line with the owner. Line 1: "same words" replaced by the words coming from templates.
 - Line 1 kept. Line 2 now points to the summary table in the requirements instead of repeating it.
 - Line 2 also names the four table headings.
+- Old line 3 is gone: "can't call it" goes in the How sure column, so it joined that line. 18 lines now.
