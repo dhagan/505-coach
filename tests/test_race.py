@@ -201,6 +201,11 @@ class PrepareTest(RaceCase):
         self.assertEqual(len(race.unanswered(dict(legs=[leg(1, "run")]))), 1)
         self.assertEqual(race.unanswered(dict(legs=[leg(1, "beat", "supported")])), [])
 
+    def test_says_when_the_first_leg_was_taken_as_upwind(self):
+        legs = lambda *basis: dict(leg_references=[dict(label_basis=b) for b in basis])
+        self.assertEqual(race.assumed_beat(legs("speed", None)), [])
+        self.assertIn("leg 1 as upwind", race.assumed_beat(legs("gate start", None))[0])
+
     def test_warns_when_a_mark_time_is_far_from_the_viewers(self):
         row = lambda name, worst: dict(name=name, max_absolute_s=worst)
         self.assertEqual(race.disagreements(dict(controls=[row("Mark 1", 9), row("Finish", None)])), [])

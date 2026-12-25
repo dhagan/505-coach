@@ -200,6 +200,12 @@ def unanswered(tacks):
                    "the same wind shift."] if unclear else [])
 
 
+def assumed_beat(maneuvers):
+    """Says so when speed alone could not show which legs were upwind."""
+    return ["The boats sailed upwind and downwind at much the same speed, so we took leg 1 as upwind, as it always is "
+            "after a gate start."] if any(r.get("label_basis") == "gate start" for r in maneuvers["leg_references"]) else []
+
+
 def disagreements(check, limit_s=60):
     """Marks where at least one boat's time is far from the viewer's, so one of the two is wrong."""
     marks = [c["name"] for c in check["controls"] if c["max_absolute_s"] is not None and c["max_absolute_s"] > limit_s]
@@ -268,7 +274,8 @@ def build(tracks, course=None, root=ROOT, say=print):
     missing = [f"{s.title}: {explain(states[s.name])}" for s in stages
                if s.name in states and states[s.name]["manifest"] and s.name not in ready]
     load = lambda name: json.loads(output_path(folder, next(s for s in stages if s.name == name)).read_text(encoding="utf-8"))
-    unknown = (unanswered(load("tacks")) if "tacks" in ready else []) + (
+    unknown = (assumed_beat(load("maneuvers")) if "maneuvers" in ready else []) + (
+        unanswered(load("tacks")) if "tacks" in ready else []) + (
         disagreements(load("split_check")) if "split_check" in ready else [])
     if problem:
         missing.append(f"Results page: {problem}")

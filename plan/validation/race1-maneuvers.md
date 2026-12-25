@@ -10,8 +10,9 @@ Private engineering evidence. Status: **implemented; manual review pending**. No
 2. **Turn.** Course changing at 3 deg/s or faster over 9 s, by at least 40 deg between the median courses before and after. Near a mark, 1.5 deg/s and 20 deg are enough. Slow bear-aways and brief wiggles are not maneuvers.
 3. **Tack or gybe.** Allowed only if all of these hold; otherwise the turn is `unclassified_turn` with a reason:
    - the fleet's courses on the leg form two sides, with the direction to the next mark between them;
-   - another two-sided leg points the opposite way, and the two differ in ground speed by at least 1.25 times;
-   - the slower group, taken as the beat, includes leg 1 where leg 1 is two-sided;
+   - another two-sided leg points the opposite way;
+   - where the two differ in ground speed by at least 1.25 times, the slower group is the beat, and it includes leg 1 where leg 1 is two-sided;
+   - where they do not, leg 1 must be two-sided, and its group is the beat, because a gate start is sailed upwind (added 2026-12-24, [evidence](all-races.md); `label_basis` says which test decided);
    - the turn passes through the middle of the two sides by at least 15 deg each way.
 4. **Rounding.** All turns within 15 s of a mark passage. Marks passed within 30 s of each other (Mark 1 and 1A) are one rounding. `composite` means several marks, or a tack or gybe inside the rounding; `components` lists each turn. A tack or gybe inside a rounding is not also listed separately.
 5. **Phases.** Half-open intervals between original fixes, each with its ordinals:

@@ -6,7 +6,7 @@ Status: run on real tracks on 2026-12-24, from commit `e491c3f`. Nothing here ha
 
 - **Race 1 is unchanged.** All 17 stage outputs and the results page are byte-for-byte the same as before this work, on the same computer and checkout.
 - **Nine of ten races build a results page.** Race 6 gives only a track replay, because its course file has the wrong start date.
-- **Races 7, 8, 9 and 10 have no tack, gybe, layline, side or shift analysis.** The method could not tell upwind from downwind legs there.
+- **Races 7, 8, 9 and 10 now have tack, gybe, layline and side analysis.** The boats sailed at much the same speed both ways there, so leg 1 is taken as upwind, as it is after a gate start. See "Upwind and downwind in light wind".
 - **Wrong mark times are fixed.** The largest remaining gaps look like the viewer's mistakes. See "Wrong mark times".
 - **USA 9252 has no start or leg 1 in Race 4.** Its track matches the guard boat's, so it looks like the boat that led the gate open. This is a hypothesis from GPS, not an official nomination.
 
@@ -24,28 +24,47 @@ Status: run on real tracks on 2026-12-24, from commit `e491c3f`. Nothing here ha
 | Legs | yes | yes | yes | yes | yes | FAIL | yes | yes | yes | yes |
 | Split cross-check | yes | yes | yes | yes | yes | - | yes | yes | yes | yes |
 | Mark roundings | yes | yes | yes | yes | yes | - | yes | yes | yes | yes |
-| Tacks and gybes | yes | yes | yes | yes | part: not leg 3 | - | none | none | none | none |
-| Headers and lifts | leg 4 | leg 4 | leg 4 | leg 1 | none | - | none | none | none | none |
-| Straight-line speed | yes | yes | yes | yes | yes | - | none | none | none | none |
-| Laylines | yes | yes | yes | yes | yes | - | none | none | none | none |
-| Top of the beat | yes | yes | yes | yes | yes | - | none | none | none | none |
-| Cost of tacks and gybes | yes | yes | yes | yes | part: not leg 3 | - | none | none | none | none |
-| Gate start | yes | yes | yes | yes, not USA 9252 | yes | - | part | part | part | part |
-| Side of the beat | yes | yes | yes | yes | yes | - | none | none | none | none |
+| Tacks and gybes | yes | yes | yes | yes | part: not leg 3 | - | yes | yes | yes | yes |
+| Headers and lifts | leg 4 | leg 4 | leg 4 | leg 1 | none | - | leg 1 | none | leg 3 | none |
+| Straight-line speed | yes | yes | yes | yes | yes | - | yes | yes | yes | yes |
+| Laylines | yes | yes | yes | yes | yes | - | yes | yes | yes | yes |
+| Top of the beat | yes | yes | yes | yes | yes | - | yes | yes | yes | yes |
+| Cost of tacks and gybes | yes | yes | yes | yes | part: not leg 3 | - | yes | yes | yes | yes |
+| Gate start | yes | yes | yes | yes, not USA 9252 | yes | - | yes | yes | yes | yes |
+| Side of the beat | yes | yes | yes | yes | yes | - | yes | yes | yes | yes |
 | Places | yes | yes | yes | yes | yes | - | yes | yes | yes | yes |
-| Answer to shifts | leg 4 | leg 4 | leg 4 | leg 1 | none | - | none | none | none | none |
+| Answer to shifts | leg 4 | leg 4 | leg 4 | leg 1 | none | - | leg 1 | none | leg 3 | none |
 | Wind and tide files | not run | not run | not run | not run | not run | not run | not run | not run | not run | not run |
 | **Results page** | yes | yes | yes | yes | yes | **no** | yes | yes | yes | yes |
-| Questions answered / partly / not ready | 6/18/1 | 6/18/1 | 7/17/1 | 4/13/8 | 6/15/4 | | 2/4/19 | 2/4/19 | 2/4/19 | 2/4/19 |
+| Questions answered / partly / not ready | 6/18/1 | 6/18/1 | 7/17/1 | 4/13/8 | 6/15/4 | | 6/18/1 | 6/16/3 | 6/18/1 | 6/16/3 |
 
 The wind and tide stage is not used by the page, so the command leaves it out.
 
 ### Why
 
 - **Race 6.** The course file gives the start as 10 July 12:23 UTC, but the boats were tracked on 8 July from 14:17. The start is not repaired or guessed. A separate diagnostic found the gate opening at 14:23:02 on 8 July ([gate regression](gate-regression.md)); using it needs the owner's decision.
-- **Races 7 to 10.** The fleet does show two courses on most legs, but it was not at least 1.25 times faster one way than the other. That speed difference is how the method recognises a run. In race 7, for example, the fleet's typical speeds on legs 1 to 4 were 2.6, 2.3, 2.6 and 2.2 m/s. Light wind would explain it, but wind was not measured.
 - **Gate geometry in races 5 and 7** says "guard phase unresolved", because that stage reads only 7 minutes after the start signal. The legs stage reads the whole race and did find the starts. Nothing uses the gate stage's own output.
 - **Headers and lifts** need port and starboard boats to swing together. Where they did not, the answer stays unknown.
+
+## Upwind and downwind in light wind
+
+Until 2026-12-24 a leg counted as downwind only when the fleet sailed it at least 1.25 times faster than the legs the other way. In races 7 to 10 it did not. Where speeds are that close, leg 1 is now taken as upwind, because a gate start is sailed upwind. Speed still decides wherever it can.
+
+Checks, none of which the method uses:
+
+- **Races 1 to 5.** Speed decides, and leg 1 is upwind in all five. No label changed.
+- **Recorded wind.** The angle between each leg's middle direction and the wind at five stations while the fleet sailed it. Zero is straight upwind:
+
+| Race | Legs taken as beats, Bramblemet and Chimet | Legs taken as runs, Bramblemet and Chimet |
+|---|---|---|
+| 7 | 6 to 15 deg | 144 to 178 deg |
+| 8 | 7 to 19 deg | 163 to 180 deg |
+| 9 | 2 to 4 deg | 177 to 180 deg |
+| 10 | 2 to 7 deg | 163 to 176 deg |
+
+The other three stations also put every leg on the same side in races 7 and 8. In races 9 and 10 they were 28 to 86 deg off the beats and 92 to 178 deg off the runs, so they agree but some only just.
+
+Not checked: whether thresholds set in Race 1's wind, such as those for laylines and turn costs, suit light wind. Gybes there turn through a smaller angle, so some may be missed.
 
 ## Checks against the race viewer
 

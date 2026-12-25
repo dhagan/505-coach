@@ -190,10 +190,17 @@ class ManeuversTest(unittest.TestCase):
         label = lambda refs: [r["turn_label"] for r in assign_senses(refs, self.cfg).values()]
         pair = lambda a, b: {1: self.reference(*a), 2: self.reference(*b)}
         self.assertEqual(label(pair(BEAT, RUN)), ["tack", "gybe"])
-        self.assertEqual(label(pair(BEAT, (3.2, RUN[1]))), [None, None])     # similar speed
         self.assertEqual(label(pair((6.0, BEAT[1]), (3.0, RUN[1]))), [None, None])   # starts on the fast leg
         self.assertEqual(label({1: self.reference(*BEAT)}), [None])          # nothing opposed
-        for r in assign_senses(pair(BEAT, (3.2, RUN[1])), self.cfg).values():
+        basis = lambda refs: [r["label_basis"] for r in assign_senses(refs, self.cfg).values()]
+        self.assertEqual(basis(pair(BEAT, RUN)), ["speed", "speed"])
+        # Similar speeds, either way round: the leg after the gate start is the beat.
+        for run in (3.2, 2.9):
+            self.assertEqual(label(pair(BEAT, (run, RUN[1]))), ["tack", "gybe"])
+            self.assertEqual(basis(pair(BEAT, (run, RUN[1]))), ["gate start", "gate start"])
+        # Without a two-sided first leg there is nothing to say which way is up.
+        for r in assign_senses({2: self.reference(*BEAT), 3: self.reference(3.2, RUN[1])}, self.cfg).values():
+            self.assertIsNone(r["label_basis"])
             self.assertEqual(classify(45, -90, r, self.cfg), ("unclassified_turn", "opposed legs have similar speeds"))
 
     def test_contradictory_fleet_courses_give_no_reference(self):

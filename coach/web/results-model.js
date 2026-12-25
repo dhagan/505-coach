@@ -347,7 +347,8 @@ const ResultsModel = (() => {
       if (!known.length) return null;
       const typical = data.turncost.typical.find(t => t.kind === kind && t.group === "race" && t.onto === null), worst = known.reduce((a, b) => b.lost_m > a.lost_m ? b : a);
       const lost = t => t.lost_m.toFixed(0) + " m (" + t.lost_s.toFixed(1) + " s)";
-      return partly((known.length === 1 ? "The one " + kind + " we could measure cost " + lost(worst) : "About " + middle(known.map(t => t.lost_m)).toFixed(0) + " m (" + middle(known.map(t => t.lost_s)).toFixed(1) + " s) each") +
+      return partly((known.length === 1 ? "The one " + kind + " we could measure cost " + (worst.lost_m > 0 ? lost(worst) : "nothing we could see") :
+        middle(known.map(t => t.lost_m)) <= 0 ? "Nothing we could see, on average" : "About " + middle(known.map(t => t.lost_m)).toFixed(0) + " m (" + middle(known.map(t => t.lost_s)).toFixed(1) + " s) each") +
         (typical && typical.lost_m !== null ? ", against " + lost(typical) + " for the middle of " + top : "") + "." +
         (known.length > 1 ? " The worst was at " + clock(worst.start_us) + " on leg " + worst.leg + ": " + lost(worst) + "." : ""),
         (all.length > known.length ? all.length - known.length + " of " + all.length + " could not be measured. " : "") +

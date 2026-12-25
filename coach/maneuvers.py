@@ -1,8 +1,9 @@
 """T10b: candidate tacks, gybes and mark roundings with source-linked phases.
 
 Turns are found from course over ground alone. A turn is called a tack or gybe
-only where the fleet's own courses show a two-sided leg and an opposed, clearly
-faster or slower one; every other turn stays unclassified with its reason.
+only where the fleet's own courses show a two-sided leg and an opposed one, told
+apart by speed or by the first leg after a gate start being upwind; every other
+turn stays unclassified with its reason.
 """
 import argparse
 from bisect import bisect_left, bisect_right
@@ -21,7 +22,7 @@ from .storage_benchmark import load_observations
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "maneuvers-defaults.json"
 SCHEMA = "maneuver-phases-1"
-METHOD = "course-change-phases-1"
+METHOD = "course-change-phases-2"
 PHASES = ("entry", "execution", "recovery")
 USABLE = ("candidate", "ambiguous")
 
@@ -223,12 +224,14 @@ def leg_reference(legs, cfg):
 def assign_senses(refs, cfg):
     """Say which two-sided legs are tacked and which gybed, or why neither can be said.
 
-    Needs two opposed groups of legs with clearly different ground speed; the slower
-    is taken as the beat, and must hold the first leg if that leg is two-sided.
+    Needs two opposed groups of legs. Where ground speed clearly differs, the slower is
+    taken as the beat, and must hold the first leg if that leg is two-sided. Where it does
+    not, as in light wind, the group with the first leg is the beat, because a gate start is
+    always sailed upwind. `label_basis` says which of the two decided.
     """
     sided = {n: r for n, r in refs.items() if r["status"] == "two_sided"}
     for r in refs.values():
-        r.update(turn_label=None, label_reason=r.get("reason"))
+        r.update(turn_label=None, label_reason=r.get("reason"), label_basis=None)
     if not sided:
         return refs
     tol, start = cfg["reference_opposed_tolerance_deg"], min(sided)
@@ -241,19 +244,22 @@ def assign_senses(refs, cfg):
             groups[1].append(n)
         else:
             sided[n]["label_reason"] = "leg is neither aligned with nor opposed to the others"
-    reason = None
+    reason, basis = None, "speed"
     if not groups[1]:
         reason = "no opposed two-sided leg to tell tacking from gybing"
     else:
         slow, fast = sorted(groups, key=lambda g: max(sided[n]["median_speed_mps"] for n in g))
         if (min(sided[n]["median_speed_mps"] for n in fast) <
                 cfg["reference_minimum_speed_ratio"] * max(sided[n]["median_speed_mps"] for n in slow)):
-            reason = "opposed legs have similar speeds"
+            if start == 1:
+                slow, basis = groups[0], "gate start"
+            else:
+                reason = "opposed legs have similar speeds"
         elif 1 in sided and 1 not in slow:
             reason = "first leg is not in the slower group"
     for n in groups[0] + groups[1]:
         sided[n].update(turn_label=None if reason else "tack" if n in slow else "gybe",
-                        label_reason=reason)
+                        label_reason=reason, label_basis=None if reason else basis)
     return refs
 
 
@@ -571,7 +577,8 @@ def analyse(event_graph, boats, cfg):
     counts = Counter((r["leg"], r["type"], r["status"]) for r in out)
     return dict(schema_version=SCHEMA, method=METHOD, race=event_graph["race"], review_status="unreviewed",
                 limitations=["Turns come from course over ground, not heading; current and leeway are included.",
-                             "Tack and gybe labels rest on fleet course patterns and ground speed, not measured wind.",
+                             "Tack and gybe labels rest on fleet course patterns and ground speed, or on the first leg "
+                             "after a gate start being upwind, not on measured wind.",
                              "Phases are half-open intervals between original fixes; adjoining phases share a fix.",
                              "Recovery compares ground speed with the boat's own median, not a polar or VMG."],
                 config=cfg, leg_references=[dict(leg=n, **refs[n]) for n in sorted(refs)],

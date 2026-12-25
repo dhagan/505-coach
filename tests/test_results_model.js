@@ -152,6 +152,8 @@ test("top of the beat and turn cost compare with the race cohort and admit noise
   assert.equal(cost.text, "About 11 m (5.5 s) each, against 10 m (4.1 s) for the middle of the race top 15. The worst was at 00:01:00 on leg 4: 14 m (7.0 s).");
   assert.match(cost.missing, /1 of 3 could not be measured.*about 4 m/);
   assert.equal(ask({turns: []}, "gybe-cost"), null);
+  assert.match(ask({turns: [turn(-6), turn(-2), turn(5)]}, "tack-cost").text, /^Nothing we could see, on average/);
+  assert.match(ask({turns: [turn(-6)]}, "tack-cost").text, /^The one tack we could measure cost nothing we could see/);
 });
 test("start and side answers name the comparison and what is missing", () => {
   const after = [{seconds: 60, gained_m: 15.1, beaten: 9, neighbours: 9}, {seconds: 120, gained_m: -4, beaten: 2, neighbours: 9}];

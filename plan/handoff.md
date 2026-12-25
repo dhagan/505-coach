@@ -121,3 +121,6 @@ Supersedes the checkpoint above: T24, T31, mark roundings, downwind choices, the
 
 ## Checkpoint - 2026-12-24, mark times fixed
 Supersedes the next step above. Mark times are fixed on `fix/mark-times`. Next executable step: tell upwind from downwind legs in races 7 to 10, where the fleet was not 1.25 times faster one way than the other.
+
+## Checkpoint - 2026-12-24, light-wind races analysed
+Supersedes the next step above. Races 7 to 10 have tack, gybe, layline and side analysis on `feature/light-wind-legs`. Next executable step: compare USA 9252 across races 1 to 5 and 7 to 10 for question 25 (T14a, T33).

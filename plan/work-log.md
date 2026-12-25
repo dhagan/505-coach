@@ -218,3 +218,11 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Not settled: GBR 8383 in Race 2, and GBR 7144, SWE 9181 and BEL 9121 in Race 3.
 - Checks: 263 tests, OK (1 skipped, PyArrow absent); browser check 45 pages at two widths, no page errors.
 - Next: tell upwind from downwind in races 7 to 10; then compare races for question 25.
+
+## 2026-12-24 - Upwind and downwind in light wind (branch feature/light-wind-legs)
+- Owner said "Merge it" for the mark-time fix, which is now in `main`, then "keep going".
+- Races 7 to 10 had no tack or layline analysis because the fleet sailed at much the same speed both ways. Where speed cannot decide, `coach/maneuvers.py` now takes leg 1 as upwind, as it is after a gate start, and records that in `label_basis`. The build command says so too.
+- Checked against recorded wind: Bramblemet and Chimet are within 19 deg of straight upwind on every leg taken as a beat in races 7 to 10. No label changed in races 1 to 5. Evidence: [all-races.md](validation/all-races.md).
+- A turn cost at or below zero now reads "nothing we could see" instead of a negative number.
+- Not checked: whether thresholds set on Race 1 suit light wind.
+- Next: compare races for question 25, what to practise (T14a, T33).
