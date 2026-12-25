@@ -286,3 +286,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner asked for the specification to be cleaned up, keeping no AI, the JSON event graph and the boat park wording. Overlapping lines were merged, 24 down to 19, grouped as debrief, comparing, then tracks. Dropped as detail: the list behind "traces back" (point numbers, UTC times, units, confidence, method version), which the event graph and the archive still carry.
 - Going through the specification line by line with the owner. Line 1: "same words" replaced by the words coming from templates.
 - Line 1 kept. Line 2 now points to the summary table in the requirements instead of repeating it.
+- Line 2 also names the four table headings.
