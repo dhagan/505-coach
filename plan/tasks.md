@@ -100,7 +100,7 @@ From the owner's interview: [requirements.md](requirements.md), worked out in th
 | T41 Biggest mistake and the fix (E16, E17) | P0 | T38, T40 | Mistakes ranked by seconds with no loss counted twice, the rest shown as "can't explain"; advice list approved by the owner |
 | T42 How sure | P0 | T38 | A simple page to mark answers right or wrong; a rule that turns the checks into High, Medium, Low or Not enough data for each question. Needs the owner's time |
 | T43 Wind and tide (C1-C4) | P1 | T38, T11b, T37 | Station wind and modeled tide in plain words, naming the source; C3 says "not enough data" without a better source |
-| T44 Habits (H2-H4) | P1 | T38, T33 | Inverted races left out and named; largest repeating cost, trend over time, and what we do well |
+| T44 Habits (H2-H4) | P1 | T38, T33 | Inverted races named and not counted in the final mistakes, though each still gets its own debrief; largest repeating cost, trend over time, and what we do well |
 | T45 Debrief page | P0 | T38 | One page, S1 to S5 in order, one line per question, readable on a phone; hotspots on the track, where we gained or lost, are a maybe for the owner to decide; GitHub page check covers it with made-up data |
 | T46 Race 1 debrief acceptance | P0 | T39-T42, T45 | The owner reads the Race 1 debrief and agrees or corrects each line |
 

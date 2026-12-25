@@ -16,7 +16,7 @@
 14. A tack or gybe counts from the way in to the way out.
 15. Say where the wind came from: measured, modeled or estimated.
 16. Same-day debrief.
-17. Leave out inverted races: five or more of the leaders finished more than ten places below their average.
+17. An inverted race is one where five or more of the leaders finished more than ten places below their average. It still gets a debrief, but doesn't count in the final mistakes.
 
 ## Decisions
 
