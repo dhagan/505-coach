@@ -14,6 +14,18 @@ This is not interactive with AI. It is derived by code.
 
 Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
+## How we show it
+
+Every question shows two things, in this order:
+
+1. **The answer.** One short line.
+2. **How it was determined.** What was measured, who we were compared with, and where it happened on the track.
+
+For example:
+
+- **Did we gybe too much?** Yes, on the first run. Three gybes to their one.
+- **How we know:** counted from the tracks, against the middle boat of the race's top 15.
+
 ### Part 1: How did we do?
 
 How it went, leg by leg. One short line each.
