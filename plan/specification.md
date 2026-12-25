@@ -7,7 +7,7 @@
 5. Hotspots on the track: the places where we gained or lost. *Maybe*
 6. The leaders are the top 15 in each race and the top 15 in the final results. Keep the two apart, and say how many had tracks.
 7. In general, state gains and losses in boat lengths, not time. One boat length is 5.05 m.
-8. The start is a moving gate, not a line. Check the gate boat's track.
+8. These are gate starts.
 9. The JSON track event graph stays as it is, readable by a person. The debrief only reads it.
 10. JSON for now. No graph database without evidence we need one.
 11. Every number traces back to its track points.

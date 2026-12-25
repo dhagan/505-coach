@@ -300,3 +300,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner removed line 7, the test for what counts as a mistake. S4 simply answers its own list of questions. Inverted races is now line 17.
 - Owner confirmed: an inverted race still gets a debrief, but is not counted in the final mistakes across races (S5).
 - Line 7 is now: in general, state gains and losses in boat lengths, not time. "Never count the same loss twice" left the specification but stays in T41. The locked table still says seconds in E16 and H2.
+- Line 8 is now "These are gate starts." The moving-gate detail, including checking the gate boat, stays in the archive (R06) and in the start code.
