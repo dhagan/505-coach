@@ -7,7 +7,7 @@ Status: run on real tracks on 2026-12-24, from commit `e491c3f`. Nothing here ha
 - **Race 1 is unchanged.** All 17 stage outputs and the results page are byte-for-byte the same as before this work, on the same computer and checkout.
 - **Nine of ten races build a results page.** Race 6 gives only a track replay, because its course file has the wrong start date.
 - **Races 7, 8, 9 and 10 have no tack, gybe, layline, side or shift analysis.** The method could not tell upwind from downwind legs there.
-- **A few mark times are badly wrong**, by up to 79 minutes, and are not marked as doubtful. See "Wrong mark times".
+- **Wrong mark times are fixed.** The largest remaining gaps look like the viewer's mistakes. See "Wrong mark times".
 - **USA 9252 has no start or leg 1 in Race 4.** Its track matches the guard boat's, so it looks like the boat that led the gate open. This is a hypothesis from GPS, not an official nomination.
 
 ## Race by stage
@@ -65,7 +65,26 @@ The viewer uses the same trackers, so this is a cross-check, not proof. "Same or
 
 Why the viewer leaves out boats that we see finishing, 11 of them in Race 8, is not known. A disqualification cannot be seen in GPS.
 
-**Wrong mark times.** The largest differences are Race 8 Mark 1 (GBR 9283 by 4722 s and USA 9247 by 4686 s), Race 4 Gate 3 (GER 9258 by 4228 s) and Race 10 Gate 3 (USA 9262 by 3891 s). Our times are mostly too early, which suggests that a boat passing near the mark at another time was taken for its rounding. The cause has not been confirmed, and these are still labelled as ordinary candidates. The build command now warns when this happens. For USA 9252 the largest difference in any race is 13.8 s. The affected boats' leg times, places and group averages can be wrong.
+**Wrong mark times, found and fixed on 2026-12-24.** Three faults put some of our times on the wrong pass of a mark:
+
+1. *First seconds of the race.* A boat passing the gate or a mark soon after the start was taken as rounding it. Now a pass is dropped when it comes before 0.6 or after 1.75 of the fleet's middle time to that mark, counted from the gate opening. This needs at least 10 boats.
+2. *Boats that retired.* Where a course uses the same marks twice, a boat that stopped after one lap was given the second lap's marks. Ties now go to the earliest marks of the course.
+3. *Two marks close together.* A boat that rounded the first mark, then the second, and came back past the first was timed on the way back, or lost the first mark. The pass on the way in can now be used.
+
+**The largest gaps were the viewer's, not ours.** An earlier version of this page blamed our times for all of them. In Race 8 the viewer has GBR 9283 at Mark 1 after 5711 s; we have 989 s, the fleet's middle is 1005 s, and our times for that boat run in order through every mark to a finish at 4146 s. The same holds for FRA 9075 and USA 9247 in Race 8 and FRA 9031 and GBR 8964 in Race 5. This is a judgement from GPS, not an official ruling.
+
+Gaps over 60 s that remain:
+
+| Race | Boat and mark | Which looks right |
+|---|---|---|
+| 5 | FRA 9031, GBR 8964: Mark 1A and Gate 3 | Ours |
+| 8 | FRA 9075, GBR 9283, USA 9247: Mark 1; FRA 9075 also Mark 1A | Ours |
+| 10 | USA 9262 Gate 3; AUS 9278 second beat | Ours. Neither boat has a start or first beat |
+| 2 | GBR 8383 Gate 3, 292 s | Not known; we mark it ambiguous |
+| 3 | GBR 7144 and SWE 9181 Gate 3, 148 and 125 s; BEL 9121 Mark 1, 64 s | Not known. All three stopped after the gate |
+| 9 | GBR 8970 Mark 1A, 87 s | Probably the viewer: the boat rounded wide, then came back |
+
+No time for USA 9252 changed in any race.
 
 ## Boat groups without a published result
 

@@ -10,6 +10,7 @@ import json
 from math import isfinite
 import os
 from pathlib import Path
+from statistics import median
 
 from bisect import bisect_left, bisect_right
 
@@ -23,7 +24,7 @@ from .storage_benchmark import load_observations, micros
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "legs-defaults.json"
 SCHEMA = "leg-event-graph-1"
 NO_APPROACH = "no supported approach in course order"
-METHOD = "ordered-mark-passage-1"
+METHOD = "ordered-mark-passage-2"
 
 
 def read_config(path=None):
@@ -34,6 +35,8 @@ def read_config(path=None):
     for key, val in cfg.items():
         if key != "schema_version" and (type(val) not in (int, float) or not isfinite(val) or val <= 0):
             raise ValueError("leg thresholds must be positive numbers")
+    if not cfg["earliest_share"] < 1 < cfg["latest_share"]:
+        raise ValueError("leg time shares must lie either side of 1")
     return cfg, hashlib.sha256(raw).hexdigest()
 
 
@@ -104,8 +107,12 @@ def intervals(paths, windows):
         yield from zip(knots, knots[1:])
 
 
-def mark_passages(boat, mark, lo, hi, cfg, radius=None):
-    """Local minima of boat/mark distance; nearby minima are one passage."""
+def mark_passages(boat, mark, lo, hi, cfg, radius=None, returns=False):
+    """Local minima of boat/mark distance; nearby minima are one passage, timed at the closest.
+
+    With `returns`, the other minima of a passage follow it, marked `returned`. Where two marks
+    are close together a boat can pass one, round the other and come back within one passage.
+    """
     radius = radius or cfg["mark_passage_radius_m"]
     segments = []
     for a, b in intervals([boat, mark], close_windows(boat, [mark], lo, hi, radius)):
@@ -126,17 +133,24 @@ def mark_passages(boat, mark, lo, hi, cfg, radius=None):
             clusters[-1].append(s)
         else:
             clusters.append([s])
+    def turning(s):
+        # A minimum at the edge of support is a truncated approach, not a passage.
+        before, after = s["utc_us"] - SEC // 4, s["utc_us"] + SEC // 4
+        sides = [(boat.at(t), mark.at(t)) for t in (before, after)]
+        return (before >= lo and after <= hi and all(p and m for p, m in sides)
+                and all(norm(sub(p[0], m[0])) >= s["distance_m"] - 1e-3 for p, m in sides))
+
     out = []
     for c in clusters:
         best = min(c, key=lambda s: (s["distance_m"], s["utc_us"]))
-        # A minimum at the edge of support is a truncated approach, not a passage.
-        before, after = best["utc_us"] - SEC // 4, best["utc_us"] + SEC // 4
-        sides = [(boat.at(t), mark.at(t)) for t in (before, after)]
-        if before < lo or after > hi or not all(p and m for p, m in sides):
-            continue
-        if any(norm(sub(p[0], m[0])) < best["distance_m"] - 1e-3 for p, m in sides):
-            continue
-        out.append(best)
+        if turning(best):
+            out.append(best)
+        if returns:
+            seen = {best["utc_us"]}
+            for s in c:
+                if s["utc_us"] not in seen and turning(s):
+                    seen.add(s["utc_us"])
+                    out.append(dict(s, returned=True))
     return out
 
 
@@ -190,25 +204,43 @@ def gate_passages(boat, control, marks, origin, lo, hi, cfg):
 
 
 def order_passages(candidates, after):
-    """Longest strictly ordered chain through the course; ties take the earliest.
+    """Longest strictly ordered chain through the course.
 
-    Returns one candidate or None per control point, so a missed detection stays
+    Ties take the closest pass of each passage, then the earliest marks of the course,
+    because a boat that retired sailed the first marks and not the last, then the earliest
+    times. Returns one candidate or None per control point, so a missed detection stays
     unresolved and cannot shift a later lap's passage onto an earlier mark.
     """
-    chains = [(0, 0, (), after)]          # matched count, summed time, choices, last time
-    for options in candidates:
-        grown = [(n, s, ch + (None,), t) for n, s, ch, t in chains]
+    chains = [((0, 0, 0, 0), (), after)]  # (minus matched, returns, summed place, summed time), choices, last time
+    for place, options in enumerate(candidates):
+        grown = [(k, ch + (None,), t) for k, ch, t in chains]
         for c in options:
-            for n, s, ch, t in chains:
+            worth = (-1, int(c.get("returned", False)), place, c["utc_us"])
+            for k, ch, t in chains:
                 if c["utc_us"] > t:
-                    grown.append((n + 1, s + c["utc_us"], ch + (c,), c["utc_us"]))
+                    grown.append((tuple(x + y for x, y in zip(k, worth)), ch + (c,), c["utc_us"]))
         # For each end time only the best chain can matter downstream.
         best = {}
         for g in grown:
-            if g[3] not in best or (-g[0], g[1]) < (-best[g[3]][0], best[g[3]][1]):
-                best[g[3]] = g
+            if g[2] not in best or g[0] < best[g[2]][0]:
+                best[g[2]] = g
         chains = list(best.values())
-    return list(min(chains, key=lambda g: (-g[0], g[1]))[2])
+    return list(min(chains, key=lambda g: g[0])[1])
+
+
+def usual_times(all_events, controls, opening, cfg):
+    """Middle seconds from the gate opening to each control, or None where few boats were seen."""
+    out = []
+    for i in range(len(controls)):
+        seen = [(e[i]["utc_us"] - opening) / SEC for e in all_events if e[i]["status"] == "candidate"]
+        out.append(median(seen) if len(seen) >= cfg["minimum_fleet"] else None)
+    return out
+
+
+def possible(options, usual, opening, cfg):
+    """Drop passes far too early or late, beside the fleet's middle time, to belong to the race."""
+    return [o if u is None else [p for p in o if cfg["earliest_share"] * u <= (p["utc_us"] - opening) / SEC
+                                 <= cfg["latest_share"] * u] for o, u in zip(options, usual[1:])]
 
 
 def sailed(path, a, b):
@@ -233,7 +265,24 @@ def approach_reason(boat, marks, lo, hi, radius):
     return NO_APPROACH
 
 
-def boat_events(sail, path, start, controls, marks, opening, end, cfg):
+def passages(path, start, controls, marks, opening, end, cfg):
+    """Every pass of each control after the start, before any is chosen."""
+    lo = start["candidates"][0]["utc_us"] if start["status"] == "candidate" else opening
+    options = []
+    for prev, c in zip(controls, controls[1:]):
+        here = [marks[m] for m in c["marks"]]
+        origin = [marks[m] for m in prev["marks"]]
+        if c["kind"] == "mark":
+            options.append(mark_passages(path, here[0], lo, end, cfg, returns=True))
+        elif c is controls[-1]:
+            options.append([dict(h, nearest_mark=c["marks"][h.pop("nearest_mark_index")])
+                            for h in line_passages(path, here, origin, lo, end, cfg)])
+        else:
+            options.append(gate_passages(path, c, here, origin, lo, end, cfg))
+    return options
+
+
+def boat_events(sail, path, start, controls, marks, opening, end, cfg, options=None):
     """Ordered boundary events for one boat; unresolved ones keep a reason."""
     first = start["candidates"][0] if start["status"] == "candidate" else None
     begin = dict(control=0, status="unresolved", reason=start["status"], utc_us=None)
@@ -243,32 +292,25 @@ def boat_events(sail, path, start, controls, marks, opening, end, cfg):
                      marks=[dict(source_id=first["guard_source_id"], ordinals=sorted(first["guard_ordinals"])),
                             dict(source_id=first["limit_source_id"], ordinals=sorted(first["limit_ordinals"]))])
     lo = first["utc_us"] if first else opening
-    options = []
-    for prev, c in zip(controls, controls[1:]):
-        here = [marks[m] for m in c["marks"]]
-        origin = [marks[m] for m in prev["marks"]]
-        if c["kind"] == "mark":
-            options.append(mark_passages(path, here[0], lo, end, cfg))
-        elif c is controls[-1]:
-            options.append([dict(h, nearest_mark=c["marks"][h.pop("nearest_mark_index")])
-                            for h in line_passages(path, here, origin, lo, end, cfg)])
-        else:
-            options.append(gate_passages(path, c, here, origin, lo, end, cfg))
+    if options is None:
+        options = passages(path, start, controls, marks, opening, end, cfg)
     chosen = order_passages(options, lo)
     events = [begin]
     for i, (c, pick, opts) in enumerate(zip(controls[1:], chosen, options)):
         prior = next((p["utc_us"] for p in reversed(chosen[:i]) if p), lo)
         later = next((p["utc_us"] for p in chosen[i + 1:] if p), None)
+        whole = [o for o in opts if not o.get("returned")]      # one per passage
         if pick is None:
-            events.append(dict(control=c["index"], status="unresolved", utc_us=None, candidate_count=len(opts),
+            events.append(dict(control=c["index"], status="unresolved", utc_us=None, candidate_count=len(whole),
                                reason=approach_reason(path, [marks[m] for m in c["marks"]], prior,
                                                       later or end, cfg["mark_passage_radius_m"])))
             continue
         # Passes after the finish are the sail home and do not make it ambiguous.
-        rivals = [o["utc_us"] for o in opts if o is not pick and prior < o["utc_us"]
-                  and later is not None and o["utc_us"] < later]
+        rivals = [o["utc_us"] for o in whole if o is not pick and prior < o["utc_us"]
+                  and later is not None and o["utc_us"] < later
+                  and not (pick.get("returned") and abs(o["utc_us"] - pick["utc_us"]) <= cfg["same_passage_window_s"] * SEC)]
         events.append(dict(control=c["index"], status="ambiguous" if rivals else "candidate",
-                           candidate_count=len(opts), alternatives_us=rivals, **pick))
+                           candidate_count=len(whole), alternatives_us=rivals, **pick))
     # A lone passage with no approach at either neighbour is not evidence of sailing
     # the course: retired boats drift across the gate and finish lines.
     absent = [e["utc_us"] is None and (e["control"] == 0 or e["reason"] == NO_APPROACH) for e in events]
@@ -302,13 +344,17 @@ def graph(obs, course, controls, gate_result, gate_cfg, cfg):
     nodes, edges = [], []
     for c in controls:
         nodes.append(dict(id=f"{race}/course/{c['index']}", type="control_point", **c))
+    # First every boat by itself, then again without passes the fleet's own times rule out.
+    found = {s: passages(p, starts[s], controls, marks, opening, end, cfg) for s, p in boats.items() if p.rows}
+    decide = lambda s, options: boat_events(s, boats[s], starts[s], controls, marks, opening, end, cfg, options)
+    usual = usual_times([decide(s, o) for s, o in found.items()], controls, opening, cfg)
     for sail in sorted(boats):
         path, key = boats[sail], f"{race}/{sail.replace(' ', '-')}"
         nodes.append(dict(id=key, type="boat", sail=sail, source_id=path.source_id,
                           fixes=len(path.rows)))
         if not path.rows:
             continue
-        events = boat_events(sail, path, starts[sail], controls, marks, opening, end, cfg)
+        events = decide(sail, possible(found[sail], usual, opening, cfg))
         for e in events:
             c = controls[e["control"]]
             eid = f"{key}/event/{e['control']}"

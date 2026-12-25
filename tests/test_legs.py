@@ -5,7 +5,8 @@ from pathlib import Path
 
 from coach.gate import SEC, PathTrack
 from coach.legs import (NO_APPROACH, StaticMark, boat_events, close_windows, course_route, explain,
-                        gate_passages, line_passages, mark_passages, order_passages, read_config, sailed)
+                        gate_passages, line_passages, mark_passages, order_passages, possible, read_config, sailed,
+                        usual_times)
 from coach.split_check import compare, read_split, seconds, summarize
 
 
@@ -91,6 +92,35 @@ class LegsTest(unittest.TestCase):
         self.assertEqual(order_passages([[one, three], [two]], 0), [one, two])
         self.assertEqual(order_passages([[one]], 10), [None])
         self.assertEqual(order_passages([[], []], 0), [None, None])
+
+    def test_retired_boat_keeps_the_first_lap(self):
+        top, gate = {"utc_us": 10}, {"utc_us": 20}
+        # The same two marks are rounded again on the second lap, which this boat never sailed.
+        self.assertEqual(order_passages([[top], [gate], [top], [gate]], 0), [top, gate, None, None])
+
+    def test_first_of_two_close_marks_is_kept_when_the_boat_comes_back_past_it(self):
+        # Passes the first mark, rounds the second 60 m on, then passes nearer the first again.
+        track = path(line_track([(0, -200), (12, 0), (12, 60), (0, 60), (0, -200)], step=1))
+        first, second = fixed(0, 0), fixed(6, 60)
+        one = mark_passages(track, first, 0, track.times[-1], self.cfg, returns=True)
+        two = mark_passages(track, second, 0, track.times[-1], self.cfg, returns=True)
+        self.assertEqual(len(mark_passages(track, first, 0, track.times[-1], self.cfg)), 1)
+        chosen = order_passages([one, two], 0)
+        self.assertTrue(chosen[0]["returned"])
+        self.assertLess(chosen[0]["utc_us"], chosen[1]["utc_us"])
+        # With nothing after it, the closest pass is the one used.
+        self.assertNotIn("returned", order_passages([one], 0)[0])
+
+    def test_passes_far_from_the_fleets_time_are_dropped(self):
+        events = [[dict(status="provisional_start_proxy", utc_us=0), dict(status="candidate", utc_us=t * SEC)]
+                  for t in range(95, 106)]
+        usual = usual_times(events, CONTROLS[:2], 0, self.cfg)
+        self.assertEqual(usual, [None, 100])
+        at = lambda *t: [[{"utc_us": x * SEC} for x in t]]
+        self.assertEqual(possible(at(5, 59, 60, 175, 176, 600), usual, 0, self.cfg), at(60, 175))
+        # Too few boats to know what is usual, so nothing is dropped.
+        usual = usual_times(events[:9], CONTROLS[:2], 0, self.cfg)
+        self.assertEqual(possible(at(5, 600), usual, 0, self.cfg), at(5, 600))
 
     def test_close_rounding_that_never_reaches_line(self):
         gate = [MARKS["P"], MARKS["S"]]

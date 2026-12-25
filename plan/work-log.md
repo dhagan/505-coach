@@ -210,3 +210,11 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Failed attempt: an earlier conflict check silently did not run, because this Git is too old for `merge-tree --write-tree`. The owner was told and it was redone.
 - Checks: 260 tests, OK (1 skipped, PyArrow absent); browser check 45 pages at two widths, no page errors.
 - Next: wrong mark times in races 2 to 10; telling upwind from downwind in races 7 to 10; then T14 and T33, which question 25 needs.
+
+## 2026-12-24 - Wrong mark times fixed (branch fix/mark-times)
+- Owner said "Fix the mark times". Three faults in `coach/legs.py` were fixed: passes in the first seconds of a race, retired boats given the second lap's marks, and two marks close together. Method and evidence: [race1-legs.md](validation/race1-legs.md), [all-races.md](validation/all-races.md).
+- Correction: the owner had been told that our mark times were wrong by up to 79 minutes. The largest gaps look like the viewer's mistakes. Our times for those boats run in order and sit close to the fleet's middle. Our own mistakes were in races 1, 3, 4, 5, 8, 9 and 10, mostly for boats that retired or had no start.
+- No time for USA 9252 changed in any race. In Race 1 only two retired boats changed, GBR 9236 and USA 9179.
+- Not settled: GBR 8383 in Race 2, and GBR 7144, SWE 9181 and BEL 9121 in Race 3.
+- Checks: 263 tests, OK (1 skipped, PyArrow absent); browser check 45 pages at two widths, no page errors.
+- Next: tell upwind from downwind in races 7 to 10; then compare races for question 25.

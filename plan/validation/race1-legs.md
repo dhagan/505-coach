@@ -8,9 +8,9 @@ Private engineering evidence. Status: **done; accepted by the owner on 2026-12-2
 
 1. Read the ordered route and whole-race mark tracks from the pinned original course file (Git blob checked). Course: Start, Mark 1, Mark 1A, Gate 3, Change 2, Mark 4, Finish; six legs. Change 2 is a viewer-declared static mark with one observation, held for the race.
 2. Start: the provisional T09 moving-gate crossing. Boats without exactly one crossing keep an unresolved start.
-3. Single marks: closest approach within 60 m, computed on supported edges only; minima within 60 s are one passage. An approach cut off by a gap is not a passage.
+3. Single marks: closest approach within 60 m, computed on supported edges only; minima within 60 s are one passage, timed at the closest. An earlier minimum of the same passage is used only when the closest would break the course order. An approach cut off by a gap is not a passage.
 4. Gate and finish: crossing of the moving two-mark line in the direction away from the previous control, with 15 m endpoint tolerance. At the gate only, a rounding within 15 m of one mark that never reaches the line is accepted and labelled `close_mark_approach`.
-5. Choose the longest chain of passages in course order, earliest on ties. A missed mark stays unresolved and cannot borrow a later lap's passage.
+5. Drop passes before 0.6 or after 1.75 of the fleet's middle time to that mark (from the gate opening, 10 boats or more). Then choose the longest chain in course order. Ties go to the closest passes, then the earliest marks of the course, then the earliest times. A missed mark stays unresolved and cannot borrow a later lap's passage.
 6. A lone passage with no approach at either neighbour is `isolated`, which keeps retired boats drifting over a line from reading as finishers.
 
 The output graph links course, boats, boundary events and legs. Events carry UTC, sampling bracket, source IDs and original ordinals; unresolved ones carry a reason. `--explain "USA 9252"` prints a readable account. Legs are named by marks; no wind direction is implied.
@@ -23,7 +23,7 @@ The detector never reads the split tables; `coach/split_check.py` compares after
 |---|---:|---:|---:|---:|---|---|
 | Mark 1 | 85 | +1.29 | 3.52 | 6.14 | - | - |
 | Mark 1A | 83 | +0.52 | 1.67 | 2.53 | AUS 9263, BEL 9163 | - |
-| Gate 3 | 82 | -2.23 | 6.18 | 10.55 | GBR 8881 | GBR 9236, USA 9179 |
+| Gate 3 | 82 | -2.23 | 6.18 | 10.55 | GBR 8881 | - |
 | Change 2 | 81 | +2.12 | 4.77 | 21.08 | - | - |
 | Mark 4 | 80 | +2.90 | 4.77 | 6.81 | GER 9281 | - |
 | Finish | 81 | +2.94 | 4.07 | 4.39 | - | GBR 8793 |
@@ -34,7 +34,7 @@ The detector never reads the split tables; `coach/split_check.py` compares after
 - GBR 8793 at Gate 3 (10.6 s): line crossing precedes the viewer's time; it then retired, and its later finish-line crossing is `isolated`.
 - AUS 9263 and BEL 9163 at Mark 1A, GER 9281 at Mark 4: unsupported data at the mark; correctly unresolved.
 - GBR 8881 at Gate 3: observed more than 300 m from both gate marks at the split time; the split appears wrong.
-- GBR 9236 and USA 9179 at Gate 3: retired boats, `isolated`.
+- GBR 9236 and USA 9179 at Gate 3: retired boats that crossed it within minutes of the start; dropped since 2026-12-24.
 - Gate times run about 2 s early because the line is crossed before the boat rounds the mark.
 
 ## USA 9252
@@ -67,4 +67,4 @@ Read the course file from Git, not a Windows checkout: line-ending conversion ch
 ## Open
 
 - No manual fleet-sample review recorded; the split cross-check is the fleet evidence.
-- Thresholds were chosen on Race 1; not yet tested on Races 2-10.
+- Thresholds were chosen on Race 1; see [all ten races](all-races.md) for the others.

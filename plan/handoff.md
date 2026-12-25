@@ -118,3 +118,6 @@ T22, T23, T25, T26, T28, T29, T34 and the T27 shift response have first versions
 
 ## Checkpoint - 2026-12-24, all first versions merged
 Supersedes the checkpoint above: T24, T31, mark roundings, downwind choices, the tutorial and the any-race command are merged. Build a race with `race.cmd`. Owner review of every result is pending. Next executable step: fix the wrong mark times listed in [all-races.md](validation/all-races.md), before anything compares races.
+
+## Checkpoint - 2026-12-24, mark times fixed
+Supersedes the next step above. Mark times are fixed on `fix/mark-times`. Next executable step: tell upwind from downwind legs in races 7 to 10, where the fleet was not 1.25 times faster one way than the other.
