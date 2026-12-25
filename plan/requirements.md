@@ -43,7 +43,7 @@ A loss that fails the second or third test, or whose cause the tracks cannot sho
 The owner found the eight buckets below too fine-grained. These five replace them; the detailed questions move under them when the interview ends.
 
 1. **How did we do?** Content set by the owner, 2026-12-25
-2. What did the leaders do? *Interview open*
+2. **What did the leaders do?** Questions kept by the owner, 2026-12-25
 3. What were the wind and tide doing? *Interview open*
 4. Where did we lose it? *Interview open*
 5. What do we keep getting wrong? *Interview open*
@@ -69,6 +69,22 @@ Still open for bucket 1:
 - **Where good, OK and bad begin** for each line. Proposed for the start, not confirmed: good if we beat more than half the boats around us after two minutes, OK if about even, bad if we lost to most of them.
 - Two lines suggested by Claude, not confirmed: did we have clear air, and which one mistake hurt most.
 - "Sailing low just after a mark" was a one-off check. The software does not measure it yet.
+
+### Bucket 2: What did the leaders do?
+
+Keep this wording. The owner preferred it to a rewrite.
+
+1. Did they gate early or late?
+2. Which side did they go?
+3. Where did they make their gains?
+4. How did they play the top of the cone?
+5. How many tacks and gybes did they do?
+6. Where did they sail compared with us?
+
+Still open for bucket 2:
+
+- **Who the leaders are:** the winner, the top 3 or the top 15.
+- The owner said there is a little more detail to add.
 
 ## The first eight buckets (being replaced)
 
