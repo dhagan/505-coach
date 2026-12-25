@@ -54,7 +54,7 @@ The viewer uses the same trackers, so this is a cross-check, not proof. "Same or
 | Race | Finishers, ours | Finishers, viewer | Same order | Same top 15 | Boats over 60 s apart at some mark | USA 9252 finish by GPS |
 |---|---|---|---|---|---|---|
 | 1 | 81 | 81 | yes | yes | 0 | published result used |
-| 2 | 76 | 76 | two pairs swapped (23rd/24th, 28th/29th) | yes | 1 | 57 |
+| 2 | 76 | 76 | two pairs swapped (23rd/24th, 28th/29th) | yes | 1 | 56 |
 | 3 | 76 | 75 | yes | yes | 3 | 10 |
 | 4 | 78 | 77 | yes | no: AUS 9278 missed, USA 9228 in | 0 | 20 |
 | 5 | 85 | 83 | yes | yes | 2 | 5 |
@@ -84,7 +84,7 @@ Gaps over 60 s that remain:
 | 3 | GBR 7144 and SWE 9181 Gate 3, 148 and 125 s; BEL 9121 Mark 1, 64 s | Not known. All three stopped after the gate |
 | 9 | GBR 8970 Mark 1A, 87 s | Probably the viewer: the boat rounded wide, then came back |
 
-No time for USA 9252 changed in any race, and no race top 15 changed. All ten races were rebuilt with the fix. USA 9252 was 10th by GPS in Race 3, not 11th as first written here: the earlier count included GBR 8383, which had not sailed the course.
+No time for USA 9252 changed in any race, and no race top 15 changed. All ten races were rebuilt with the fix. USA 9252 was 56th by GPS in Race 2 and 10th in Race 3, not 57th and 11th as first written here: the earlier count included a boat that had not sailed the whole course.
 
 ## Boat groups without a published result
 
