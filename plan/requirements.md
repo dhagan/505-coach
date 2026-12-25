@@ -14,7 +14,7 @@ Short, in boat park language. The code measures the tracks and fixed rules pick 
 
 ## How we show it
 
-This is not interactive with AI. It is derived by code.
+Debrief analysis is derived by track analysis, not AI.
 
 | Question | Answer | How we know | How sure |
 |---|---|---|---|
