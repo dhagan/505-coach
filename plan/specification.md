@@ -5,7 +5,7 @@
 3. **How sure** is High, Medium, Low, or Not enough data.
 4. Boat park wording.
 5. Hotspots on the track: the places where we gained or lost. *Maybe*
-6. We compare with the race top 15, and say how many had tracks. The leaders are the first three home. *Proposed*
+6. We compare with the race top 15, and say how many had tracks. The leaders are the first three home.
 7. A mistake cost us, was ours to fix, and most of the top 15 avoided it. *Proposed*
 8. Never count the same loss twice.
 9. The start is a moving gate, not a line. Check the gate boat's track.
