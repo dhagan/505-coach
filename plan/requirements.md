@@ -4,7 +4,7 @@
 
 Every other requirement here serves that. An answer that does not help find or correct a mistake is supporting detail.
 
-## The five buckets
+## The five parts
 
 1. **How did we do?**
 2. **What did the leaders do?**
@@ -14,7 +14,7 @@ Every other requirement here serves that. An answer that does not help find or c
 
 Short, in boat park language, and **no AI**. The software measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
-### Bucket 1: How did we do?
+### Part 1: How did we do?
 
 How it went, leg by leg. One short line each.
 
@@ -27,7 +27,7 @@ How it went, leg by leg. One short line each.
 7. Upwind
 8. Downwind
 
-### Bucket 2: What did the leaders do?
+### Part 2: What did the leaders do?
 
 1. Did they gate early or late?
 2. Which side did they go?
@@ -40,16 +40,16 @@ How it went, leg by leg. One short line each.
 
 Question 7 is the downwind gate only: its left or right mark, not the start gate.
 
-### Bucket 3: What were the wind and tide doing?
+### Part 3: What were the wind and tide doing?
 
 1. How windy was it, and did it build or drop?
 2. Where was the wind from, and did it shift?
 3. Which side had more wind?
 4. What was the tide doing, and which side did it help?
 
-### Bucket 4: Where were our mistakes?
+### Part 4: Where were our mistakes?
 
-In race order, the same as bucket 1.
+In race order, the same as part 1.
 
 **The start**
 - Were we late, or slow through the gate?
@@ -84,7 +84,7 @@ In race order, the same as bucket 1.
 - Which mistake hurt most?
 - How do we fix it?
 
-### Bucket 5: What do we keep getting wrong?
+### Part 5: What do we keep getting wrong?
 
 Across all our races.
 
@@ -100,17 +100,17 @@ Across all our races.
 
 ## Still open from the interview
 
-Still open for bucket 1:
+Still open for part 1:
 
 - **Where good, OK and bad begin** for each line. Proposed for the start, not confirmed: good if we beat more than half the boats around us after two minutes, OK if about even, bad if we lost to most of them.
 - Two lines suggested by Claude, not confirmed: did we have clear air, and which one mistake hurt most.
 - "Sailing low just after a mark" was a one-off check. The software does not measure it yet.
 
-Still open for bucket 2:
+Still open for part 2:
 
 - **Who the leaders are:** the winner, the top 3 or the top 15.
 
-Bucket 5 is a proposal, not agreed yet.
+Part 5 is a proposal, not agreed yet.
 
 Status: **first draft, 2026-12-25. Nothing here is agreed until the owner has been through it.**
 
@@ -146,11 +146,11 @@ Each mistake must say (Claude's draft, for the owner to correct):
 
 A loss that fails the second or third test, or whose cause the tracks cannot show, goes under "Lost time we cannot explain" and is not called a mistake. The count never includes the same loss twice.
 
-## The first eight buckets (being replaced)
+## The first eight parts (being replaced)
 
-Each mistake belongs to one bucket. The first list of seven was proposed on the call; the owner added the best track on the course, gating early or late, and the top of the cone. The race result (DB01 to DB03) sits above the buckets, with the list of mistakes.
+Each mistake belongs to one part. The first list of seven was proposed on the call; the owner added the best track on the course, gating early or late, and the top of the cone. The race result (DB01 to DB03) sits above the parts, with the list of mistakes.
 
-| # | Bucket | What it settles | Questions |
+| # | Part | What it settles | Questions |
 |---:|---|---|---|
 | 1 | Gate start | Gate early or late, and did we get away cleanly? | DB04, DB05, DB06, DB07, DB32 |
 | 2 | **Best track on the course, against ours** | Where should we have gone, where did the winners go, and were we on lifts or headers? | DB08, DB09, DB10, DB11, DB33, DB34, DB35 |

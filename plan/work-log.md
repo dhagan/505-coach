@@ -259,3 +259,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Interview: the mistakes moved from bucket 1 to bucket 4. Bucket 1 is how it went, bucket 4 is what went wrong, the cost and the fix.
 - Interview: bucket 4 renamed "Where were our mistakes?" and set in race order, agreed by the owner. Lifts and headers sit there. The five buckets now open the requirements, with the earlier draft below. Bucket 5 is proposed only.
 - Interview: bookkeeping notes taken out of the five buckets at the owner's request; open points moved below the line.
+- Interview: "buckets" are now called "parts" in the requirements.
