@@ -17,7 +17,7 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 - [ ] T11 Integrate environmental context and evaluate fleet wind inference and uncertainty (R04/R09); use current predictions as explicitly uncertain context, not GPS-derived truth.
 - [ ] T12 Build empirical polar and benchmark cohorts (R02).
 - [ ] T13 Compute comparable-progress gaps and nonoverlapping loss windows; test 9252 Race 1 leg 4 hypothesis (R03).
-- [ ] T14 Generate ranked evidence and debrief questions (R07).
+- [ ] T14 Generate ranked evidence and answer the debrief questions (R07, R12); built through T38-T46.
 - [ ] T15 Measure upload-to-debrief elapsed time (R08).
 - [ ] T16 Developer dashboard, dependency tracking, reproducibility tutorial (R10).
 - [ ] T20 Sailor results workspace: linked race/leg/boat/cohort, gap, event, gate, wind/current, polar, results and debrief views (R01–R09); see acceptance breakdown below.
@@ -64,7 +64,7 @@ Retain T01–T19 and R01–R10; T20 explicitly tracks the sailor-facing UI that 
 
 ### Sailing analysis tasks added 2026-12-24
 
-Specified as R11 in [specification.md](specification.md), from the [analysis gap review](analysis-gap-review.md). Every measure is per boat, shown beside the overall and race top 15 with contributing boats and sample size, traced to source fixes, and "unknown" where unsupported.
+Specified as R11 in [specification-archive.md](specification-archive.md), from the [analysis gap review](analysis-gap-review.md). Every measure is per boat, shown beside the overall and race top 15 with contributing boats and sample size, traced to source fixes, and "unknown" where unsupported.
 
 | Task | Priority | Depends on | Exit evidence |
 |---|---|---|---|
@@ -87,6 +87,24 @@ Specified as R11 in [specification.md](specification.md), from the [analysis gap
 | T37 Deep search for other wind sources (owner request) — DESK SEARCH DONE; requests to people and testing open ([evidence](validation/wind-source-search.md)) | P0 | T11a | Every source beyond the five Solent stations listed with coverage of the race days, detail and access; the useful ones tested against the stations before use; wind log and station 418 requested by the owner |
 
 Build order: T21, T22, T28, T34, T23; T11c alongside, then T27; T32 connects them to the results screen. The rest feed T13, T14 and T20b.
+
+### Debrief tasks added 2026-12-25
+
+From the owner's interview: [requirements.md](requirements.md), specified as R12. Question IDs such as E6 are the debrief's.
+
+| Task | Priority | Depends on | Exit evidence |
+|---|---|---|---|
+| T38 Debrief rules and words | P0 | T21-T34 | One versioned file of rules and sentences; code that turns the measurements into question, answer, how we know and how sure; byte-identical on a second run; "can't call it" tested for every question. Answers all questions marked Ready in R12 |
+| T39 Result and leaders (R1, L1-L7) | P0 | T38 | Gap to the winner at each mark; the leaders' start, sides, gains, top of the cone, turns and gate summed up; their tracks drawn over ours for each leg |
+| T40 Missing mistakes (E2, E3, E6, E7, E10, E11) | P0 | T38 | Rolled at the start, early first tack, banged a corner, low just after a mark, wide at a mark and wrong gate, each with a made-up case that triggers it and one that does not |
+| T41 Biggest mistake and the fix (E16, E17) | P0 | T38, T40 | Mistakes ranked by seconds with no loss counted twice, the rest shown as "can't explain"; advice list approved by the owner |
+| T42 How sure | P0 | T38 | A simple page to mark answers right or wrong; percentage and number checked for each question; empty where nothing is checked. Needs the owner's time |
+| T43 Wind and tide (C1-C4) | P1 | T38, T11b, T37 | Station wind and modeled tide in plain words, naming the source; C3 says "can't call it" without a better source |
+| T44 Habits (H2-H4) | P1 | T38, T33 | Largest repeating cost, trend over time, and what we do well |
+| T45 Debrief page | P0 | T38 | One page, S1 to S5 in order, one line per question, readable on a phone, each answer opening the track; GitHub page check covers it with made-up data |
+| T46 Race 1 debrief acceptance | P0 | T39-T42, T45 | The owner reads the Race 1 debrief and agrees or corrects each line |
+
+Build order: T38, T45, T39, T40, T41, T42, then T43 and T44. T46 last.
 
 ### Execution and reporting policy
 

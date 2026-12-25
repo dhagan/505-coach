@@ -274,3 +274,6 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Interview: S4 is now E for Errors, with questions E1 to E17.
 - Interview: "mistakes" is now "errors" throughout the five sections.
 - Interview: the owner preferred "mistakes" after all, so the questions say "mistakes" again. S4 is still lettered E for Errors.
+- The owner ended the requirements stage. Wrote the three documents: [requirements.md](requirements.md) is the owner's page only, T38 to T46 are the work. At the owner's request the specification was rewritten to hold only what applies to the debrief, covering all 42 questions; the previous one is kept whole in [specification-archive.md](specification-archive.md). The first draft moved to [debrief-interview-notes.md](debrief-interview-notes.md).
+- R07, which asked the software to generate questions, is replaced by R12: answers from fixed rules and no AI.
+- Proposed, not chosen by the owner: leaders are the first three finishers; the good, OK and bad rule; the test for a mistake. No code was written.

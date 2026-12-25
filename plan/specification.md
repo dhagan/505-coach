@@ -1,104 +1,101 @@
-# 505 Coach — specification
+# Debrief specification
 
-Normative requirements. Design rationale and candidate methods: [architecture-draft.md](architecture-draft.md). Backlog: [tasks.md](tasks.md). SHALL denotes required behavior; TBD denotes unresolved parameters.
+How the debrief in [requirements.md](requirements.md) is worked out. The work to build it is in [tasks.md](tasks.md). Only what applies now is here; the earlier, longer version is in [specification-archive.md](specification-archive.md).
 
-| ID | SHALL | Acceptance |
-|---|---|---|
-| R01 | Synchronize map, time plots, event selection and evidence | Selecting an event selects identical time interval in all views |
-| R02 | Compare against published overall and race cohorts (independent configurable top-N, default 15 each) and selectable boat | Match published membership; disclose missing tracks and source status |
-| R03 | Report comparable-progress gaps in seconds, metres and boat lengths; distinguish target-relative VMC from wind-relative VMG | Reconcile segment and leg losses without double counting; declare reference and length |
-| R04 | Expose wind source, support, uncertainty and manual correction | Ambiguous wind remains unknown; no unsupported true wind speed |
-| R05 | Analyze tack, gybe and rounding entry, execution and recovery | Link phases to original fixes and matched comparison baseline |
-| R06 | Analyze moving rabbit gate independently of fixed-line starts | Verify candidate against official rule and track geometry; flag unresolved crossings |
-| R07 | Rank coaching findings and generate debrief questions | Every finding links to metrics, confidence and alternative explanations; no inferred intent |
-| R08 | Support same-day upload-to-debrief | Measure end-to-end elapsed time; numeric target TBD |
-| R09 | Support GPS-only workflow; richer sensors optional | Missing heading, water speed and wind sensors do not block supported ground metrics |
-| R10 | Expose developer dashboard and reproducibility tutorial | Show versions, dependency hashes, tests and change impact |
-| R11 | Report the sailing analysis measures a crew expects in a debrief | Each of R11.1-R11.14 is shown for the subject and both cohorts, traced to source fixes, or marked unknown with a reason |
+SHALL means it must. *Proposed* means Claude's suggestion, waiting for the owner.
 
-## Data and integrity
-- Preserve original source bytes, hashes, source identity and zero-based point ordinal.
-- Normalize timestamps to UTC; validate coordinates; explicitly report rejected records, duplicates and gaps.
-- Do not calculate supported motion across unresolved gaps.
-- Every derived event and metric SHALL identify source observations, method/version, units and uncertainty or null reason.
-- Use one empirical polar; document sample support and evaluation. No physics VPP or unsupported spatial wind field.
-- Separate UI, analytical computation and versioned data contracts.
-- Record run inputs, configuration, code revision and output hashes.
+## Rules for the debrief (R12)
 
-## Delivery gate
-Validate one complete race before expanding. Initial case: Hayling 2026 Race 1, USA 9252; test whether leg 4 loss approaches one minute, without assuming the answer. Verify cohorts, gate, legs, maneuvers, rounding and loss reconciliation against actual data. Preserve human-readable event and observation examples. No unverified result counts as acceptance.
+- R12.1: No AI. Each answer SHALL come from measured values, a rule and a sentence template kept in one versioned file. The same race SHALL always give the same words.
+- R12.2: Every question SHALL show one line: question, answer, how we know, how sure. The answer opens the place on the track where there is one.
+- R12.3: Where support is missing the answer SHALL be "can't call it" with the reason. It SHALL NOT guess or say what the crew was thinking.
+- R12.4: "How sure" SHALL be a percentage from checking the code against answers checked by hand, with the number checked beside it. Until then the box stays empty.
+- R12.5: Good, OK and bad: better than the middle boat of the group by more than the measuring error is good, worse by more than it is bad, anything between is OK. *Proposed.*
+- R12.6: The group is the race top 15 without us. "The leaders" in S2 are the first three finishers, without us. *Proposed.*
+- R12.7: It is a mistake only if it cost more than the measuring error, we could have done it differently, and most of the group did it better. Other losses are listed as "can't explain". *Proposed.*
+- R12.8: One loss SHALL NOT be counted under two mistakes.
+- R12.9: Short boat park wording. Advice (E17) comes only from a list the owner has approved.
 
-## Exclusions
-No required video, inferred sailor intent, or mandatory instrument telemetry. Hayling VPP supplies data and candidate methods, not the new application's architecture.
+## Rules kept from before
 
-## R02 — Benchmark populations (mandatory)
-- R02.1: Primary subject for initial validation: USA 9252, Hayling 2026 Race 1.
-- R02.2: Primary reference population: the boats ranked 1 through configured N (default 15) in the published overall regatta standings, not the 15 fastest GPS tracks, nearest boats, or leaders at a mark.
-- R02.3: Secondary reference population: boats selected by published finishing rank for the analyzed race. Population size is independently configurable, default 15.
-- R02.4: Individual reference: a distinct user-selected boat in published results; disclose unavailable track and leave comparison unsupported. Subject is configurable (initial default USA 9252).
-- R02.5: Keep overall and race-specific populations distinct. Show reference population and contributing boat IDs on every comparative metric.
-- R02.6: Preserve published rank, sail number, results source, and track availability. Missing tracks SHALL NOT cause automatic replacement with lower-ranked boats.
-- R02.7: Exclude the subject from its own comparison statistic if it belongs to the cohort; preserve official cohort membership and disclose effective sample size.
-- R02.8: Compare like legs, comparable course progress and supported conditions; disclose exclusions, aggregation method and sample count. Do not compare unsupported intervals.
-- R02.9: Apply the reference populations to leg performance, speed/pointing, maneuver phases, roundings and progress losses where data supports comparison.
-- R02.10: Acceptance: reconcile configured overall membership and ranks against the published standings; independently reconcile race-specific membership against published race results. Source certification and actual event support are separate validation gates.
+These keep their old numbers.
 
+| ID | Rule |
+|---|---|
+| R01 | Picking an answer opens the same moment on the map, the speed plot and the evidence |
+| R02 | Name the group and how many boats are in it. Leave us out of our own comparison. Say when a boat has no track, and never swap in another |
+| R04 | Name the wind source: measured, modeled or estimated from the fleet. Where sources disagree, "can't call it". New sources (T37) are tested against the stations first |
+| R06 | The start is a moving gate, not a fixed line. A crossing that cannot be placed stays unknown |
+| R08 | A race's files in, a debrief out, the same day |
+| R09 | The tracks are enough. Speed and angle are over the ground, never called boat speed through the water or measured wind |
 
-## Integrity and uncertainty refinements — 2026-12-23
-- D01: For repeated valid observations at the same UTC, retain earliest source ordinal. If valid coordinates conflict, mark retained fix ambiguous, reject extra rows, and keep adjacent distance and speed null with reason; identical-position duplicates retain deterministic lineage. Chronological sorting shall not bridge nonadjacent records or time gaps. Timestamp order diagnostics and gap reasons shall be inspectable. See validation/race1-9252.md for T02–T04 evidence.
-- R03.1: Every comparable-progress observation must identify progress definition (signed projection toward wind axis vs distance or projection to target), reference boat/cohort, measurement support, direct vs estimated status, and null reason. Distinguish rough mark-offset comparison from fully supported matching; do not render estimated values indistinguishably from directly supported ones. No unsupported extrapolation across gaps.
-- R04.1: Test inference separately on clean upwind/downwind support, reaches, light/variable wind and unclear maneuvers. Expose wind source, support, confidence, correction and abstention. Wind-dependent metrics or speed-bin targets stay unavailable when prerequisite wind data is absent or ambiguous; GPS-only ground metrics remain available (R09).
-- R03/R04 acceptance additions: synthetic unsupported comparable progress yields a visible gap or labelled estimate where an explicitly validated method permits it; contradictory fleet angles in light or reaching conditions must yield an abstention or visibly low confidence. Quantitative tolerance remains TBD pending validation. Source rationale: competitive-evidence-2.md. This supplements, not closes, T01.
+Tracks and evidence:
+- Keep the original files, their hashes and their point numbers. Times are in UTC.
+- Never measure across a gap in the GPS. Unknown time is shown as unknown.
+- Every number links to its track points, method version and units.
+- Port and starboard come from which of the fleet's two courses a boat is on.
+- Short overstands are left out of the count. The limit is 10 seconds until the owner sets one.
+- Top of the cone is the last 300 to 400 m to each windward mark, using 300 m until the owner picks.
+- Tracks stay private and out of `docs/`.
 
+## How each question is worked out
 
-## T06 source and cohort contract refinements
-- D02: Manifest source must expose sail, exact expected compressed filename, SHA-256 of decompressed bytes, count and status. Verify file and content hashes, manifest counts, event/race document identity and KML folder identity before applying quality inspection. Missing, verified empty, nonempty, integrity error and no-valid-fixes states are distinct. Do not assign zero performance to missing or unsupported tracks.
-- R02.11: Match score and tracker sail identities exactly; an explicit, one-to-one reviewed alias is permitted only with identity evidence. Do not silently match numeric sail alone or silently add an unranked tracker to a ranked cohort. Preserve published score literally and treat discarded numeric scores as race results, coded nonfinishes/penalties as non-rank scores; tie or ambiguous rank data must be reviewed rather than guessed.
-- R02.12: Record results source, version/status, immutable hashes of normalized results/reference inputs and inventory, both cohort-size statuses, effective config and input/resolved configuration hashes. Independently parameterized overall and race-finish membership are distinct. Preserve official member with unavailable data, exclude subject from its own comparison statistic, retain candidate-vs-actual support distinction, and report effective sample size per comparison. Owner delegated selection: default top 15 for each cohort, independently configurable. Historical provisional candidate CSVs remain historical; the organizer scoring source remains provisional regardless of configuration approval. Positive integer sizes must not exceed available published ranked membership. See `config/analysis-defaults.json` and `coach/config.py`. See [T06 source evidence](validation/race1-fleet.md).
+R1 to R9 here are debrief questions, not the rules R01 to R12, which always have two digits.
 
+**Ready** means the measurement exists for our boat, so only the rule and the words are missing. **Partly** means some measuring or summing up is missing. No question has its final rule yet, and nobody has checked the measurements by hand.
 
-## T08 synchronized GPS replay contract (R01, R09)
-- A single UTC microsecond cursor and selected interval set the position, speed display and evidence together. Reviewed events shall call the same interval-selection contract; pre-event replay must not fabricate an event or course designation.
-- Exact valid fixes are observed; within supported edges, interpolated positions are estimates. Gaps, ambiguous fixes, and outside-track intervals remain unsupported. Ground speed is the normalized edge-average over a half-open interval; no fabricated water speed, instantaneous speed or extrapolation. Clipping preserves the original edge source and ordinals.
-- The private generator verifies source and inventory/cohort hashes, respects exact reviewed identity reconciliation, includes missing selections and uses configurable subject/peer selection and playback rate. Generated track-bearing HTML stays private, outside docs/. See [T08 implementation and validation](validation/replay.md).
+| ID | Question | Measured by | Code | Now | Watch out for |
+|---|---|---|---|---|---|
+| R1 | Result: place and time behind winner, then place and gap at each mark | Finish place, time behind the winner, place and gap at each mark | `places.py` | Partly | Gaps at each mark are not on the page yet |
+| R2 | Start | Seconds after the gate opened, order through it, speed as a share of our own settled speed | `start.py` | Ready |  |
+| R3 | First two minutes | Metres gained on the boats that started beside us after 60 and 120 s | `start.py` | Ready |  |
+| R4 | First beat | Leg 1 time and places against the group | `legs.py`, `places.py` | Ready | Boats start at different times, so place at Mark 1 leads |
+| R5 | Top of the cone | Time and places over the last 300 m, and over the last tenth of the beat measured straight upwind | `topcone.py`, `places.py` | Ready | The straight-upwind figure decides good or bad |
+| R6 | Mark roundings | Seconds lost in and out of each mark | `roundings.py` | Ready | One rounding is only good to about 2 s |
+| R7 | Upwind | Speed, angle and progress upwind between tacks | `straightline.py` | Ready |  |
+| R8 | Downwind | Speed, angle and progress downwind between gybes | `straightline.py` | Ready | Few gybes in one race |
+| R9 | Maneuvers: our tacks and gybes | Number of tacks and gybes, and the usual cost of each | `turncost.py` | Ready |  |
+| L1 | Did they gate early or late? | Leaders' start times beside ours and the fleet's | `start.py` | Partly | Measured for every boat, not summed up for the leaders |
+| L2 | Which side did they go? | Side of the course on each leg, with their tracks drawn over ours as the how we know | `courseside.py`, `gybes.py` | Partly | Tracks are not drawn together |
+| L3 | Where did they make their gains? | The tenth of each leg where the leaders gained most on us | `places.py` | Partly | Measured in steps, not summed up |
+| L4 | How did they play the top of the cone? | Side they came in from, tacks left to make, time and places from 300 m | `topcone.py` | Partly | Not summed up for the leaders |
+| L5 | How many tacks and gybes did they do? | Tacks and gybes on each leg | `tacks.py`, `gybes.py` | Partly | Not summed up for the leaders |
+| L6 | Which gate did they take? | Left or right mark of the downwind gate, looking downwind | `gatechoice.py` | Partly | Not summed up for the leaders |
+| L7 | Did they go the same way on the second beat as the first? | Side of the course on the first beat against the second | `courseside.py` | Partly | The two beats are not compared |
+| C1 | How windy was it, and did it build or drop? | Station wind speed at the start and finish, and the change between | `environment.py` | Not built | Stations are off the course. Say which one |
+| C2 | Where was the wind from, and did it shift? | Station direction, and the fleet's own estimate of shifts | `windcheck.py`, `tacks.py` | Partly | If stations and fleet disagree, "can't call it" |
+| C3 | Which side had more wind? | No measurement on the course | none | Not built | Expect "can't call it" until there is a better source (T37) |
+| C4 | What was the tide doing, and which side did it help? | Tide direction and strength from the archived models, and which side it favoured | `environment.py` | Not built | A model, not a measurement. Say so |
+| E1 | Were we late, or slow through the gate? | Seconds behind the group through the gate, and speed at crossing | `start.py` | Ready | Late is not always wrong |
+| E2 | Did we get rolled? | Boats that started beside us and were ahead after 120 s | `start.py` | Partly | Measured, but needs its own rule |
+| E3 | Did we have to tack away early? | First tack earlier than the group, and what it cost | `start.py` | Partly | GPS shows that we tacked, not that we had to |
+| E4 | Did we sail the headers? | Time on headers, by tack | `tacks.py`, `windcheck.py` | Ready | Only where a shift is clear |
+| E5 | Did we tack too much? | Tacks on each beat against the group | `tacks.py` | Ready |  |
+| E6 | Did we bang a corner? | Reached the edge of the course well before the mark, on the side that lost | `courseside.py`, `laylines.py` | Not built | Needs a limit for "corner" |
+| E7 | Were we too low, or pinching? | Angle to the wind against the group, with progress to say if it cost us | `straightline.py` | Partly | Low just after a mark needs its own check |
+| E8 | Did we overstand? | Count, time and extra distance past the layline | `laylines.py` | Ready | Short ones left out |
+| E9 | Did we come in with extra tacks to do? | Tacks still to make from 300 m, against the group | `topcone.py` | Ready |  |
+| E10 | Were we wide in or slow out? | Width in, width out and speed out at each mark, against the group | `roundings.py` | Partly | Widths are measured but have no rule |
+| E11 | Did we take the wrong gate? | Whether the other gate mark was worth more | `gatechoice.py` | Partly | Rests on an estimated wind direction |
+| E12 | Were we too high or too low? | Angle downwind against the group, with progress | `straightline.py` | Ready |  |
+| E13 | Did we gybe too much? | Gybes on each run against the group | `gybes.py` | Ready |  |
+| E14 | Did we go the wrong way? | Side of the run, where one side clearly paid | `gybes.py` | Ready | Often neither side clearly paid |
+| E15 | Did we have any slow tacks or gybes? | Any tack or gybe well over our own usual cost | `turncost.py` | Ready | One tack is good to about 4 m, one gybe to about 10 m |
+| E16 | Which mistake hurt most? | The costliest mistake, in seconds, with nothing counted twice | `timesplit.py` | Not built | Costs overlap today |
+| E17 | How do we fix it? | One line of advice for each kind of mistake, from a fixed list | none | Not built | The owner approves the wording |
+| H1 | Which mistakes keep coming back? | Measures that go the same way in most races, more often than luck would | `habits.py` | Ready | Races on one day share the wind |
+| H2 | Which one costs us the most? | The repeating mistake with the largest usual cost in seconds | `habits.py` | Partly | No cost has repeated often enough yet |
+| H3 | Are we getting better or worse at it? | Each repeating mistake over time, race by race | `habits.py` | Not built | Needs more events |
+| H4 | What do we do well every time? | Measures where we beat the group in most races | `habits.py` | Partly | Computed the same way, not shown as strengths |
+| H5 | What should we practice next? | At most two things, taken from H1 and H2 | `habits.py` | Ready | May say nothing repeats |
 
+Of 42 questions, 19 are ready, 16 partly and 7 not built.
 
-## T09 moving gate and observed limit-passage contract (R06)
-- Time-matched guard and limit tracks drive the proposed gate. The guard track is a separately identified viewer endpoint, not inferred from rabbit trajectory; match the rabbit independently. The primary geometric opening is a supported close passage of the observed limit track with outward motion; preserve the unofficial viewer start independently. The actual legal mark/guard roles, official signal, gate closure and committee appointment must be reviewed. A viewer timestamp outside tracking range must fail explicitly; any track-only recovery is separate and cannot silently replace it.
-- Configurable role mappings, gap limits, passage windows, proximity/departure and slow/return thresholds are retained with input hashes. Solve moving finite-line crossings between jointly supported observations with approach/departure signs and ground-course proxies; store source IDs and original ordinals for boat, guard and limit. Unavailable/ambiguous crossings stay unresolved, never infer OCS or DNS. The same passage regression must run on all ten races. See [T09 evidence](validation/gate-regression.md).
+## Done when
 
+- Every question R1 to H5 gives an answer or "can't call it" for Race 1, twice, with identical words.
+- The owner has read the Race 1 debrief and agreed or corrected each line.
 
-- R04.2: Wind sources beyond the five Solent stations are being looked into (T37). Each added source SHALL be labelled measured, modelled or estimated from the fleet, and tested against the stations before any answer uses it. See [wind source search](validation/wind-source-search.md). Added 2026-12-25 at the owner's request.
+## Set aside for now
 
-
-## R11 - Sailing analysis measures (mandatory)
-
-Added 2026-12-24 from the owner's direction and the [analysis gap review](analysis-gap-review.md). Items marked **owner priority** come first.
-
-Common rules for every R11 measure:
-- Report per leg and for the race, for the subject, the overall top 15 and the race top 15, naming contributing boats and sample size (R02).
-- Link every value to its source fixes, method version and configuration. Never bridge gaps; report unsupported time as unknown instead of dropping it.
-- Port and starboard are inferred from which of the fleet's two courses a boat is on. Where a leg has no two clear sides, the tack is unknown.
-- Use ground speed and ground track. Do not describe a result as speed through the water, heading or measured wind.
-
-| ID | SHALL | Task |
-|---|---|---|
-| R11.1 | Report time and distance on port, on starboard, in maneuvers and unknown. The parts sum to the leg total | T21 |
-| R11.2 | Report straight-line speed, angle and progress separately for port and starboard, upwind and downwind, with maneuvers excluded, and show any difference between tacks | T22 |
-| R11.3 | Report metres and seconds lost per maneuver against a declared benchmark, with entry, minimum and exit speed and turn rate, and compare port-to-starboard with starboard-to-port turns. Losses here SHALL NOT be counted again in R03 | T23 |
-| R11.4 | Report distance sailed against leg length and cohort | T24 |
-| R11.5 | Report rank at each mark and places gained or lost on each leg | T25 |
-| R11.6 | Report start performance: time after the gate opened, position along the gate, speed at crossing, and gap to the leader at the start and after 30, 60 and 120 s | T26 |
-| R11.7 | **Owner priority.** Report headers and lifts: when each shift reached the boat, share of time on the lifted tack, and how long the boat stayed on a header. For every tack, colour the track and say in plain words how long we think the boat was on a header, with wind arrows on the track; word it as an estimate. Requires a supported shift estimate (R04); otherwise unknown | T27, T11c |
-| R11.8 | **Owner priority.** Report how many times the boat overstood, for how long, and the extra metres and seconds sailed. Short overstands are not important: those below a configurable threshold SHALL be left out of the count and findings but kept in the evidence. State layline uncertainty, and distinguish a late shift from overstanding where supported | T28 |
-| R11.9 | **Owner priority.** Analyse the top of the cone, the last 300-400 m to the windward mark (configurable): whether the boat entered from the left or the right, looking upwind, and its time, distance, tacks, overstand and places gained or lost from there to the mark, compared with the cohort and with boats entering from the other side | T34 |
-| R11.10 | Report time and distance left and right of the rhumb line, looking upwind on beats | T29 |
-| R11.11 | Compare two chosen boats, splitting the gain into forward, sideways and toward-the-mark parts | T30 |
-| R11.12 | Report best speed sustained over set durations, none shorter than fix spacing supports | T31 |
-| R11.13 | Apply one shared filter for leg type, tack and maneuvers to every results view | T32 |
-| R11.14 | Combine the same measures across races without mixing cohorts or hiding missing races | T33 |
-
-Open parameters, not to be assumed silently:
-- The threshold for a short overstand (R11.8). TBD by the owner.
-- The top-of-cone distance (R11.9). Proposed: report both 300 m and 400 m until the owner picks one.
-- "Last 300-400 m" is read as the approach to each windward mark. To be confirmed by the owner.
+Not part of the debrief. The details are in the archive: the developer dashboard and tutorial (R10), the wind-relative gap measures and boat lengths (R03), comparing two chosen boats (R11.11), best held speed (R11.12), shared filters (R11.13), a polar, and a best possible route with hindsight, which needs a wind map that no source supports yet.
