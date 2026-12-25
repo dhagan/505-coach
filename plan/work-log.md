@@ -296,3 +296,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner removed the good, OK and bad line. 17 lines now. How the debrief words a good or bad result is undecided, for T38.
 - Line 6 agreed: compare with the race top 15; the leaders are the first three home.
 - Correction from the owner: the leaders are not the first three home. They are the top 15 in each race and the top 15 in the final results. The matching line in Decisions was folded in.
+- Owner added line 18: leave out inverted races, where five or more of the leaders finished more than ten places below their average. Taken here as the overall top 15 and their average over the nine Hayling races, by GPS places. One-off check: Race 9 is inverted (5 of the 13 with a finish). Race 2 is next with 4 of 14; every other race has 1 or 2. Boats without a GPS finish were not counted, and one more in Race 2 would tip it. Not built yet; added to T44.
