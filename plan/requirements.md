@@ -26,10 +26,10 @@ Debrief analysis is derived by track analysis, not AI.
 
 How it went, leg by leg. One short line each.
 
-1. Result: place and time behind the winner, then place and gap at each mark
-2. The start
-3. The first two minutes
-4. The first beat
+1. Result: place and time behind winner, then place and gap at each mark
+2. Start
+3. First two minutes
+4. First beat
 5. Top of the cone
 6. Mark roundings
 7. Upwind
