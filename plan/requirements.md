@@ -12,7 +12,7 @@
 
 Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
-## How we show it
+## How it works
 
 Debrief analysis is derived by track analysis, not AI.
 
