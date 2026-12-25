@@ -18,15 +18,28 @@
 14. Same-day debrief.
 15. GPS only. Speed is over the ground.
 
-## Tracks
+## Decisions
 
-- Keep the originals untouched and private.
+**Event graph and data**
+- The JSON track event graph stays as it is, and stays readable by a person. The debrief reads from it and doesn't change it.
+- JSON for now. No graph database without evidence we need one.
+- Every number traces back to its track points: point numbers, UTC times, units, confidence and method version.
+- Anything missing says why.
+- Keep the original tracks untouched and private.
 - Never measure across a GPS gap.
-- Every number traces back to its track points.
+
+**Sailing**
+- Our boat is USA 9252.
+- Two groups, kept apart: the race top 15 and the published overall top 15.
+- Check the gate boat against the event rules and its track.
+- Speed toward the mark and speed upwind are different things. Say which.
+- Judge a tack or gybe on the way in, the turn and the way out.
 - Overstanding under 10 seconds doesn't count. *Proposed*
 - Top of the cone is the last 300 m. *Proposed*
 
 ## How each question is worked out
+
+*Locked by the owner, 2026-12-25. Change it only when the owner says so.*
 
 **Ready**: measured, needs its rule and words. **Partly**: some measuring missing. Nothing has been checked by hand yet.
 
