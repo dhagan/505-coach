@@ -18,7 +18,9 @@ Short, in boat park language. The code measures the tracks and fixed rules pick 
 
 | Question | Answer | How we know | How sure |
 |---|---|---|---|
-| Did we gybe too much? | Yes, 3 to their 1 | Counted from the tracks | Not tested yet |
+| Did we gybe too much? | Yes, 3 to their 1 | Counted from the tracks | 95% |
+
+*Example only. The 95% shows the layout, it is not a real score.*
 
 ### Part 1: How did we do?
 
@@ -118,7 +120,7 @@ Still open for part 2:
 
 Part 5 is a proposal, not agreed yet.
 
-"How sure" is a percentage from testing the code, such as how often it was right on turns checked by hand. Until then it says "not tested yet", never a made-up number.
+"How sure" is a percentage from testing the code, such as how often it was right on turns checked by hand. Until there is a real score the box stays empty, never a made-up number.
 
 Status: **first draft, 2026-12-25. Nothing here is agreed until the owner has been through it.**
 
