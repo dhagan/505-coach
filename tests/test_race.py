@@ -201,6 +201,11 @@ class PrepareTest(RaceCase):
         self.assertEqual(len(race.unanswered(dict(legs=[leg(1, "run")]))), 1)
         self.assertEqual(race.unanswered(dict(legs=[leg(1, "beat", "supported")])), [])
 
+    def test_warns_when_a_mark_time_is_far_from_the_viewers(self):
+        row = lambda name, worst: dict(name=name, max_absolute_s=worst)
+        self.assertEqual(race.disagreements(dict(controls=[row("Mark 1", 9), row("Finish", None)])), [])
+        self.assertIn("at: Gate 3.", race.disagreements(dict(controls=[row("Mark 1", 9), row("Gate 3", 3890)]))[0])
+
     def test_command_stops_without_a_traceback(self):
         with mock.patch("sys.argv", ["race", str(self.base / "nowhere")]), \
                 mock.patch("sys.stdout", mock.Mock()), self.assertRaises(SystemExit) as caught:

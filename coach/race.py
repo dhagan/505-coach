@@ -200,6 +200,13 @@ def unanswered(tacks):
                    "the same wind shift."] if unclear else [])
 
 
+def disagreements(check, limit_s=60):
+    """Marks where at least one boat's time is far from the viewer's, so one of the two is wrong."""
+    marks = [c["name"] for c in check["controls"] if c["max_absolute_s"] is not None and c["max_absolute_s"] > limit_s]
+    return [f"At least one boat's time is more than {limit_s} s from the race viewer's at: {', '.join(dict.fromkeys(marks))}. "
+            "Check a boat's legs before relying on them."] if marks else []
+
+
 def page_flags(root=ROOT):
     """Analyses the results page accepts, from its own command line."""
     p, _ = execute(root, ["-m", "coach.results", "--help"])
@@ -260,12 +267,12 @@ def build(tracks, course=None, root=ROOT, say=print):
     replay = output_path(folder, next(s for s in stages if s.name == "replay")) if "replay" in ready else None
     missing = [f"{s.title}: {explain(states[s.name])}" for s in stages
                if s.name in states and states[s.name]["manifest"] and s.name not in ready]
-    unknown = unanswered(json.loads(output_path(folder, next(s for s in stages if s.name == "tacks")).read_text(
-        encoding="utf-8"))) if "tacks" in ready else []
+    load = lambda name: json.loads(output_path(folder, next(s for s in stages if s.name == name)).read_text(encoding="utf-8"))
+    unknown = (unanswered(load("tacks")) if "tacks" in ready else []) + (
+        disagreements(load("split_check")) if "split_check" in ready else [])
     if problem:
         missing.append(f"Results page: {problem}")
-    cohorts = json.loads(output_path(folder, next(s for s in stages if s.name == "cohorts")).read_text(
-        encoding="utf-8")) if "cohorts" in ready else {}
+    cohorts = load("cohorts") if "cohorts" in ready else {}
     record = dict(
         schema_version=SCHEMA, id=race["id"], event=race["event"], race=race["race"],
         started_utc=started.isoformat(timespec="seconds").replace("+00:00", "Z"),
