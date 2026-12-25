@@ -17,7 +17,7 @@ Canonical actionable backlog. Architecture: architecture-draft.md. History: work
 - [ ] T11 Integrate environmental context and evaluate fleet wind inference and uncertainty (R04/R09); use current predictions as explicitly uncertain context, not GPS-derived truth.
 - [ ] T12 Build empirical polar and benchmark cohorts (R02).
 - [ ] T13 Compute comparable-progress gaps and nonoverlapping loss windows; test 9252 Race 1 leg 4 hypothesis (R03).
-- [ ] T14 Generate ranked evidence and answer the debrief questions (R07, R12); built through T38-T46.
+- [ ] T14 Generate ranked evidence and answer the debrief questions (R07); built through T38-T46.
 - [ ] T15 Measure upload-to-debrief elapsed time (R08).
 - [ ] T16 Developer dashboard, dependency tracking, reproducibility tutorial (R10).
 - [ ] T20 Sailor results workspace: linked race/leg/boat/cohort, gap, event, gate, wind/current, polar, results and debrief views (R01–R09); see acceptance breakdown below.
@@ -90,11 +90,11 @@ Build order: T21, T22, T28, T34, T23; T11c alongside, then T27; T32 connects the
 
 ### Debrief tasks added 2026-12-25
 
-From the owner's interview: [requirements.md](requirements.md), specified as R12. Question IDs such as E6 are the debrief's.
+From the owner's interview: [requirements.md](requirements.md), worked out in the [specification](specification.md). Question IDs such as E6 are the debrief's.
 
 | Task | Priority | Depends on | Exit evidence |
 |---|---|---|---|
-| T38 Debrief rules and words | P0 | T21-T34 | One versioned file of rules and sentences; code that turns the measurements into question, answer, how we know and how sure; byte-identical on a second run; "can't call it" tested for every question. Answers all questions marked Ready in R12 |
+| T38 Debrief rules and words | P0 | T21-T34 | One versioned file of rules and sentences; code that turns the measurements into question, answer, how we know and how sure; byte-identical on a second run; "can't call it" tested for every question. Answers all questions marked Ready in the specification |
 | T39 Result and leaders (R1, L1-L7) | P0 | T38 | Gap to the winner at each mark; the leaders' start, sides, gains, top of the cone, turns and gate summed up; their tracks drawn over ours for each leg |
 | T40 Missing mistakes (E2, E3, E6, E7, E10, E11) | P0 | T38 | Rolled at the start, early first tack, banged a corner, low just after a mark, wide at a mark and wrong gate, each with a made-up case that triggers it and one that does not |
 | T41 Biggest mistake and the fix (E16, E17) | P0 | T38, T40 | Mistakes ranked by seconds with no loss counted twice, the rest shown as "can't explain"; advice list approved by the owner |
