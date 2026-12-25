@@ -278,3 +278,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - R07, which asked the software to generate questions, is replaced by R12: answers from fixed rules and no AI.
 - Proposed, not chosen by the owner: leaders are the first three finishers; the good, OK and bad rule; the test for a mistake. No code was written.
 - Specification rules now run 1 to 15. They were R12.1 to R12.9, then the kept rules R01, R02, R04, R06, R08 and R09 as 10 to 15. Older notes that say R12 mean rules 1 to 9.
+- Specification rules trimmed to one short line each at the owner's request. The fuller wording is in commit history and the archive.

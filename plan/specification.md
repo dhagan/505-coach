@@ -1,40 +1,34 @@
 # Debrief specification
 
-How the debrief in [requirements.md](requirements.md) is worked out. The work to build it is in [tasks.md](tasks.md). Only what applies now is here; the earlier, longer version is in [specification-archive.md](specification-archive.md).
-
-SHALL means it must. *Proposed* means Claude's suggestion, waiting for the owner.
-
 ## Rules
 
-1. No AI. Each answer SHALL come from measured values, a rule and a sentence template kept in one versioned file. The same race SHALL always give the same words.
-2. Every question SHALL show one line: question, answer, how we know, how sure. The answer opens the place on the track where there is one.
-3. Where support is missing the answer SHALL be "can't call it" with the reason. It SHALL NOT guess or say what the crew was thinking.
-4. "How sure" SHALL be a percentage from checking the code against answers checked by hand, with the number checked beside it. Until then the box stays empty.
-5. Good, OK and bad: better than the middle boat of the group by more than the measuring error is good, worse by more than it is bad, anything between is OK. *Proposed.*
-6. The group is the race top 15 without us. "The leaders" in S2 are the first three finishers, without us. *Proposed.*
-7. It is a mistake only if it cost more than the measuring error, we could have done it differently, and most of the group did it better. Other losses are listed as "can't explain". *Proposed.*
-8. One loss SHALL NOT be counted under two mistakes.
-9. Short boat park wording. Advice (E17) comes only from a list the owner has approved.
-10. Picking an answer opens the same moment on the map, the speed plot and the evidence.
-11. Name the group and how many boats are in it. Leave us out of our own comparison. Say when a boat has no track, and never swap in another.
-12. Name the wind source: measured, modeled or estimated from the fleet. Where sources disagree, "can't call it". New sources (T37) are tested against the stations first.
-13. The start is a moving gate, not a fixed line. A crossing that cannot be placed stays unknown.
-14. A race's files in, a debrief out, the same day.
-15. The tracks are enough. Speed and angle are over the ground, never called boat speed through the water or measured wind.
+1. No AI. Same race, same words.
+2. One line per question: answer, how we know, how sure.
+3. Not enough to go on? Say "can't call it", and why.
+4. "How sure" is a tested percentage. Not tested, leave it empty.
+5. Good beats the middle boat. Bad is behind it. Too close to tell is OK. *Proposed*
+6. We compare with the race top 15. The leaders are the first three home. *Proposed*
+7. A mistake cost us, was ours to fix, and most of the top 15 avoided it. *Proposed*
+8. Never count the same loss twice.
+9. Boat park wording. Fixes come from an approved list.
+10. Click an answer, see it on the track.
+11. Say who we are compared with, and how many had tracks.
+12. Say where the wind came from: measured, modeled or estimated.
+13. The start is a moving gate, not a line.
+14. Same-day debrief.
+15. GPS only. Speed is over the ground.
 
-## Tracks and evidence
+## Tracks
 
-- Keep the original files, their hashes and their point numbers. Times are in UTC.
-- Never measure across a gap in the GPS. Unknown time is shown as unknown.
-- Every number links to its track points, method version and units.
-- Port and starboard come from which of the fleet's two courses a boat is on.
-- Short overstands are left out of the count. The limit is 10 seconds until the owner sets one.
-- Top of the cone is the last 300 to 400 m to each windward mark, using 300 m until the owner picks.
-- Tracks stay private and out of `docs/`.
+- Keep the originals untouched and private.
+- Never measure across a GPS gap.
+- Every number traces back to its track points.
+- Overstanding under 10 seconds doesn't count. *Proposed*
+- Top of the cone is the last 300 m. *Proposed*
 
 ## How each question is worked out
 
-**Ready** means the measurement exists for our boat, so only the rule and the words are missing. **Partly** means some measuring or summing up is missing. No question has its final rule yet, and nobody has checked the measurements by hand.
+**Ready**: measured, needs its rule and words. **Partly**: some measuring missing. Nothing has been checked by hand yet.
 
 | ID | Question | Measured by | Code | Now | Watch out for |
 |---|---|---|---|---|---|
@@ -90,4 +84,4 @@ Of 42 questions, 19 are ready, 16 partly and 7 not built.
 
 ## Set aside for now
 
-Not part of the debrief. The details are in the archive: the developer dashboard and tutorial, the wind-relative gap measures and boat lengths, comparing two chosen boats, best held speed, shared filters, a polar, and a best possible route with hindsight, which needs a wind map that no source supports yet.
+Developer dashboard, tutorial, two-boat comparison, best held speed, filters, polar, and a best possible route. Details are in the [archive](specification-archive.md).
