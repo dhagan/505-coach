@@ -2,6 +2,8 @@
 
 Private engineering evidence. Status: **implemented; owner review pending**. Nobody has checked these tacks or headers by hand.
 
+**Doubt added 2026-12-24:** wind stations do not back the leg 4 wind shift, so its headers and lifts are doubtful. See [race1-windcheck.md](race1-windcheck.md).
+
 ## Method
 
 `coach/tacks.py`, thresholds in `config/tacks-defaults.json`. Inputs are the T10a event graph and T10b maneuvers, hash-checked.

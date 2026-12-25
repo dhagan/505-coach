@@ -1,0 +1,7 @@
+{
+  "schema_version": "windcheck-config-1",
+  "minimum_reports": 4,
+  "minimum_change_deg": 4,
+  "agreeing_share": 0.5,
+  "minimum_stations": 3
+}

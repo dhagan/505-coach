@@ -2,6 +2,8 @@
 
 Private engineering evidence. Status: **implemented, with a partial answer to question 11 on the results page; owner review pending**. Nobody has checked these by hand. It builds on the headers and lifts in [race1-tacks.md](race1-tacks.md).
 
+**Doubt added 2026-12-24:** only 1 of 5 wind stations turned the same way as the leg 4 drift. See [race1-windcheck.md](race1-windcheck.md).
+
 ## Method
 
 `coach/shifts.py`, thresholds in `config/shifts-defaults.json`. Only beats whose wind shift T21 supports are used.

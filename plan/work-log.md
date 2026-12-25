@@ -177,3 +177,15 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - The early leg 4 finding (about 5 degrees lower at the same speed) is in the evidence only, not on the page. Cause unknown. No result has been reviewed by hand.
 - tasks.md and specification.md statuses are unchanged and await the owner's permission.
 - Next: owner recollection of the first minutes after Gate 3; T24 cost split; other races for shifts and gate timing.
+
+## 2026-12-24 - "Start on everything": T24 time split, wind station check, four parallel sessions
+- Owner said "start on everything" after a list that included updating the task list. Statuses for T11c, T13a, T16a, T22-T29 and T34 updated in tasks.md. specification.md unchanged.
+- Started four sessions on separate files: any race with one command, speed and mark roundings (questions 18, 24), downwind choices (questions 20, 21), and the T16b tutorial. None is merged.
+- T24: added `coach/timesplit.py`. USA 9252 against the other race top 15 boats: sailing further was a clear cost on legs 3, 4 and 5 (about 18, 60 and 28 s); turns were a clear smaller cost on the same legs; speed was not a clear cost on any leg. [Evidence](validation/race1-timesplit.md).
+- Extra distance was checked a second way. Legs 1, 3 and 5 agree. Leg 4 falls from 225 to 137 m with coarser sampling; the likely reason, corner cutting at extra tacks, is untested.
+- T11b: collected the 37 pinned wind and tide files from the owner's hayling-vpp repository. All fingerprints matched, and the environment stage ran here for the first time.
+- T11c, first check: added `coach/windcheck.py`. Only 1 of 5 wind stations turned the same way as the fleet's leg 4 estimate, so the leg 4 headers and drift are marked doubtful on the page and in the evidence. [Evidence](validation/race1-windcheck.md).
+- SAP ideas checked against the code: 2 of 10 built, 4 partly, 4 not built. See [results-pages.md](results-pages.md).
+- Failed attempts: the first distance cross-check stopped on a GPS gap; the first page answer listed gains before a cost, caught by a test; a bracket error in the page script, also caught by a test.
+- Checks: 199 tests, OK (1 skipped, PyArrow absent); browser check 38 pages at two widths, no page errors.
+- Next: merge the four sessions' work once reviewed; then T14 debrief.

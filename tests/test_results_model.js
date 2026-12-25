@@ -190,3 +190,20 @@ test("shift answer describes the wind and never says sooner or later", () => {
   assert.match(M.answer(d(leg("mixed", 1)), {shifts: [{leg: 4, spells: [], turns: []}, {leg: 4, spells: [], turns: [{onto: "average"}]}]}, "shift-response").text, /without one steady drift\. You did not tack off a header\. 0 of your 1 tack began /);
   assert.equal(M.answer(d(leg("drift", -8)), {shifts: []}, "shift-response"), null);
 });
+test("time split names only clear causes, biggest cost first", () => {
+  const part = (seconds, clear = true) => ({seconds, clear});
+  const row = (leg, distance, speed, turns) => ({leg, group: "race", parts: {distance, speed, turns}});
+  const d = {cohort_sizes: {race: 15}, timesplit: {}, boats: [1, 2, 3].map(n => ({sail: "R" + n, in_race_cohort: true, legs: [{leg: 1, name: "a", elapsed_s: 100, supported_distance_m: 400}]}))};
+  const me = rows => ({sail: "ME", legs: [{leg: 1, name: "a", elapsed_s: 120, supported_distance_m: 500}], timesplit: rows});
+  assert.match(M.answer(d, me([row(3, part(18.3), part(-4, false), part(5.6)), row(5, part(28.2), part(-10.6), part(4.2))]), "why-lost").text,
+    /^Sailing further cost 18 s on leg 3, 28 s on leg 5\. Turns cost 6 s on leg 3, 4 s on leg 5\. Better speed gave back 11 s on leg 5\. That is against/);
+  assert.match(M.answer(d, me([row(1, part(9, false), part(0), part(0))]), "why-lost").text, /^Nothing stood out clearly/);
+});
+test("wind stations can cast doubt, lend support or stay silent", () => {
+  const say = c => M.windDoubt({windcheck: {legs: [{leg: 4, stations: [1, 2, 3, 4, 5], same_way: [1], ...c}]}}, 4);
+  assert.equal(say({verdict: "not_backed"}), "1 of 5 nearby wind stations turned the same way on leg 4, so treat this wind shift as doubtful.");
+  assert.match(say({verdict: "backed", same_way: [1, 2, 3]}), /^3 of 5 .*supports this\.$/);
+  assert.match(say({verdict: "unknown"}), /^Too few/);
+  assert.equal(say({verdict: "too_small"}), "");
+  assert.equal(M.windDoubt({}, 4), "");
+});

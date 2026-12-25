@@ -218,6 +218,21 @@ def shifts_fixture(graph, cohorts):
                            for b in boats])
 
 
+def timesplit_fixture(graph, cohorts):
+    boats = [b for b in graph["nodes"] if b["type"] == "boat" and b["fixes"]]
+    part = lambda s, clear=True: dict(seconds=s, error=1.0, clear=clear)
+    return dict(schema_version="timesplit-1", method="m", limitations=["Read distance and speed together."],
+                cohorts={k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")},
+                boat_legs=[dict(sail=b["sail"], source_id=b["source_id"], leg=1, leg_id="l", group="race", boats=["A", "B", "C"],
+                                gap_s=20.0, further_m=100.0, parts=dict(turns=part(2.0, False), distance=part(30.0), speed=part(-12.0)),
+                                turns=3, unmeasured_turns=1, others_unmeasured=0) for b in boats])
+
+
+def windcheck_fixture():
+    return dict(schema_version="windcheck-1", method="m", limitations=["Away from the course."],
+                legs=[dict(leg=1, verdict="not_backed", same_way=["A"], stations=[dict(station=s) for s in "ABCDE"])])
+
+
 class ResultsTest(unittest.TestCase):
     def setUp(self):
         self.obs, self.cohorts, self.graph = fixture()
@@ -329,6 +344,26 @@ class ResultsTest(unittest.TestCase):
                 change(bad)
                 with self.subTest(name + message), self.assertRaisesRegex(ValueError, message):
                     self.build(**{name: bad})
+
+    def test_wind_check_joins(self):
+        self.assertEqual(self.build(windcheck=windcheck_fixture())["windcheck"]["legs"][0]["verdict"], "not_backed")
+        self.assertIsNone(self.build()["windcheck"])
+        with self.assertRaisesRegex(ValueError, "schema"):
+            self.build(windcheck=dict(windcheck_fixture(), schema_version="x"))
+
+    def test_time_split_joins_and_is_checked(self):
+        made = timesplit_fixture(self.graph, self.cohorts)
+        built = self.build(timesplit=made)
+        row = {b["sail"]: b for b in built["boats"]}["GER 2"]["timesplit"][0]
+        self.assertEqual((row["boats"], row["parts"]["distance"]["seconds"]), (3, 30.0))
+        self.assertIsNone(self.build()["timesplit"])
+        for message, change in {"schema": lambda d: d.update(schema_version="x"),
+                                "different source track": lambda d: d["boat_legs"][0].update(source_id="x"),
+                                "different cohorts": lambda d: d["cohorts"]["race"].pop()}.items():
+            bad = copy.deepcopy(made)
+            change(bad)
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                self.build(timesplit=bad)
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_page_scripts_parse(self):

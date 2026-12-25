@@ -118,11 +118,19 @@ RACE1 = (
           ("@tacks", "@cohorts", "@out"), "shifts.json", {}, ("tacks", "cohorts"),
           ("config/shifts-defaults.json",),
           docs=("plan/validation/race1-shifts.md",)),
+    Stage("timesplit", "Where the time went", "T24", "coach.timesplit",
+          ("@legs", "@turncost", "@cohorts", "@out"), "timesplit.json", {}, ("legs", "turncost", "cohorts"),
+          ("config/timesplit-defaults.json",),
+          docs=("plan/validation/race1-timesplit.md",)),
     Stage("environment", "Wind and tide", "T11b", "coach.environment_batch",
           ("@sources", "@files", "@out"), "environment/",
           {"sources": Input("repo", "config/hayling-environment-sources.json"),
            "files": Input("environment", "", "*")},
           docs=("plan/validation/environment-source-inventory.md",)),
+    Stage("windcheck", "Do the wind stations agree?", "T11c", "coach.windcheck",
+          ("@tacks", "@environment", "@out"), "windcheck.json", {}, ("tacks", "environment"),
+          ("config/windcheck-defaults.json",),
+          docs=("plan/validation/race1-windcheck.md",)),
 )
 
 

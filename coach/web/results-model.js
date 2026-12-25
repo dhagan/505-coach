@@ -171,6 +171,14 @@ const ResultsModel = (() => {
     return {value: x[key], clear: Math.abs(x[key]) >= 2 * error};
   }
 
+  /* What nearby wind stations say about the fleet's estimate on one beat, or "" when nothing was checked. */
+  function windDoubt(data, leg) {
+    const c = data.windcheck && data.windcheck.legs.find(l => l.leg === leg), n = c ? c.stations.length : 0;
+    if (!c || c.verdict === "too_small") return "";
+    if (c.verdict === "unknown") return "Too few wind stations reported during leg " + leg + " to check this.";
+    return c.same_way.length + " of " + n + " nearby wind stations turned the same way on leg " + leg + (c.verdict === "backed" ? ", which supports this." : ", so treat this wind shift as doubtful.");
+  }
+
   /* Short answers to the coaching questions, or null where nothing can answer yet. */
   function answer(data, boat, id) {
     const top = "the race top " + data.cohort_sizes.race, partly = (text, missing) => ({state: "partly", text, missing});
@@ -186,6 +194,18 @@ const ResultsModel = (() => {
         const worst = gaps.slice().sort((a, b) => b.seconds - a.seconds).filter(g => g.seconds >= 1).slice(0, 2);
         return partly(!worst.length ? "No leg was slower than the middle of " + top + "." : worst.map(g => g.name.replace(": ", " (") + ") took " + more(g.seconds, "s", "longer", "less")).join(", and ") +
           ", compared with the middle of " + top + ".", "Boats that sailed at other times had other wind.");
+      }
+      if (data.timesplit) {
+        const rows = boat.timesplit.filter(r => r.group === "race"), names = {distance: ["sailing further", "a shorter route"], turns: ["turns", "cheaper turns"], speed: ["slower speed", "better speed"]};
+        if (!rows.length) return null;
+        const found = Object.entries(names).flatMap(([part, [cost, saved]]) => [[1, cost + " cost "], [-1, saved + " gave back "]].map(([sign, words]) => {
+          const hit = rows.filter(r => r.parts[part].clear && sign * r.parts[part].seconds >= 2);
+          return {cost: sign > 0, size: hit.reduce((n, r) => n + Math.abs(r.parts[part].seconds), 0),
+            text: hit.length && words + hit.map(r => sized(r.parts[part].seconds, "s", 0) + " on leg " + r.leg).join(", ")};
+        })).filter(x => x.text).sort((a, b) => b.cost - a.cost || b.size - a.size);
+        const text = found.map(x => x.text[0].toUpperCase() + x.text.slice(1) + ".").join(" ");
+        return partly(text ? text + " That is against the average of the other boats in " + top + "." : "Nothing stood out clearly against the other boats in " + top + ".",
+          "Sailing low and fast shows up as extra distance and better speed, so read those two together. Boats at other times had other wind and tide.");
       }
       const total = gaps.reduce((n, g) => n + g.metres, 0), big = gaps.reduce((a, b) => b.metres > a.metres ? b : a);
       return partly("Over " + gaps.length + " legs you sailed " + more(total, "m", "further", "less") + " than the middle of " + top +
@@ -204,7 +224,7 @@ const ResultsModel = (() => {
       const rows = boat.tacks.filter(r => data.tacks.legs.find(l => l.leg === r.leg).shift_status === "supported");
       const add = k => rows.reduce((n, r) => n + r.tacks.reduce((m, t) => m + t.state_seconds[k], 0), 0), known = add("header") + add("lift") + add("average");
       if (!known) return null;
-      return partly("On leg " + rows.map(r => r.leg).join(" and ") + ", about " + about(add("header")) + " out of " + duration(known) + ".", "The other beats had no clear wind shift.");
+      return partly("On leg " + rows.map(r => r.leg).join(" and ") + ", about " + about(add("header")) + " out of " + duration(known) + ".", ["The other beats had no clear wind shift.", ...rows.map(r => windDoubt(data, r.leg))].filter(Boolean).join(" "));
     }
     if (id === "shift-response" && data.shifts) {
       const rows = boat.shifts.filter(r => r.turns.length || r.spells.length);
@@ -218,7 +238,7 @@ const ResultsModel = (() => {
       }).join(" "), "We cannot say if that was sooner or later than the top boats. " + rows.map(r => {
         const n = data.shifts.typical.find(x => x.leg === r.leg && x.group === "race").tacked;
         return "On leg " + r.leg + " they tacked off only " + n + (n === 1 ? " header" : " headers");
-      }).join(", and ") + ", too few to compare.");
+      }).join(", and ") + ", too few to compare." + rows.map(r => " " + windDoubt(data, r.leg)).join("").trimEnd());
     }
     if (id === "tack-count" && data.straightline) {
       const rivals = data.boats.filter(b => b.in_race_cohort && b.sail !== boat.sail);
@@ -319,6 +339,6 @@ const ResultsModel = (() => {
   const clock = us => new Date(Math.round(us / 1e6) * 1000).toISOString().slice(11, 19);
   /* Rounds down so that incomplete coverage never reads as 100%. */
   const percent = x => x === 1 ? "100%" : (Math.floor(x * 1000) / 10).toFixed(1) + "%";
-  return {WHOLE, LABELS, create, resolve, unpack, eventNote, legNote, legName, trackReason, duration, clock, percent, windAt, tackNote, legGaps, placeLoss, answer};
+  return {WHOLE, LABELS, create, resolve, unpack, eventNote, legNote, legName, trackReason, duration, clock, percent, windAt, tackNote, legGaps, placeLoss, windDoubt, answer};
 })();
 if (typeof module !== "undefined") module.exports = ResultsModel;

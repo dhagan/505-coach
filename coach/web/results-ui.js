@@ -175,6 +175,19 @@
       el("h3", {}, "Times")];
   }
 
+  function timePart(boat) {
+    if (!data.timesplit) return [];
+    const rows = boat.timesplit.filter(r => r.group === "race"), gap = v => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(0) + " s";
+    const cell = p => el("td", {}, Math.abs(p.seconds) < .5 ? "0 s" : gap(p.seconds), p.clear || Math.abs(p.seconds) < .5 ? "" : span("muted", " (not clear)"));
+    return [el("h3", {}, "Where the time went"), !rows.length ? el("p", {}, "There is not enough GPS to split this boat's time.") :
+      el("div", {className: "scroll"}, el("table", {className: "small num", "data-timesplit": ""},
+        el("thead", {}, el("tr", {}, ...["Leg", "In all", "Sailing further", "Speed", "Turns", "Extra distance", "Boats compared"].map(h => el("th", {scope: "col"}, h)))),
+        el("tbody", {}, ...rows.map(r => el("tr", {}, el("th", {scope: "row"}, "Leg " + r.leg), el("td", {}, gap(r.gap_s)), cell(r.parts.distance), cell(r.parts.speed),
+          el("td", {}, ...cell(r.parts.turns).childNodes, r.unmeasured_turns ? span("muted", " (" + r.unmeasured_turns + " of " + r.turns + " not measured)") : ""),
+          el("td", {}, (r.further_m < 0 ? "\u2212" : "+") + Math.abs(r.further_m).toFixed(0) + " m"), el("td", {}, r.boats)))))),
+      el("p", {className: "small muted"}, "Plus means it cost you time against the average of the other boats in the race top " + data.cohort_sizes.race + "; minus means you gained. Not clear means the difference is within the spread between those boats. " + data.timesplit.limitations.join(" "))];
+  }
+
   function legs(s) {
     const boat = store.boat(), other = s.compare && store.boat(s.compare);
     if (!boat.legs.length) { fill("legs", el("p", {}, M.trackReason(boat) + " There are no legs to show.")); return; }
@@ -196,7 +209,7 @@
       el("td", {className: "num"}, e.boat_ordinals ? e.boat_ordinals.join(", ") : "None"),
       el("td", {className: "num"}, e.bracket_us ? e.bracket_us.map(M.clock).join(" to ") : "None"),
       el("td", {}, e.status + (e.reason ? ": " + e.reason : ""))));
-    fill("legs", ...placesPart(boat), el("p", {className: "muted small"}, "In course order. Choose a leg or mark to set it for the whole page. All of these are unofficial and " + data.review_status + "."),
+    fill("legs", ...timePart(boat), ...placesPart(boat), el("p", {className: "muted small"}, "In course order. Choose a leg or mark to set it for the whole page. All of these are unofficial and " + data.review_status + "."),
       el("ol", {className: "rows course"}, ...rows),
       el("details", {}, el("summary", {}, "GPS records behind these times"),
         el("div", {className: "scroll"}, el("table", {className: "small"},
@@ -486,6 +499,7 @@
           el("p", {}, leg.kind !== "beat" ? "Headers and lifts are estimated on beats only." : leg.shift_status !== "supported" ?
             "We cannot say when you were on a header here. Port and starboard boats did not swing together, so no wind shift is clear. The arrows show the average wind only." :
             "We think you were on a header for about " + M.duration(Math.round(total("header") / 10) * 10) + " and a lift for about " + M.duration(Math.round(total("lift") / 10) * 10) + ", out of " + M.duration(known) + " we could judge."),
+          leg.shift_status === "supported" && M.windDoubt(data, row.leg) ? el("p", {"data-winddoubt": ""}, M.windDoubt(data, row.leg)) : "",
           el("div", {className: "legend small"}, ...["header", "lift", "average", "unknown"].map(k => el("span", {}, el("i", {className: "key b-" + k}), STATE[k])), el("span", {}, "↓ Wind")),
           el("div", {className: "plots"},
             el("div", {}, el("h4", {}, "Track, with the average wind from the top"), beatMap(boat, row, leg)),
@@ -504,7 +518,7 @@
       el("h3", {}, "Overstanding the windward mark"), ...overstands(boat),
       el("h3", {}, "Top of the beat"), ...topOfBeat(boat),
       el("h3", {}, "Straight-line speed on each tack"), ...straightLine(boat),
-      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.concat(data.straightline ? data.straightline.limitations : [], data.laylines ? data.laylines.limitations : [], data.topcone ? data.topcone.limitations : [], data.courseside ? data.courseside.limitations : [], data.shifts ? data.shifts.limitations : []).map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
+      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.concat(data.straightline ? data.straightline.limitations : [], data.laylines ? data.laylines.limitations : [], data.topcone ? data.topcone.limitations : [], data.courseside ? data.courseside.limitations : [], data.shifts ? data.shifts.limitations : [], data.windcheck ? data.windcheck.limitations : []).map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
     if (focus) box.querySelector('[data-tack="' + focus + '"]')?.focus();
   }
 
