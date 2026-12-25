@@ -68,6 +68,9 @@ No required video, inferred sailor intent, or mandatory instrument telemetry. Ha
 - Configurable role mappings, gap limits, passage windows, proximity/departure and slow/return thresholds are retained with input hashes. Solve moving finite-line crossings between jointly supported observations with approach/departure signs and ground-course proxies; store source IDs and original ordinals for boat, guard and limit. Unavailable/ambiguous crossings stay unresolved, never infer OCS or DNS. The same passage regression must run on all ten races. See [T09 evidence](validation/gate-regression.md).
 
 
+- R04.2: Wind sources beyond the five Solent stations are being looked into (T37). Each added source SHALL be labelled measured, modelled or estimated from the fleet, and tested against the stations before any answer uses it. See [wind source search](validation/wind-source-search.md). Added 2026-12-25 at the owner's request.
+
+
 ## R11 - Sailing analysis measures (mandatory)
 
 Added 2026-12-24 from the owner's direction and the [analysis gap review](analysis-gap-review.md). Items marked **owner priority** come first.

@@ -84,6 +84,7 @@ Specified as R11 in [specification.md](specification.md), from the [analysis gap
 | T34 Top of the cone (owner priority) — FIRST VERSION; owner review pending ([evidence](validation/race1-topcone.md)) | P0 | T10b, T21, T28 | The last 300-400 m to the windward mark (distance configurable): did we enter from the left or the right, looking upwind; and how did we do from there to the mark: time, distance, tacks, overstand and places gained or lost, against the cohort and against boats entering from the other side |
 | T35 Specify the new analyses | P0 | T21-T34 defined | R11 in the specification, with every task above mapped to a requirement. DONE |
 | T36 GitHub build and page checks — DONE | P1 | T16a, T20a | Every push builds the results, replay, dashboard and home pages from made-up data and checks them in a browser at desktop and phone width; fails if private tracks are committed |
+| T37 Deep search for other wind sources (owner request) — DESK SEARCH DONE; requests to people and testing open ([evidence](validation/wind-source-search.md)) | P0 | T11a | Every source beyond the five Solent stations listed with coverage of the race days, detail and access; the useful ones tested against the stations before use; wind log and station 418 requested by the owner |
 
 Build order: T21, T22, T28, T34, T23; T11c alongside, then T27; T32 connects them to the results screen. The rest feed T13, T14 and T20b.
 
