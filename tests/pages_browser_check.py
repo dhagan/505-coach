@@ -38,7 +38,8 @@ def build(site):
                                     turncost=test_results.turncost_fixture(made[2], made[1]),
                                     start=test_results.start_fixture(made[2], made[1]),
                                     courseside=test_results.courseside_fixture(made[2], made[1]),
-                                    places=test_results.places_fixture(made[2], made[1]))
+                                    places=test_results.places_fixture(made[2], made[1]),
+                                    shifts=test_results.shifts_fixture(made[2], made[1]))
     results.write_private(private / "results.html", results.render_html(payload))
     observations, cohorts = test_replay.fixture()
     page = replay.render_html(replay.build_payload(observations, cohorts, ["GER 2", "GBR 4"]))
@@ -106,6 +107,8 @@ def check(site, channel=None):
                     assert page.locator("#summary").inner_text().strip()
                 go("/0/.private/results.html")
                 assert page.locator("#questions [data-question]").count() == 25
+                page.locator("#boat").select_option("USA 1")
+                assert "one slow drift of about 8 degrees to the left" in page.locator("#questions").inner_text()
                 go("/0/.private/results.html#legs")
                 page.reload()
                 page.locator("#boat").select_option("USA 1")

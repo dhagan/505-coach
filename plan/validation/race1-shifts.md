@@ -1,6 +1,6 @@
 # T27 - Race 1, answering the wind shifts
 
-Private engineering evidence. Status: **implemented, not yet on the results page; owner review pending**. Nobody has checked these by hand. It builds on the headers and lifts in [race1-tacks.md](race1-tacks.md).
+Private engineering evidence. Status: **implemented, with a partial answer to question 11 on the results page; owner review pending**. Nobody has checked these by hand. It builds on the headers and lifts in [race1-tacks.md](race1-tacks.md).
 
 ## Method
 

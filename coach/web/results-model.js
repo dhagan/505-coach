@@ -206,6 +206,20 @@ const ResultsModel = (() => {
       if (!known) return null;
       return partly("On leg " + rows.map(r => r.leg).join(" and ") + ", about " + about(add("header")) + " out of " + duration(known) + ".", "The other beats had no clear wind shift.");
     }
+    if (id === "shift-response" && data.shifts) {
+      const rows = boat.shifts.filter(r => r.turns.length || r.spells.length);
+      if (!rows.length) return null;
+      return partly(rows.map(r => {
+        const w = data.shifts.legs.find(l => l.leg === r.leg).wind, t = data.shifts.typical.find(x => x.leg === r.leg && x.group === "race");
+        const waits = r.spells.filter(s => s.ended === "tacked").map(s => duration(s.wait_s)), all = Object.values(t.onto).reduce((a, b) => a + b, 0);
+        return "Leg " + r.leg + ": " + (w.kind === "drift" ? "the wind made one slow drift of about " + sized(w.drift_deg, "degrees", 0) + " to the " + (w.drift_deg < 0 ? "left" : "right") + ", not separate shifts." : "the wind moved about without one steady drift.") +
+          (waits.length ? " You tacked " + waits.join(" and ") + " after a header first showed." : " You did not tack off a header.") +
+          (r.turns.length ? " " + r.turns.filter(x => x.onto === "lift").length + " of your " + r.turns.length + (r.turns.length === 1 ? " tack" : " tacks") + " began on a lift" + (all ? ", against " + t.onto.lift + " of " + all + " for " + top : "") + "." : "");
+      }).join(" "), "We cannot say if that was sooner or later than the top boats. " + rows.map(r => {
+        const n = data.shifts.typical.find(x => x.leg === r.leg && x.group === "race").tacked;
+        return "On leg " + r.leg + " they tacked off only " + n + (n === 1 ? " header" : " headers");
+      }).join(", and ") + ", too few to compare.");
+    }
     if (id === "tack-count" && data.straightline) {
       const rivals = data.boats.filter(b => b.in_race_cohort && b.sail !== boat.sail);
       const parts = boat.straight_legs.filter(x => x.kind === "beat").flatMap(x => {

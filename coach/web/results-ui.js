@@ -504,7 +504,7 @@
       el("h3", {}, "Overstanding the windward mark"), ...overstands(boat),
       el("h3", {}, "Top of the beat"), ...topOfBeat(boat),
       el("h3", {}, "Straight-line speed on each tack"), ...straightLine(boat),
-      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.concat(data.straightline ? data.straightline.limitations : [], data.laylines ? data.laylines.limitations : [], data.topcone ? data.topcone.limitations : [], data.courseside ? data.courseside.limitations : []).map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
+      el("h3", {}, "Before you rely on this"), el("ul", {}, ...data.tacks.limitations.concat(data.straightline ? data.straightline.limitations : [], data.laylines ? data.laylines.limitations : [], data.topcone ? data.topcone.limitations : [], data.courseside ? data.courseside.limitations : [], data.shifts ? data.shifts.limitations : []).map(t => el("li", {}, t)), el("li", {}, "Nobody has checked these tacks by hand yet.")));
     if (focus) box.querySelector('[data-tack="' + focus + '"]')?.focus();
   }
 

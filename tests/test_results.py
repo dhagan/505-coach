@@ -206,6 +206,18 @@ def places_fixture(graph, cohorts):
                 boat_legs=[x for b in boats for x in (row(b, 1, None, [None, 2, 1]), row(b, 2, 1, [1, 2, 2]))])
 
 
+def shifts_fixture(graph, cohorts):
+    boats = [b for b in graph["nodes"] if b["type"] == "boat" and b["fixes"]]
+    onto = dict(lift=1, average=2, header=0, unknown=0)
+    return dict(schema_version="shifts-1", method="m", limitations=["Estimated wind."],
+                cohorts={k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")},
+                legs=[dict(leg=1, status="supported", reason=None, wind=dict(kind="drift", drift_deg=-8.0))],
+                typical=[dict(leg=1, group=g, boats=["A", "B", "C"], tacked=2, onto=onto) for g in ("race", "overall")],
+                boat_legs=[dict(sail=b["sail"], source_id=b["source_id"], leg=1,
+                                spells=[dict(tack=1, wait_s=60.0, ended="tacked")], turns=[dict(tack=1, onto="lift")])
+                           for b in boats])
+
+
 class ResultsTest(unittest.TestCase):
     def setUp(self):
         self.obs, self.cohorts, self.graph = fixture()
@@ -300,7 +312,8 @@ class ResultsTest(unittest.TestCase):
                                               ("turncost", turncost_fixture, "turns", "turns"),
                                               ("start", start_fixture, "start", "starts"),
                                               ("courseside", courseside_fixture, "courseside", "boat_legs"),
-                                              ("places", places_fixture, "places", "boat_legs")):
+                                              ("places", places_fixture, "places", "boat_legs"),
+                                              ("shifts", shifts_fixture, "shifts", "boat_legs")):
             made = fixture_of(self.graph, self.cohorts)
             built = self.build(**{name: made})
             boats = {b["sail"]: b for b in built["boats"]}

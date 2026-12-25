@@ -32,7 +32,7 @@ Status: **questions and page plan proposed; Questions page built, owner review p
 | 8 | Which side of the beat paid, and were we on it? | T29 | Yes |
 | 9 | Did we sail the long tack first? | T29 | Partly |
 | 10 | How long did we sail on headers? | T27 | Partly |
-| 11 | When the wind shifted, did we tack sooner or later than the top boats? | T27, T11c | No |
+| 11 | When the wind shifted, did we tack sooner or later than the top boats? | T27, T11c | Partly |
 | 12 | Did we tack more often than the top boats? | T23 | Partly |
 
 ### How did we handle the top of the beat?

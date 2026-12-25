@@ -167,3 +167,13 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Failed attempts: a first evidence draft gave 7th at Mark 1 and said nothing changed near the top of leg 4 without mentioning that T34 disagreed; checking against the output caught both.
 - tasks.md and specification.md statuses are unchanged and await the owner's permission.
 - Next: question 11, whether the boat tacked on shifts sooner or later than the top boats.
+
+## 2026-12-24 - T25 and T27 shifts merged, question 11 partly answered
+- Owner said "Merge both": T25 places (`6f3a8e8`) and the T10b session's T27 shifts work (`7b3334b`).
+- Connected `coach/shifts.py` to the pipeline and the results page. Question 11 now has a partial answer. It never says sooner or later, because this race has too few headers tacked off to compare. [Evidence](validation/race1-shifts.md).
+- Race 1 on real tracks: 17 stages succeeded, wind and tide skipped (input files missing). The shifts output matches the T10b session's (`fd169f6ea5b5...`). For USA 9252 the page answers 6 questions, partly answers 14, and 5 are not ready.
+- Failed attempt: the first page check read an old results page, because the builder does not overwrite an existing file. Rebuilt under a new name and rechecked.
+- Observed: configuration hashes differ between checkouts when Git gives the file different line endings. The places results themselves were identical.
+- The early leg 4 finding (about 5 degrees lower at the same speed) is in the evidence only, not on the page. Cause unknown. No result has been reviewed by hand.
+- tasks.md and specification.md statuses are unchanged and await the owner's permission.
+- Next: owner recollection of the first minutes after Gate 3; T24 cost split; other races for shifts and gate timing.

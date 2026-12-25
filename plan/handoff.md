@@ -112,3 +112,6 @@ Supersedes earlier "main unchanged" and "main branch only" notes: the owner auth
 
 ## Checkpoint - 2026-12-24, tacks and headers
 T21 and a first T27 are built and on the results page; owner review pending. Proposed pages and SAP ideas are in [results-pages.md](results-pages.md). Rebuild with the pipeline, then `python -m coach.results ... --tacks .private/pipeline/tacks.json`. Next executable step: T22, then T28.
+
+## Checkpoint - 2026-12-24, places and wind shifts
+T22, T23, T25, T26, T28, T29, T34 and the T27 shift response have first versions on the results page, all awaiting owner review. See the [work log](work-log.md) for tests and results. Next executable step: T24, splitting the cost between speed, distance and turns.

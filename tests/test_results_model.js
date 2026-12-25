@@ -178,3 +178,15 @@ test("places answer says where they went and never invents a stretch", () => {
   assert.equal(M.placeLoss(leg(2, 7, [7, 9, 6], 1)), null);
   assert.equal(M.answer(d, {places: {marks: [], legs: []}}, "places"), null);
 });
+test("shift answer describes the wind and never says sooner or later", () => {
+  const leg = (kind, drift_deg) => ({leg: 4, wind: {kind, drift_deg}});
+  const typical = tacked => [{leg: 4, group: "race", tacked, onto: {lift: 5, average: 45, header: 9, unknown: 5}}];
+  const d = (wind, tacked = 6) => ({cohort_sizes: {race: 15}, boats: [], shifts: {legs: [wind], typical: typical(tacked)}});
+  const boat = {shifts: [{leg: 4, spells: [{wait_s: 251, ended: "tacked"}, {wait_s: 60, ended: "tacked"}, {wait_s: 90, ended: "mark"}], turns: [{onto: "lift"}, {onto: "header"}]}]};
+  const a = M.answer(d(leg("drift", -8.2)), boat, "shift-response");
+  assert.equal(a.state, "partly");
+  assert.equal(a.text, "Leg 4: the wind made one slow drift of about 8 degrees to the left, not separate shifts. You tacked 4:11 and 1:00 after a header first showed. 1 of your 2 tacks began on a lift, against 5 of 64 for the race top 15.");
+  assert.equal(a.missing, "We cannot say if that was sooner or later than the top boats. On leg 4 they tacked off only 6 headers, too few to compare.");
+  assert.match(M.answer(d(leg("mixed", 1)), {shifts: [{leg: 4, spells: [], turns: []}, {leg: 4, spells: [], turns: [{onto: "average"}]}]}, "shift-response").text, /without one steady drift\. You did not tack off a header\. 0 of your 1 tack began /);
+  assert.equal(M.answer(d(leg("drift", -8)), {shifts: []}, "shift-response"), null);
+});
