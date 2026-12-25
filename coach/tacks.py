@@ -12,7 +12,6 @@ from math import atan2, degrees, isfinite, sqrt
 from pathlib import Path
 from statistics import median
 
-from .course_context import SOURCE_BLOB, SOURCE_COMMIT, SOURCE_PATH, SOURCE_REPO
 from .gate import SEC, build_paths, digest, norm, sub
 from .gate import read_config as read_gate_config
 from .legs import full_course, write_private
@@ -283,7 +282,7 @@ def main():
     p.add_argument("maneuvers", help="output of coach.maneuvers for the same event graph")
     p.add_argument("inventory")
     p.add_argument("source_dir")
-    p.add_argument("course_json", help="original course bytes, checked against the pinned Git blob")
+    p.add_argument("course_json", help="original course bytes, checked if the race is in config/races.json")
     p.add_argument("output")
     p.add_argument("--config")
     p.add_argument("--gate-config")
@@ -295,8 +294,7 @@ def main():
     if ((made["event_graph_sha256"], made["inventory_sha256"], made["gate_config_sha256"]) !=
             (digest(a.event_graph), digest(a.inventory), gate_hash)):
         raise ValueError("maneuvers were built from different inputs")
-    course, _ = full_course(Path(a.course_json).read_bytes(), repo=SOURCE_REPO, commit=SOURCE_COMMIT,
-                            path=SOURCE_PATH, expected_blob=SOURCE_BLOB)
+    course, _ = full_course(Path(a.course_json).read_bytes())
     boats, _ = build_paths(load_observations(a.inventory, a.source_dir), course, gate_cfg)
     result = analyse(event_graph, maneuvers, boats, cfg)
     result["provenance"] = dict(event_graph_sha256=digest(a.event_graph), maneuvers_sha256=digest(a.maneuvers),

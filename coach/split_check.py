@@ -7,6 +7,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 from pathlib import Path
 from statistics import median
 
@@ -31,6 +32,24 @@ def read_split(path):
             raise ValueError("duplicate boat in split table")
         rows[r["Short"]] = seconds(r["Leg time"] or "")
     return rows
+
+
+def course_tables(graph, paths):
+    """Split tables for the marks after the start, in course order, checked against the course."""
+    names = [n["name"] for n in graph["nodes"] if n["type"] == "control_point"]
+    kept = []
+    for path in paths:
+        title = re.match(r"MapItem: (.*?)\s*\((\d+)/(\d+)\)", Path(path).read_text(encoding="utf-8-sig"))
+        if title:
+            at, last = int(title[2]), int(title[3])
+            if last != len(names) - 1 or title[1] != names[at]:
+                raise ValueError("split tables are for a different course")
+            if at == 0:
+                continue
+            if at != len(kept) + 1:
+                raise ValueError("split tables are missing a mark or out of order")
+        kept.append(path)
+    return kept
 
 
 def compare(graph, split_paths):
@@ -73,15 +92,16 @@ def summarize(rows, tolerance_s):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("event_graph")
-    p.add_argument("splits", nargs="+", help="split tables 01..06 in course order")
+    p.add_argument("splits", nargs="+", help="split tables in course order; the start table 00 is ignored")
     p.add_argument("--tolerance", type=float, default=10)
     p.add_argument("--rows", action="store_true")
     a = p.parse_args()
     g = json.loads(Path(a.event_graph).read_text())
-    rows = compare(g, a.splits)
+    splits = course_tables(g, a.splits)
+    rows = compare(g, splits)
     result = dict(schema_version="split-check-1", tolerance_s=a.tolerance,
                   event_graph_sha256=hashlib.sha256(Path(a.event_graph).read_bytes()).hexdigest(),
-                  split_sha256=[hashlib.sha256(Path(s).read_bytes()).hexdigest() for s in a.splits],
+                  split_sha256=[hashlib.sha256(Path(s).read_bytes()).hexdigest() for s in splits],
                   controls=summarize(rows, a.tolerance))
     if a.rows:
         result["rows"] = rows

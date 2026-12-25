@@ -42,6 +42,31 @@ def read_manifest(path):
     return rows
 
 
+def points(root):
+    return sum(len(p.findall(".//{*}Point")) for p in root.findall(".//{*}Placemark"))
+
+
+def make_manifest(directory):
+    """(rows, files left out) for a folder that came without a manifest.
+
+    Its hashes describe the files as they are now, so they cannot show an earlier change.
+    """
+    rows, skipped = [], []
+    for path in sorted(Path(directory).glob("*.kml.gz")):
+        sail = path.name.removesuffix(".kml.gz").replace("-", " ", 1)
+        try:
+            if not SAIL.fullmatch(sail):
+                raise ValueError
+            xml = gzip.decompress(path.read_bytes())
+            count = points(ET.fromstring(xml))
+        except (OSError, EOFError, ET.ParseError, ValueError, zlib.error):
+            skipped.append(path.name)
+            continue
+        rows.append(dict(sail=sail, source_kml_gz=path.name, source_sha256=hashlib.sha256(xml).hexdigest(),
+                         points=count, status="ok" if count else "no_points"))
+    return rows, skipped
+
+
 def inspect_entry(directory, row, expected_document):
     path = Path(directory) / row["source_kml_gz"]
     rec = dict(sail=row["sail"], source_file=row["source_kml_gz"],
@@ -57,8 +82,7 @@ def inspect_entry(directory, row, expected_document):
         xml = gzip.decompress(raw)
         rec["content_sha256"] = hashlib.sha256(xml).hexdigest()
         root = ET.fromstring(xml)
-        rec["observed_points"] = sum(len(p.findall(".//{*}Point"))
-                                     for p in root.findall(".//{*}Placemark"))
+        rec["observed_points"] = points(root)
         rec["document_match"] = root.findtext("./{*}Document/{*}name") == expected_document
         folder = root.findtext("./{*}Document/{*}Folder/{*}name") or ""
         rec["identity_match"] = folder.partition(" - ")[0].strip() == row["sail"]

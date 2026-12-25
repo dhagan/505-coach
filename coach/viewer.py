@@ -7,6 +7,7 @@ import argparse
 from datetime import datetime
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -150,6 +151,38 @@ def newest(roots, names):
     return max(hits, default=None)
 
 
+def built_races(roots):
+    """Newest build of each race made by coach.race: [(record, root index, time built)], in name order."""
+    found = {}
+    for i, (root, _) in enumerate(roots):
+        for path in (root / ".private" / "races").glob("*/race.json"):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+                key = (record["event"], record["race"])
+                record["id"], record["page"], record["replay"], record["missing"]
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            if path.parent.name == record["id"] and (key not in found or path.stat().st_mtime > found[key][2]):
+                found[key] = (record, i, path.stat().st_mtime)
+    natural = lambda key: [[(int(n), "") if n else (-1, w) for n, w in re.findall(r"(\d+)|(\D+)", part)] for part in key]
+    return [found[k] for k in sorted(found, key=natural)]
+
+
+def race_list(roots):
+    items = []
+    for record, i, when in built_races(roots):
+        links = [f'<a href="{url(i, relative)}">{label}</a>' for name, label in (("page", "Results"), ("replay", "Track replay"))
+                 if record[name] and allowed(roots[i][0], relative := f".private/races/{record['id']}/{record[name]}")]
+        missing = "".join(f"<br><small>Did not work: {escape(m)}</small>" for m in record["missing"])
+        built = datetime.fromtimestamp(when).strftime("%d %b %Y, %H:%M")
+        items.append(f"<li><strong>{escape(record['race'])}</strong> <small>{escape(record['event'])}</small><br>"
+                     f"{' · '.join(links) or 'Nothing could be built'}{missing}<br>"
+                     f"<small>Built {built} on {escape(roots[i][1])}</small></li>")
+    if not items:
+        return ""
+    return f'<h2>Races</h2><ul class="pages races">{"".join(items)}</ul><h2>Other pages</h2>'
+
+
 def home(roots):
     items = []
     for title, about, names in PAGES:
@@ -168,7 +201,7 @@ def home(roots):
     rows = "".join(f'<li><a href="{url(i, rel)}">{escape(rel.removeprefix("plan/").removesuffix(".md"))}</a>'
                    + (f" <small>(not merged yet, from {escape(branch)})</small>" if i else "") + "</li>"
                    for rel, (i, branch) in sorted(docs.items()))
-    return shell("505 Coach", f'<h1>505 Coach</h1><ul class="pages">{"".join(items)}</ul>'
+    return shell("505 Coach", f'<h1>505 Coach</h1>{race_list(roots)}<ul class="pages">{"".join(items)}</ul>'
                  f"<h2>Plans and evidence</h2><ul>{rows}</ul>"
                  "<p><small>Private: this page is served to this computer only.</small></p>", home=False)
 

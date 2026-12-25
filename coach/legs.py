@@ -13,10 +13,11 @@ from pathlib import Path
 
 from bisect import bisect_left, bisect_right
 
-from .course_context import SOURCE_BLOB, SOURCE_COMMIT, SOURCE_PATH, SOURCE_REPO, extract
+from .course_context import course_route, extract
 from .gate import (SEC, analyze, build_paths, digest, dot, lerp, moving_segment_crossings,
                    mul, norm, partition, sub)
 from .gate import read_config as read_gate_config
+from .races import source_of
 from .storage_benchmark import load_observations, micros
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "legs-defaults.json"
@@ -36,26 +37,12 @@ def read_config(path=None):
     return cfg, hashlib.sha256(raw).hexdigest()
 
 
-def course_route(raw):
-    """Ordered control points of the viewer's default route."""
-    meta = json.loads(raw)["metadata"]
-    items = {i["uuid"]: i for i in meta["mapItems"]}
-    route = meta["routes"][meta["raceDefaultRouteUUID"]]
-    controls = []
-    for n, uid in enumerate(route["control_points"]):
-        item = items[uid]
-        marks = [p["name"].strip() for p in item["positionedItems"]]
-        if len(marks) != (2 if item["hasTwoPoints"] else 1):
-            raise ValueError("control point does not match its mark count")
-        controls.append(dict(index=n, name=item["name"].strip(), marks=marks,
-                             kind="line" if item["hasTwoPoints"] else "mark"))
-    if len(controls) < 2 or controls[0]["kind"] != "line" or controls[-1]["kind"] != "line":
-        raise ValueError("route must run from a start line to a finish line")
-    return controls
-
-
 def full_course(raw, **source):
-    """Whole-race mark observations plus the ordered route."""
+    """Whole-race mark observations plus the ordered route.
+
+    The file's identity is looked up unless the caller states it.
+    """
+    source = source or source_of(raw)
     meta = json.loads(raw)["metadata"]
     stamp = lambda k: datetime.fromisoformat(meta[k].replace("Z", "+00:00"))
     signal, lo, hi = stamp("raceStartTime"), stamp("raceTrackingStartTime"), stamp("raceTrackingEndTime")
@@ -291,6 +278,11 @@ def boat_events(sail, path, start, controls, marks, opening, end, cfg):
     return events
 
 
+def race_key(name):
+    """Short race name for node IDs, whose parts are separated by slashes."""
+    return name.replace("Race ", "R").replace("/", "-")
+
+
 def iso(us):
     t = datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=us)
     return t.isoformat(timespec="milliseconds").replace("+00:00", "Z")
@@ -306,7 +298,7 @@ def graph(obs, course, controls, gate_result, gate_cfg, cfg):
     opening = primary[0]["opening_proxy_utc_us"]
     starts = {b["tracker_sail"]: b for b in primary[0]["boats"]}
     end = course["extraction_end_us"]
-    race = course["race_name"].replace("Race ", "R")
+    race = race_key(course["race_name"])
     nodes, edges = [], []
     for c in controls:
         nodes.append(dict(id=f"{race}/course/{c['index']}", type="control_point", **c))
@@ -352,7 +344,7 @@ def graph(obs, course, controls, gate_result, gate_cfg, cfg):
 
 def explain(g, sail):
     """Plain-text account of one boat, with the original observations behind it."""
-    key = f"{g['race'].replace('Race ', 'R')}/{sail.replace(' ', '-')}"
+    key = f"{race_key(g['race'])}/{sail.replace(' ', '-')}"
     nodes = {n["id"]: n for n in g["nodes"]}
     if key not in nodes:
         raise ValueError("boat not in event graph")
@@ -391,7 +383,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("inventory")
     p.add_argument("source_dir")
-    p.add_argument("course_json", help="original course bytes, checked against the pinned Git blob")
+    p.add_argument("course_json", help="original course bytes, checked if the race is in config/races.json")
     p.add_argument("output")
     p.add_argument("--config")
     p.add_argument("--gate-config")
@@ -399,8 +391,7 @@ def main():
     a = p.parse_args()
     cfg, cfg_hash = read_config(a.config)
     gate_cfg, gate_hash = read_gate_config(a.gate_config)
-    course, controls = full_course(Path(a.course_json).read_bytes(), repo=SOURCE_REPO,
-                                   commit=SOURCE_COMMIT, path=SOURCE_PATH, expected_blob=SOURCE_BLOB)
+    course, controls = full_course(Path(a.course_json).read_bytes())
     obs = load_observations(a.inventory, a.source_dir)
     result = graph(obs, course, controls, analyze(obs, course, gate_cfg), gate_cfg, cfg)
     result["provenance"] = dict(inventory_sha256=digest(a.inventory), course_source=course["source"],

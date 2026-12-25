@@ -1,0 +1,340 @@
+"""T15a: turn one race's files into its results page, with one command.
+
+    python -m coach.race <folder of boat tracks> [<course file>]
+
+Everything it writes stays private, in .private/races/<race>/. The tracks are only read.
+What could not be worked out is listed at the end instead of being guessed.
+"""
+import argparse
+from collections import Counter
+import csv
+from datetime import datetime, timezone
+import gzip
+from html import unescape
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import sys
+import time
+import webbrowser
+import zlib
+
+from . import races
+from .fleet_inventory import MANIFEST_FIELDS, make_manifest
+from .pipeline import CURRENT, ROOT, document, execute, inspect, output_path, race_stages, run, text
+
+SCHEMA = "race-build-1"
+TITLE = re.compile(r"Event: (.+), Race: (.+)")
+# Not used by the results page, and its files exist for one event only.
+LEFT_OUT = ("environment",)
+PLAIN = {
+    "viewer signal outside tracking interval":
+        "The course file's start time is outside the time the boats were tracked, so the start cannot be found.",
+    "a single primary start scenario is required":
+        "The opening of the start gate could not be found from the guard boat's track.",
+    "guard track lacks observations in signal window":
+        "There is no guard boat track around the course file's start time.",
+}
+
+
+class Stop(Exception):
+    """A problem the person running the command has to fix; its text is shown as it is."""
+
+
+def track_title(path):
+    """The event and race name written at the top of a track, or None."""
+    try:
+        with gzip.open(path) as f:
+            head = f.read(4096).decode("utf-8", "replace")
+    except (OSError, EOFError, zlib.error):
+        return None
+    name = re.search(r"<name>(.*?)</name>", head, re.S)
+    return unescape(name[1]).strip() if name else None
+
+
+def find_course(tracks):
+    """The course file that clearly belongs to a track folder, or None."""
+    tracks = Path(tracks)
+    beside = tracks.name.replace("fleet", "course")
+    found = [tracks / "course.json"]
+    if beside != tracks.name:
+        found += sorted(tracks.parent.glob(f"{beside}*/course.json"))
+    found = [p for p in found if p.is_file()]
+    return found[0] if len(found) == 1 else None
+
+
+def slug(value):
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+
+
+def read_tracks(tracks):
+    tracks = Path(tracks)
+    if not tracks.is_dir():
+        raise Stop(f"There is no folder at {tracks}")
+    files = sorted(tracks.glob("*.kml.gz"))
+    if not files:
+        raise Stop(f"No boat tracks in {tracks}\nEach boat needs a file such as USA-9252.kml.gz")
+    titles = Counter(filter(None, map(track_title, files)))
+    if not titles:
+        raise Stop("None of the tracks could be read. They may be damaged or not fully downloaded.")
+    if len(titles) > 1:
+        raise Stop("The folder mixes tracks from different races:\n" +
+                   "\n".join(f"  {n} tracks: {t}" for t, n in titles.most_common()))
+    return files, next(iter(titles))
+
+
+def read_course(path):
+    path = Path(path)
+    path = path / "course.json" if path.is_dir() else path
+    if not path.is_file():
+        raise Stop(f"There is no course file at {path}")
+    try:
+        raw = path.read_bytes()
+        meta = json.loads(raw)["metadata"]
+        meta["raceId"], meta["raceName"], meta["eventName"]
+    except (ValueError, KeyError, TypeError):
+        raise Stop(f"This is not a course file from the race viewer: {path}") from None
+    try:
+        return path, races.canonical(raw), meta
+    except ValueError as exc:
+        raise Stop(f"The {exc}. Use the original file.") from None
+
+
+def read_manifest(tracks, files):
+    """(rows, file bytes if unchanged, plain notes). Boats whose file is absent are left out by name, not failed."""
+    path, notes = Path(tracks) / "manifest.csv", []
+    if not path.is_file():
+        rows, skipped = make_manifest(tracks)
+        notes.append("There is no manifest.csv, so changes to the tracks since the download cannot be detected.")
+        if skipped:
+            notes.append("Left out, not a readable boat track: " + ", ".join(skipped))
+        if not rows:
+            raise Stop("None of the tracks could be read.")
+        return rows, None, notes
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        if not MANIFEST_FIELDS.issubset(reader.fieldnames or ()):
+            raise Stop(f"{path} is not a list of tracks from the race viewer.")
+        rows = list(reader)
+    here = {p.name for p in files}
+    listed = {r["source_kml_gz"] for r in rows}
+    if listed - here:
+        notes.append("Left out, listed but the file is missing: " + ", ".join(sorted(listed - here)))
+    if here - listed:
+        notes.append("Left out, not listed in manifest.csv: " + ", ".join(sorted(here - listed)))
+    # Copied as it is when complete, so its hash still identifies the original list.
+    whole = path.read_bytes().replace(b"\r\n", b"\n") if listed <= here else None
+    return [r for r in rows if r["source_kml_gz"] in here], whole, notes
+
+
+def prepare(tracks, course, root=ROOT):
+    """Check the files belong together and copy the small ones. Returns the race's description."""
+    files, title = read_tracks(tracks)
+    match = TITLE.fullmatch(title)
+    event_name, race_name = match.groups() if match else (title, title)
+    raw = race = event = None
+    if course:
+        course, raw, meta = read_course(course)
+        if (meta["eventName"].strip(), meta["raceName"].strip()) != (event_name, race_name):
+            raise Stop(f"The tracks and the course file are from different races.\n  Tracks: {title}\n"
+                       f"  Course: {document(meta['eventName'], meta['raceName'])}")
+        event, race = races.find(meta["raceId"])
+    if event is None:                           # same event, so its standings still apply
+        event = next((e for e in races.read_registry() if e["event"] == event_name), None)
+        race = next((r for r in event["races"] if r["race"] == race_name), None) if event else None
+    rows, whole, notes = read_manifest(tracks, files)
+    race_id = race["id"] if race else slug(f"{event_name} {race_name}")
+    if not race_id:
+        raise Stop("The tracks do not name their race.")
+    folder = Path(root).resolve() / ".private" / "races" / race_id
+    inputs = folder / "inputs"
+    if inputs.exists():
+        shutil.rmtree(inputs)                   # only ever holds copies made here
+    (inputs / "splits").mkdir(parents=True)
+    with (inputs / "manifest.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, sorted(MANIFEST_FIELDS), extrasaction="ignore", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    if whole:
+        (inputs / "manifest.csv").write_bytes(whole)
+    if raw:
+        (inputs / "course.json").write_bytes(raw)
+        for p in sorted((course.parent / "splits").glob("[0-9][0-9].csv")):
+            (inputs / "splits" / p.name).write_bytes(p.read_bytes().replace(b"\r\n", b"\n"))
+        if not any((inputs / "splits").iterdir()):
+            notes.append("There are no split times from the viewer, so our mark times were not cross-checked.")
+    else:
+        notes.append("There is no course file, so there are no legs, start, tacks or results page: only the track replay.")
+    return dict(id=race_id, event=event_name, race=race_name, title=title, folder=folder, tracks=Path(tracks).resolve(),
+                results=event["results"] if event else None, score_column=race["score_column"] if race else None,
+                has_course=bool(raw), pinned=bool(raw and races.find(meta["raceId"])[1]), notes=notes,
+                boats=len(rows), track_bytes=sum(p.stat().st_size for p in files))
+
+
+def explain(stage):
+    """Why a stage did not work, from its recorded log."""
+    m = stage["manifest"]
+    if m is None:
+        return None
+    if m["outcome"] == "succeeded":
+        return "out of date, run the command again (" + "; ".join(r["text"] for r in stage["reasons"]) + ")"
+    last = (m["log"].splitlines() or [""])[-1]
+    message = last.partition("Error: ")[2] or last or "; ".join(m["problems"])
+    return PLAIN.get(message, message)
+
+
+def unanswered(tacks):
+    """What the analyses ran on but could not tell, which a finished stage does not show."""
+    names = lambda legs: ("leg " if len(legs) == 1 else "legs ") + ", ".join(str(x["leg"]) for x in legs)
+    sides = [x for x in tacks["legs"] if x["kind"]]
+    if not sides:
+        return ["No leg could be told apart as upwind or downwind, so there is nothing on tacks, gybes, laylines, "
+                "sides of the course or wind shifts."]
+    beats = [x for x in sides if x["kind"] == "beat"]
+    unclear = [x for x in beats if x["shift"]["status"] != "supported"]
+    out = [] if beats else ["No upwind leg could be recognised, so there is nothing on tacks, laylines or wind shifts."]
+    return out + ([f"Headers and lifts are not known on {names(unclear)}: port and starboard boats did not show "
+                   "the same wind shift."] if unclear else [])
+
+
+def page_flags(root=ROOT):
+    """Analyses the results page accepts, from its own command line."""
+    p, _ = execute(root, ["-m", "coach.results", "--help"])
+    return set(re.findall(r"--(\w+)", p.stdout.decode("utf-8", "replace")))
+
+
+def build_page(race, stages, ready, root=ROOT):
+    """Write results.html from every current analysis. Returns (path or None, problem)."""
+    folder = race["folder"]
+    page, partial = folder / "results.html", folder / "results.partial.html"
+    partial.unlink(missing_ok=True)
+    if not {"fleet_inventory", "cohorts", "legs"} <= ready:
+        return None, None
+    made = {s.name: str(output_path(folder, s)) for s in stages}
+    args = ["-m", "coach.results", made["fleet_inventory"], str(race["tracks"]), made["cohorts"], made["legs"], str(partial)]
+    for name in sorted(page_flags(root) & ready - {"legs", "cohorts", "fleet_inventory"}):
+        args += [f"--{name}", made[name]]
+    p, _ = execute(root, args)
+    if p.returncode or not partial.is_file():
+        partial.unlink(missing_ok=True)
+        return None, (text(p.stderr).splitlines() or ["no page was written"])[-1]
+    os.replace(partial, page)
+    return page, None
+
+
+def build(tracks, course=None, root=ROOT, say=print):
+    """Run everything that is possible for one race and record what happened."""
+    clock, started = time.perf_counter(), datetime.now(timezone.utc)
+    race = prepare(tracks, course, root)
+    folder = race["folder"]
+    prepared = time.perf_counter() - clock
+    for name in ("results.html", "race.json"):  # an older page must not pass for this run's
+        (folder / name).unlink(missing_ok=True)
+    say(f"{race['event']}, {race['race']}: {race['boats']} boats")
+    bases = dict(repo=root, inputs=folder / "inputs", fleet=race["tracks"])
+
+    def attempt(finish_order, only=None):
+        stages = race_stages(race["title"], race["results"], race["score_column"], finish_order)
+        names = [s.name for s in stages if s.name not in LEFT_OUT and
+                 (race["has_course"] or s.name in ("fleet_inventory", "cohorts", "replay"))]
+        titles = {s.name: s.title for s in stages}
+
+        def tell(line):
+            name, _, rest = line.partition(": ")
+            say(f"  {titles[name]}: " + (rest if rest.startswith("current") or rest.startswith("succeeded")
+                                         else "did not work" if rest.startswith("failed") else "not possible"))
+        run(folder, bases, stages, root, only=only or names, say=tell)
+        return stages, {n: s for n, s in inspect(folder, stages, root).items() if n in names}
+
+    stages, states = attempt(race["has_course"])
+    ready = {n for n, s in states.items() if s["status"] == CURRENT}
+    if race["has_course"] and "cohorts" not in ready and "legs" not in ready:
+        say("  The legs could not be found, so building the track replay without them.")
+        stages, states = attempt(False, ("cohorts", "replay"))
+        ready = {n for n, s in states.items() if s["status"] == CURRENT}
+    page_clock = time.perf_counter()
+    page, problem = build_page(race, stages, ready, root)
+    replay = output_path(folder, next(s for s in stages if s.name == "replay")) if "replay" in ready else None
+    missing = [f"{s.title}: {explain(states[s.name])}" for s in stages
+               if s.name in states and states[s.name]["manifest"] and s.name not in ready]
+    unknown = unanswered(json.loads(output_path(folder, next(s for s in stages if s.name == "tacks")).read_text(
+        encoding="utf-8"))) if "tacks" in ready else []
+    if problem:
+        missing.append(f"Results page: {problem}")
+    cohorts = json.loads(output_path(folder, next(s for s in stages if s.name == "cohorts")).read_text(
+        encoding="utf-8")) if "cohorts" in ready else {}
+    record = dict(
+        schema_version=SCHEMA, id=race["id"], event=race["event"], race=race["race"],
+        started_utc=started.isoformat(timespec="seconds").replace("+00:00", "Z"),
+        total_s=round(time.perf_counter() - clock, 1), prepare_s=round(prepared, 1),
+        page_s=round(time.perf_counter() - page_clock, 1),
+        stages=[dict(name=s.name, status=states[s.name]["status"],
+                     seconds=(states[s.name]["manifest"] or {}).get("duration_s"), reason=None if s.name in ready else
+                     explain(states[s.name]) or "an earlier step or an input is missing")
+                for s in stages if s.name in states],
+        page=page.name if page else None, replay=replay.name if replay else None, course_pinned=race["pinned"],
+        boats=race["boats"], track_bytes=race["track_bytes"], notes=race["notes"] + cohorts.get("notes", []) + unknown,
+        missing=missing, computer=dict(system=platform.platform(), processor=platform.processor(),
+                                       cores=os.cpu_count(), python=platform.python_version()))
+    (folder / "race.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    return record, page or replay
+
+
+def report(record, shown, say=print):
+    if record["missing"]:
+        say("\nDid not work:")
+        for line in record["missing"]:
+            say(f"  - {line}")
+    if record["notes"]:
+        say("\nGood to know:")
+        for line in record["notes"]:
+            say(f"  - {line}")
+    minutes, seconds = divmod(round(record["total_s"]), 60)
+    say(f"\nTook {minutes} min {seconds} s.")
+    if record["page"]:
+        say(f"Results page: {shown}")
+    elif shown:
+        say(f"No results page. Track replay: {shown}")
+    else:
+        say("Nothing could be built for this race.")
+
+
+def ask(question):
+    try:
+        return input(question + "\n> ").strip().strip('"').strip()
+    except EOFError:
+        return ""
+
+
+def main():
+    sys.stdout.reconfigure(line_buffering=True)
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("tracks", nargs="?", help="folder with one .kml.gz file per boat")
+    p.add_argument("course", nargs="?", help="course.json from the race viewer; found by itself when it is alongside")
+    p.add_argument("--open", action="store_true", help="open the page when it is ready")
+    a = p.parse_args()
+    try:
+        asked = not a.tracks
+        tracks = a.tracks or ask("Drag the folder with the boat tracks onto this window, then press Enter.")
+        if not tracks:
+            raise Stop("No folder was given.")
+        course = a.course or find_course(tracks)
+        if course and not a.course:
+            print(f"Using the course file {course}")
+        if not course and asked:
+            course = ask("Now drag the course file onto this window and press Enter. "
+                         "If you do not have one, just press Enter.") or None
+        record, shown = build(tracks, course)
+        report(record, shown)
+    except Stop as exc:
+        raise SystemExit(f"\n{exc}")
+    if a.open and shown:
+        webbrowser.open(shown.as_uri())
+    raise SystemExit(int(not record["page"]))
+
+
+if __name__ == "__main__":
+    main()

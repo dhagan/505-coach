@@ -18,6 +18,8 @@ import subprocess
 import sys
 import time
 
+from . import races
+
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "stage-manifest-1"
 TESTS = "tests"
@@ -31,22 +33,15 @@ Stage = namedtuple("Stage", "name title task module args output inputs upstream 
                    defaults=((), (), (), ()))
 
 FLEET = Input("fleet", "", "*.kml.gz")
-COURSE = Input("inputs", "course-r1-original.json")
-RACE1 = (
+COURSE = Input("inputs", "course.json")
+# The same stages for every race. race_stages() fills in what differs between races.
+STAGES = (
     Stage("fleet_inventory", "Fleet inventory", "T06", "coach.fleet_inventory",
-          ("@manifest", "@fleet", "--expected-document",
-           "Event: 505 WORLD CHAMPIONSHIPS HAYLING ISLAND 2026, Race: Race 1"),
+          ("@manifest", "@fleet", "--expected-document", "{document}"),
           "fleet_inventory.json", {"manifest": Input("inputs", "manifest.csv"), "fleet": FLEET},
           docs=("plan/validation/race1-fleet.md",)),
     Stage("cohorts", "Results and cohorts", "T06", "coach.cohorts",
-          ("@results", "@fleet_inventory", "--aliases", "@aliases",
-           "--results-source", "https://www.sailwave.com/results/hisc/505ClassWorldChampionships.htm",
-           "--results-as-of", "2026-07-11 17:48 (source label; zone unspecified)",
-           "--results-status", "provisional"),
-          "cohorts.json",
-          {"results": Input("repo", "data/reference/hayling-2026-results.csv"),
-           "aliases": Input("repo", "data/reference/hayling-2026-race1-reviewed-aliases.csv")},
-          ("fleet_inventory",), ("config/analysis-defaults.json",),
+          (), "cohorts.json", {}, ("fleet_inventory",), ("config/analysis-defaults.json",),
           docs=("plan/validation/race1-fleet.md",)),
     Stage("replay", "Track replay", "T08", "coach.replay",
           ("@fleet_inventory", "@fleet", "@cohorts", "@out"), "replay.html", {"fleet": FLEET},
@@ -67,7 +62,7 @@ RACE1 = (
           docs=("plan/validation/race1-legs.md",)),
     Stage("split_check", "Split cross-check", "T10a", "coach.split_check",
           ("@legs", "@splits*"), "split-check.json",
-          {"splits": Input("inputs", "splits", "0[1-6].csv")}, ("legs",),
+          {"splits": Input("inputs", "splits", "[0-9][0-9].csv")}, ("legs",),
           docs=("plan/validation/race1-legs.md",)),
     Stage("maneuvers", "Tacks, gybes, roundings", "T10b", "coach.maneuvers",
           ("@legs", "@fleet_inventory", "@fleet", "@course", "@out"), "maneuvers.json",
@@ -124,6 +119,57 @@ RACE1 = (
            "files": Input("environment", "", "*")},
           docs=("plan/validation/environment-source-inventory.md",)),
 )
+
+
+def document(event, race):
+    """The title every track of one race carries."""
+    return f"Event: {event}, Race: {race}"
+
+
+def cohort_inputs(results, score_column, finish_order=True):
+    """Arguments, inputs and upstream stages for the boat groups.
+
+    `results` is the published-results entry of config/races.json, or None. Without this
+    race's own scores the race group comes from the GPS finish order, if there are legs.
+    """
+    args = ["@results" if results else "-", "@fleet_inventory"]
+    if results and results["aliases"]:
+        args += ["--aliases", "@aliases"]
+    args += ["--results-source", results["source"] if results else "none",
+             "--results-as-of", results["as_of"] if results else "none",
+             "--results-status", results["status"] if results and score_column else "unpublished"]
+    inputs = {role: Input("repo", results[key]) for role, key in (("results", "file"), ("aliases", "aliases"))
+              if results and results[key]}
+    if results and score_column:
+        return (*args, *(["--score-column", score_column] if score_column != "r1_score" else [])), inputs, (
+            "fleet_inventory",)
+    if finish_order:
+        return (*args, "--finish-order", "@legs"), inputs, ("fleet_inventory", "legs")
+    return tuple(args), inputs, ("fleet_inventory",)
+
+
+def race_stages(title, results=None, score_column=None, finish_order=True, course="course.json", docs=False):
+    """The stage list for one race. Evidence notes are linked only for the race they describe."""
+    out = []
+    for s in STAGES:
+        inputs = {k: i._replace(path=course) if i == COURSE else i for k, i in s.inputs.items()}
+        s = s._replace(args=tuple(title if a == "{document}" else a for a in s.args), inputs=inputs,
+                       docs=s.docs if docs else ())
+        if "course" in inputs:
+            s = s._replace(configs=(*s.configs, "config/races.json"))
+        if s.name == "cohorts":
+            args, inputs, upstream = cohort_inputs(results, score_column, finish_order)
+            s = s._replace(args=args, inputs=inputs, upstream=upstream)
+        out.append(s)
+    return tuple(out)
+
+
+def configured_stages(race_id, **options):
+    event, race = races.find(race_id)
+    return race_stages(document(event["event"], race["race"]), event["results"], race["score_column"], **options)
+
+
+RACE1 = configured_stages("hayling-2026-race-1", course="course-r1-original.json", docs=True)
 
 
 # --- hashing -----------------------------------------------------------------
