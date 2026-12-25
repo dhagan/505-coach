@@ -290,3 +290,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Old line 3 is gone: "can't call it" goes in the How sure column, so it joined that line. 18 lines now.
 - Owner: "can't call it" is not helpful. It is now "not enough data", plus what is missing. Two notes inside the locked table (C2 and C3) still have the old words until the owner says to change them.
 - Owner: How sure has four levels, High, Medium, Low and Not enough data, instead of a percentage. What sets each level is not decided yet (T42).
+- Line 4 is just "Boat park wording". The owner approving the advice list stays in T41. The table heading "Question" felt odd to the owner, who then said it was fine, so it stays.
