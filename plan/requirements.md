@@ -44,7 +44,7 @@ The owner found the eight buckets below too fine-grained. These five replace the
 
 1. **How did we do?** Content set by the owner, 2026-12-25
 2. **What did the leaders do?** Questions kept by the owner, 2026-12-25
-3. What were the wind and tide doing? *Interview open*
+3. **What were the wind and tide doing?** Conditions only, nothing about what we did
 4. Where did we lose it? *Interview open*
 5. What do we keep getting wrong? *Interview open*
 
@@ -62,7 +62,8 @@ In this order, one short line each:
 6. Mark roundings
 7. Upwind
 8. Downwind
-9. What did we get wrong: sailing on headers, overstanding, sailing too far, too low or too high, too many tacks or gybes, slow tacks or gybes
+9. Did we sail the lifts or the headers?
+10. What did we get wrong: sailing on headers, overstanding, sailing too far, too low or too high, too many tacks or gybes, slow tacks or gybes
 
 Still open for bucket 1:
 
@@ -81,12 +82,22 @@ Keep this wording. The owner preferred it to a rewrite.
 5. How many tacks and gybes did they do?
 6. Where did they sail compared with us?
 7. Which gate did they take?
+8. Did they go the same way on the second beat as the first?
 
-Question 7 means the left or right mark of the gate at the bottom of the run, not the start gate.
+Question 7 is the downwind gate only: its left or right mark, not the start gate.
 
 Still open for bucket 2:
 
 - **Who the leaders are:** the winner, the top 3 or the top 15.
+
+### Bucket 3: What were the wind and tide doing?
+
+1. How windy was it, and did it build or drop?
+2. Where was the wind from, and did it shift?
+3. Which side had more wind?
+4. What was the tide doing, and which side did it help?
+
+"Did we sail the lifts or the headers?" moved to bucket 1 at the owner's request, because it is about us and not the wind.
 
 ## The first eight buckets (being replaced)
 
