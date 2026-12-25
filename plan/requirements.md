@@ -18,9 +18,9 @@ Debrief analysis is derived by track analysis, not AI.
 
 | Question | Answer | How we know | How sure |
 |---|---|---|---|
-| Did we gybe too much? | Yes, 3 to their 1 | Counted from the tracks | 95% |
+| Did we gybe too much? | Yes, 3 to their 1 | Counted from the tracks | High |
 
-*Example only. The 95% shows the layout, it is not a real score.*
+*Example only. How sure is High, Medium, Low, or Not enough data.*
 
 ### S1 R: Result. How did we do?
 

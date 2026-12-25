@@ -98,7 +98,7 @@ From the owner's interview: [requirements.md](requirements.md), worked out in th
 | T39 Result and leaders (R1, L1-L7) | P0 | T38 | Gap to the winner at each mark; the leaders' start, sides, gains, top of the cone, turns and gate summed up; their tracks drawn over ours for each leg |
 | T40 Missing mistakes (E2, E3, E6, E7, E10, E11) | P0 | T38 | Rolled at the start, early first tack, banged a corner, low just after a mark, wide at a mark and wrong gate, each with a made-up case that triggers it and one that does not |
 | T41 Biggest mistake and the fix (E16, E17) | P0 | T38, T40 | Mistakes ranked by seconds with no loss counted twice, the rest shown as "can't explain"; advice list approved by the owner |
-| T42 How sure | P0 | T38 | A simple page to mark answers right or wrong; percentage and number checked for each question; empty where nothing is checked. Needs the owner's time |
+| T42 How sure | P0 | T38 | A simple page to mark answers right or wrong; a rule that turns the checks into High, Medium, Low or Not enough data for each question. Needs the owner's time |
 | T43 Wind and tide (C1-C4) | P1 | T38, T11b, T37 | Station wind and modeled tide in plain words, naming the source; C3 says "not enough data" without a better source |
 | T44 Habits (H2-H4) | P1 | T38, T33 | Largest repeating cost, trend over time, and what we do well |
 | T45 Debrief page | P0 | T38 | One page, S1 to S5 in order, one line per question, readable on a phone, each answer opening the track; GitHub page check covers it with made-up data |
