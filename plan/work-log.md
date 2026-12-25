@@ -267,3 +267,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Interview: answers are shown as a table: question, answer, how we know, how sure.
 - Interview: the owner rejected "not tested yet" as a value. The example now shows a percentage, marked as layout only; a question with no score leaves the box empty.
 - Interview: the parts are now "sections", labelled S1 to S5.
+- Interview: maneuvers added to S1.

@@ -34,6 +34,7 @@ How it went, leg by leg. One short line each.
 6. Mark roundings
 7. Upwind
 8. Downwind
+9. Maneuvers: our tacks and gybes
 
 ### S2: What did the leaders do?
 
