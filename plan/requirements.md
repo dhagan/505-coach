@@ -4,49 +4,15 @@
 
 Every other requirement here serves that. An answer that does not help find or correct a mistake is supporting detail.
 
-Status: **first draft, 2026-12-25. Nothing here is agreed until the owner has been through it.**
+## The five buckets
 
-What the debrief must tell a crew after a race, and why. This file says *what*. [specification.md](specification.md) says *how*, and [tasks.md](tasks.md) lists the work to build it.
-
-## What the debrief is
-
-From the owner on a voice call, 2026-12-25; to be confirmed as we go through this file.
-
-- The software gives the debrief. The crew reads what the analysis found.
-- It is analysis, not AI. There is no chat, and every sentence comes from a fixed rule applied to the tracks.
-- It walks through the 25 questions, and more where some are missing.
-
-## What the crew sees first
-
-The list of mistakes, at the top of the debrief: how many, then each one, costliest first. The 25 questions sit underneath as the way each mistake was found.
-
-Each mistake must say (Claude's draft, for the owner to correct):
-
-| Part | Example of what it holds |
-|---|---|
-| What | One plain sentence |
-| Where | Leg and time, opening that spot on the track |
-| Cost | Seconds or metres, and places if any went there |
-| How to correct it | One thing to do differently, from a fixed list of advice and never made up for the race |
-| How sure | Clear, likely or cannot tell |
-
-**What counts as a mistake** (Claude's draft). All three must hold:
-
-1. It cost time, distance or places by more than the tracks' own error.
-2. It was something the crew could have done differently.
-3. The boats we are compared with mostly did not do it, or did it at less cost.
-
-A loss that fails the second or third test, or whose cause the tracks cannot show, goes under "Lost time we cannot explain" and is not called a mistake. The count never includes the same loss twice.
-
-## Interview: the five buckets
-
-The owner found the eight buckets below too fine-grained. These five replace them; the detailed questions move under them when the interview ends.
+From the interview with the owner, 2026-12-25.
 
 1. **How did we do?** Content set by the owner, 2026-12-25
 2. **What did the leaders do?** Questions kept by the owner, 2026-12-25
 3. **What were the wind and tide doing?** Conditions only, nothing about what we did
-4. **Where did we lose it?** The mistakes, moved here from bucket 1 by the owner
-5. What do we keep getting wrong? *Interview open*
+4. **Where were our mistakes?** Renamed by the owner from "Where did we lose it?"
+5. **What do we keep getting wrong?** Proposed, not agreed yet
 
 Ways of working, from the owner: short, in boat park language, and **no AI**. The software measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
@@ -64,7 +30,6 @@ In this order, one short line each:
 6. Mark roundings
 7. Upwind
 8. Downwind
-9. Did we sail the lifts or the headers?
 
 Still open for bucket 1:
 
@@ -98,19 +63,92 @@ Still open for bucket 2:
 3. Which side had more wind?
 4. What was the tide doing, and which side did it help?
 
-"Did we sail the lifts or the headers?" moved to bucket 1 at the owner's request, because it is about us and not the wind.
+Lifts and headers are in bucket 4, because they are about us and not the wind.
 
-### Bucket 4: Where did we lose it?
+### Bucket 4: Where were our mistakes?
 
-1. What was our worst leg?
-2. Where did we lose the most places?
-3. What was our biggest mistake?
-4. What did each mistake cost us?
-5. How do we fix it?
+In race order, the same as bucket 1.
 
-Mistakes to look for: overstanding, sailing on headers, sailing too far, too low or too high, too many tacks or gybes, slow tacks or gybes.
+**The start**
+- Were we late, or slow through the gate?
 
-The five questions are Claude's wording. The owner agreed the split from bucket 1 but has not gone through them one by one.
+**The first two minutes**
+- Did we get rolled?
+- Did we have to tack away early?
+
+**The beats**
+- Did we sail the headers?
+- Did we tack too much?
+- Did we bang a corner?
+- Were we too low, or pinching?
+
+**Top of the cone**
+- Did we overstand?
+- Did we come in with extra tacks to do?
+
+**The marks**
+- Were we wide in or slow out?
+- Did we take the wrong gate?
+
+**The runs**
+- Were we too high or too low?
+- Did we gybe too much?
+- Did we go the wrong way?
+
+**Boat handling**
+- Did we have any slow tacks or gybes?
+
+**To finish**
+- Which mistake hurt most?
+- How do we fix it?
+
+### Bucket 5: What do we keep getting wrong?
+
+Across all our races. Claude's proposal, not agreed yet.
+
+1. Which mistakes keep coming back?
+2. Which one costs us the most?
+3. Are we getting better or worse at it?
+4. What do we do well every time?
+5. What should we practice next?
+
+---
+
+# Earlier draft, to be folded in when the interview ends
+
+Status: **first draft, 2026-12-25. Nothing here is agreed until the owner has been through it.**
+
+What the debrief must tell a crew after a race, and why. This file says *what*. [specification.md](specification.md) says *how*, and [tasks.md](tasks.md) lists the work to build it.
+
+## What the debrief is
+
+From the owner on a voice call, 2026-12-25; to be confirmed as we go through this file.
+
+- The software gives the debrief. The crew reads what the analysis found.
+- It is analysis, not AI. There is no chat, and every sentence comes from a fixed rule applied to the tracks.
+- It walks through the 25 questions, and more where some are missing.
+
+## What the crew sees first
+
+The list of mistakes, at the top of the debrief: how many, then each one, costliest first. The 25 questions sit underneath as the way each mistake was found.
+
+Each mistake must say (Claude's draft, for the owner to correct):
+
+| Part | Example of what it holds |
+|---|---|
+| What | One plain sentence |
+| Where | Leg and time, opening that spot on the track |
+| Cost | Seconds or metres, and places if any went there |
+| How to correct it | One thing to do differently, from a fixed list of advice and never made up for the race |
+| How sure | Clear, likely or cannot tell |
+
+**What counts as a mistake** (Claude's draft). All three must hold:
+
+1. It cost time, distance or places by more than the tracks' own error.
+2. It was something the crew could have done differently.
+3. The boats we are compared with mostly did not do it, or did it at less cost.
+
+A loss that fails the second or third test, or whose cause the tracks cannot show, goes under "Lost time we cannot explain" and is not called a mistake. The count never includes the same loss twice.
 
 ## The first eight buckets (being replaced)
 
