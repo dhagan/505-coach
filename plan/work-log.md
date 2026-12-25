@@ -295,3 +295,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Line 5: the owner leans toward hotspots on the track rather than clicking an answer. Still a maybe; "where we gained or lost" is Claude's reading of it.
 - Owner removed the good, OK and bad line. 17 lines now. How the debrief words a good or bad result is undecided, for T38.
 - Line 6 agreed: compare with the race top 15; the leaders are the first three home.
+- Correction from the owner: the leaders are not the first three home. They are the top 15 in each race and the top 15 in the final results. The matching line in Decisions was folded in.
