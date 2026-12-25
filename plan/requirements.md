@@ -2,8 +2,6 @@
 
 > **What worked? What didn't work? And how do we fix it?**
 
-This is not interactive with AI. It is derived by code.
-
 ## The five parts
 
 1. **How did we do?**
@@ -15,6 +13,8 @@ This is not interactive with AI. It is derived by code.
 Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
 ## How we show it
+
+This is not interactive with AI. It is derived by code.
 
 | Question | Answer | How we know | How sure |
 |---|---|---|---|
