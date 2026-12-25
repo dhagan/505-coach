@@ -3,7 +3,7 @@
 How to work on 505 Coach. What the product must do is in three documents:
 
 1. [Requirements](plan/requirements.md): what the debrief must tell the crew
-2. [Specification](plan/specification.md): rules, decisions and how each question is worked out
+2. [Specification](plan/specification.md): what the debrief must follow, decisions and how each question is worked out
 3. [Tasks](plan/tasks.md): the work to build it
 
 ## Mission

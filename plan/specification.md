@@ -1,7 +1,5 @@
 # Debrief specification
 
-## Rules
-
 1. No AI. Same race, same words.
 2. One line per question: answer, how we know, how sure.
 3. Not enough to go on? Say "can't call it", and why.
