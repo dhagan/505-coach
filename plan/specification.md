@@ -4,26 +4,21 @@
 2. One line per question: answer, how we know, how sure.
 3. Not enough to go on? Say "can't call it", and why.
 4. "How sure" is a tested percentage. Not tested, leave it empty.
-5. Good beats the middle boat. Bad is behind it. Too close to tell is OK. *Proposed*
-6. We compare with the race top 15. The leaders are the first three home. *Proposed*
-7. A mistake cost us, was ours to fix, and most of the top 15 avoided it. *Proposed*
-8. Never count the same loss twice.
-9. Boat park wording. Fixes come from an approved list.
-10. Click an answer, see it on the track.
-11. Say who we are compared with, and how many had tracks.
-12. Say where the wind came from: measured, modeled or estimated.
-13. The start is a moving gate, not a line.
-14. The JSON track event graph stays as it is, and stays readable by a person. The debrief reads from it and doesn't change it.
-15. JSON for now. No graph database without evidence we need one.
-16. Same-day debrief.
-17. GPS only. Speed is over the ground.
-18. Every number traces back to its track points: point numbers, UTC times, units, confidence and method version.
-19. Anything missing says why.
-20. Keep the original tracks untouched and private.
-21. Never measure across a GPS gap.
-22. Check the gate boat against the event rules and its track.
-23. Speed toward the mark and speed upwind are different things. Say which.
-24. Judge a tack or gybe on the way in, the turn and the way out.
+5. Boat park wording. Fixes come from an approved list.
+6. Click an answer, see it on the track.
+7. Good beats the middle boat. Bad is behind it. Too close to tell is OK. *Proposed*
+8. We compare with the race top 15, and say how many had tracks. The leaders are the first three home. *Proposed*
+9. A mistake cost us, was ours to fix, and most of the top 15 avoided it. *Proposed*
+10. Never count the same loss twice.
+11. The start is a moving gate, not a line. Check the gate boat's track.
+12. The JSON track event graph stays as it is, readable by a person. The debrief only reads it.
+13. JSON for now. No graph database without evidence we need one.
+14. Every number traces back to its track points.
+15. Original tracks stay untouched and private. Never measure across a GPS gap.
+16. GPS only. Speed is over the ground. Say if progress is upwind or toward the mark.
+17. A tack or gybe counts from the way in to the way out.
+18. Say where the wind came from: measured, modeled or estimated.
+19. Same-day debrief.
 
 ## Decisions
 

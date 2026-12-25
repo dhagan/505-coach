@@ -283,3 +283,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner asked for the other relevant items to go under the rules: seven moved from Decisions to become rules 16 to 22. Decisions keeps only the choices. The locked section was not changed.
 - Owner took the "Rules" heading off the specification. The 22 numbered lines now sit straight under the title.
 - Owner: line 1 of the specification now says deterministic, and the two JSON event graph lines moved from Decisions into the numbered list as 14 and 15, so the later lines moved down two.
+- Owner asked for the specification to be cleaned up, keeping no AI, the JSON event graph and the boat park wording. Overlapping lines were merged, 24 down to 19, grouped as debrief, comparing, then tracks. Dropped as detail: the list behind "traces back" (point numbers, UTC times, units, confidence, method version), which the event graph and the archive still carry.
