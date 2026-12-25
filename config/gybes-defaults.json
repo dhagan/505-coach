@@ -1,0 +1,10 @@
+{
+  "schema_version": "gybes-config-1",
+  "middle_m": 50,
+  "minimum_support": 0.95,
+  "minimum_boats": 20,
+  "permutations": 2000,
+  "clear_probability": 0.05,
+  "long_gybe_share": 0.55,
+  "minimum_group": 3
+}
