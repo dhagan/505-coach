@@ -60,16 +60,16 @@ L7 is the downwind gate only: its left or right mark, not the start gate.
 
 In race order, the same as R.
 
-**The start**
+**Start**
 
 **M1** Were we late, or slow through the gate?  
 
-**The first two minutes**
+**First two minutes**
 
 **M2** Did we get rolled?  
 **M3** Did we have to tack away early?  
 
-**The beats**
+**Beats**
 
 **M4** Did we sail the headers?  
 **M5** Did we tack too much?  
@@ -81,12 +81,12 @@ In race order, the same as R.
 **M8** Did we overstand?  
 **M9** Did we come in with extra tacks to do?  
 
-**The marks**
+**Marks**
 
 **M10** Were we wide in or slow out?  
 **M11** Did we take the wrong gate?  
 
-**The runs**
+**Runs**
 
 **M12** Were we too high or too low?  
 **M13** Did we gybe too much?  
