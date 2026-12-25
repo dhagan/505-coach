@@ -269,3 +269,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Interview: the parts are now "sections", labelled S1 to S5.
 - Interview: maneuvers added to S1.
 - Interview: sections are lettered R, L, C, M and H instead of S1 to S5, and each question is numbered under its letter. Risk noted: R1 to R9 look like the specification IDs R01 to R11.
+- Interview: sections keep S1 to S5 with the letter beside them; questions keep the letter and number.

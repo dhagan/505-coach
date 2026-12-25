@@ -4,11 +4,11 @@
 
 ## Sections
 
-**R** How did we do?  
-**L** What did the leaders do?  
-**C** What were the wind and tide doing?  
-**M** Where were our mistakes?  
-**H** What do we keep getting wrong?  
+**S1 (R)** How did we do?  
+**S2 (L)** What did the leaders do?  
+**S3 (C)** What were the wind and tide doing?  
+**S4 (M)** Where were our mistakes?  
+**S5 (H)** What do we keep getting wrong?  
 
 Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
@@ -22,7 +22,7 @@ Debrief analysis is derived by track analysis, not AI.
 
 *Example only. The 95% shows the layout, it is not a real score.*
 
-### R: How did we do?
+### S1 (R): How did we do?
 
 How it went, leg by leg. One short line each.
 
@@ -36,7 +36,7 @@ How it went, leg by leg. One short line each.
 **R8** Downwind  
 **R9** Maneuvers: our tacks and gybes  
 
-### L: What did the leaders do?
+### S2 (L): What did the leaders do?
 
 **L1** Did they gate early or late?  
 **L2** Which side did they go?  
@@ -49,16 +49,16 @@ How it went, leg by leg. One short line each.
 
 L7 is the downwind gate only: its left or right mark, not the start gate.
 
-### C: What were the wind and tide doing?
+### S3 (C): What were the wind and tide doing?
 
 **C1** How windy was it, and did it build or drop?  
 **C2** Where was the wind from, and did it shift?  
 **C3** Which side had more wind?  
 **C4** What was the tide doing, and which side did it help?  
 
-### M: Where were our mistakes?
+### S4 (M): Where were our mistakes?
 
-In race order, the same as R.
+In race order, the same as S1.
 
 **Start**
 
@@ -101,7 +101,7 @@ In race order, the same as R.
 **M16** Which mistake hurt most?  
 **M17** How do we fix it?  
 
-### H: What do we keep getting wrong?
+### S5 (H): What do we keep getting wrong?
 
 Across all our races.
 
@@ -117,17 +117,17 @@ Across all our races.
 
 ## Still open from the interview
 
-Still open for section R:
+Still open for S1:
 
 - **Where good, OK and bad begin** for each line. Proposed for the start, not confirmed: good if we beat more than half the boats around us after two minutes, OK if about even, bad if we lost to most of them.
 - Two lines suggested by Claude, not confirmed: did we have clear air, and which one mistake hurt most.
 - "Sailing low just after a mark" was a one-off check. The software does not measure it yet.
 
-Still open for section L:
+Still open for S2:
 
 - **Who the leaders are:** the winner, the top 3 or the top 15.
 
-section H is a proposal, not agreed yet.
+S5 is a proposal, not agreed yet.
 
 "How sure" is a percentage from testing the code, such as how often it was right on turns checked by hand. Until there is a real score the box stays empty, never a made-up number.
 
