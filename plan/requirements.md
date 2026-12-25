@@ -10,7 +10,7 @@
 **S4 E: Errors.** Where were our mistakes?  
 **S5 H: Habits.** What do we keep getting wrong?  
 
-Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
+Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "not enough data".
 
 ## How it works
 

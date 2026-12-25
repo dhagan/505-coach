@@ -288,3 +288,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Line 1 kept. Line 2 now points to the summary table in the requirements instead of repeating it.
 - Line 2 also names the four table headings.
 - Old line 3 is gone: "can't call it" goes in the How sure column, so it joined that line. 18 lines now.
+- Owner: "can't call it" is not helpful. It is now "not enough data", plus what is missing. Two notes inside the locked table (C2 and C3) still have the old words until the owner says to change them.

@@ -2,7 +2,7 @@
 
 1. No AI. Deterministic. The words come from templates.
 2. Answers go in a summary table, as shown in the [requirements](requirements.md): **Question, Answer, How we know, How sure**.
-3. **How sure** is a tested percentage, or "can't call it" with the reason. Not tested yet, leave it empty.
+3. **How sure** is a tested percentage, or "not enough data" and what is missing. Not tested yet, leave it empty.
 4. Boat park wording. Fixes come from an approved list.
 5. Click an answer, see it on the track.
 6. Good beats the middle boat. Bad is behind it. Too close to tell is OK. *Proposed*
@@ -81,7 +81,7 @@ Of 42 questions, 19 are ready, 16 partly and 7 not built.
 
 ## Done when
 
-- Every question R1 to H5 gives an answer or "can't call it" for Race 1, twice, with identical words.
+- Every question R1 to H5 gives an answer or "not enough data" for Race 1, twice, with identical words.
 - The owner has read the Race 1 debrief and agreed or corrected each line.
 
 ## Set aside for now
