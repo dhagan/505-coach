@@ -7,7 +7,7 @@
 **S1 R: Result.** How did we do?  
 **S2 L: Leaders.** What did the leaders do?  
 **S3 C: Conditions.** What were the wind and tide doing?  
-**S4 M: Mistakes.** Where were our mistakes?  
+**S4 E: Errors.** Where were our mistakes?  
 **S5 H: Habits.** What do we keep getting wrong?  
 
 Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
@@ -55,50 +55,50 @@ L6 is the downwind gate only: its left or right mark, not the start gate.
 **C3** Which side had more wind?  
 **C4** What was the tide doing, and which side did it help?  
 
-### S4 M: Mistakes. Where were our mistakes?
+### S4 E: Errors. Where were our mistakes?
 
 In race order, the same as S1.
 
 **Start**
 
-**M1** Were we late, or slow through the gate?  
+**E1** Were we late, or slow through the gate?  
 
 **First two minutes**
 
-**M2** Did we get rolled?  
-**M3** Did we have to tack away early?  
+**E2** Did we get rolled?  
+**E3** Did we have to tack away early?  
 
 **Beats**
 
-**M4** Did we sail the headers?  
-**M5** Did we tack too much?  
-**M6** Did we bang a corner?  
-**M7** Were we too low, or pinching?  
+**E4** Did we sail the headers?  
+**E5** Did we tack too much?  
+**E6** Did we bang a corner?  
+**E7** Were we too low, or pinching?  
 
 **Top of the cone**
 
-**M8** Did we overstand?  
-**M9** Did we come in with extra tacks to do?  
+**E8** Did we overstand?  
+**E9** Did we come in with extra tacks to do?  
 
 **Marks**
 
-**M10** Were we wide in or slow out?  
-**M11** Did we take the wrong gate?  
+**E10** Were we wide in or slow out?  
+**E11** Did we take the wrong gate?  
 
 **Runs**
 
-**M12** Were we too high or too low?  
-**M13** Did we gybe too much?  
-**M14** Did we go the wrong way?  
+**E12** Were we too high or too low?  
+**E13** Did we gybe too much?  
+**E14** Did we go the wrong way?  
 
 **Boat handling**
 
-**M15** Did we have any slow tacks or gybes?  
+**E15** Did we have any slow tacks or gybes?  
 
 **To finish**
 
-**M16** Which mistake hurt most?  
-**M17** How do we fix it?  
+**E16** Which mistake hurt most?  
+**E17** How do we fix it?  
 
 ### S5 H: Habits. What do we keep getting wrong?
 
