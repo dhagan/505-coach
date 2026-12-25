@@ -240,3 +240,11 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - The viewer was restarted from `main`. Every link on its home page opened, including "Across your races".
 - Checks: 272 tests, OK (1 skipped, PyArrow absent); all three GitHub workflows passed on `main`.
 - Deferred by the owner ("Not now"): checking whether layline and turn-cost settings chosen on Race 1 suit light wind. Until then, treat those answers for races 7 to 10 with caution.
+
+## 2026-12-25 - Debrief requirements started (branch docs/debrief-requirements)
+- Owner asked for a `requirements.md` for the debrief. First draft: [requirements.md](requirements.md), one entry per question, all marked not agreed. The "must tell us" and "why" text and DB26 to DB31 are proposals.
+- `v1-25-questions` tags `main` at `f5f5fe4`.
+- Owner asked to delete `prototype/kml-adapter`. It was removed from GitHub at `a7e9d4d` after a verified full bundle was saved in the main checkout's `.private/backups/`.
+- Its notes were compared with `main` after deletion. Two specification sections were never carried over: R09 input channel precedence, and R05 maneuver observability (keep detected turns that cannot be scored, with the reason). Adding them to the specification needs the owner's agreement.
+- `AGENTS.md`, `plan/specification.md` and `plan/tasks.md` are unchanged.
+- Next: go through the requirements with the owner, one question at a time.
