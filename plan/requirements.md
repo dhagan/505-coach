@@ -38,7 +38,39 @@ Each mistake must say (Claude's draft, for the owner to correct):
 
 A loss that fails the second or third test, or whose cause the tracks cannot show, goes under "Lost time we cannot explain" and is not called a mistake. The count never includes the same loss twice.
 
-## The buckets
+## Interview: the five buckets
+
+The owner found the eight buckets below too fine-grained. These five replace them; the detailed questions move under them when the interview ends.
+
+1. **How did we do?** Content set by the owner, 2026-12-25
+2. What did the leaders do? *Interview open*
+3. What were the wind and tide doing? *Interview open*
+4. Where did we lose it? *Interview open*
+5. What do we keep getting wrong? *Interview open*
+
+Ways of working, from the owner: short, in boat park language, and **no AI**. The software measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
+
+### Bucket 1: How did we do?
+
+In this order, one short line each:
+
+1. Result: place and time behind the winner, then place and gap at each mark
+2. The start
+3. The first two minutes
+4. The first beat
+5. Top of the cone
+6. Mark roundings
+7. Upwind
+8. Downwind
+9. What did we get wrong: sailing on headers, overstanding, sailing too far, too low or too high, too many tacks or gybes, slow tacks or gybes
+
+Still open for bucket 1:
+
+- **Where good, OK and bad begin** for each line. Proposed for the start, not confirmed: good if we beat more than half the boats around us after two minutes, OK if about even, bad if we lost to most of them.
+- Two lines suggested by Claude, not confirmed: did we have clear air, and which one mistake hurt most.
+- "Sailing low just after a mark" was a one-off check. The software does not measure it yet.
+
+## The first eight buckets (being replaced)
 
 Each mistake belongs to one bucket. The first list of seven was proposed on the call; the owner added the best track on the course, gating early or late, and the top of the cone. The race result (DB01 to DB03) sits above the buckets, with the list of mistakes.
 
@@ -175,11 +207,12 @@ To test the tenet on a real race. From the existing evidence, not checked by han
 
 | | What | Where | Cost | How to correct it (draft) | How sure |
 |---|---|---|---|---|---|
-| 1 | Sailed further than they did up the second beat, with 7 tacks against a typical 3.5 | Leg 4. Places went mostly 12:41 to 12:43, just after the gate | About 60 s, 3 places | Fewer tacks: tack only for a header, a layline or clear air | Extra distance clear, reason not |
+| 1 | Sailed further than they did up the second beat, with 7 tacks against a typical 3.5 | Leg 4. The 3 places lost on this leg went before the first tack, so the tacks did not cause them | About 60 s | Fewer tacks: tack only for a header, a layline or clear air | Extra distance clear, reason not |
 | 2 | Sailed further on the second run, higher on port | Leg 5 | About 28 s, less 11 s won back by speed; 2 places | Sail lower on port and check progress against a training partner | Extra distance clear, reason likely |
 | 3 | Gybed 3 times where they mostly gybed once, and sailed further | Leg 3 | About 24 s; 3 places | Pick a side before the mark and gybe once | Cost clear, reason likely |
 | 4 | One slow gybe, about twice our usual cost | Leg 5, 13:09:01 | About 5 s more than usual | Practise gybes at race speed | Likely |
 
+- **Low out of the gate** on leg 4 fits the three lost places better: about 5 degrees lower at the same speed, about 30 m. It is a one-off check, not yet in the software.
 - **Lost time we cannot explain:** about 42 s on leg 1. The top boats differed too much from each other to name a cause.
 - **Not mistakes:** upwind speed, the cost of each tack, the start, and overstanding were all level with the top boats or better, or not clearly worse.
 - Mistake 4 falls inside leg 5, so its seconds must not be added to mistake 2 without checking for overlap.
