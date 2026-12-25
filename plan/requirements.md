@@ -45,12 +45,14 @@ The owner found the eight buckets below too fine-grained. These five replace the
 1. **How did we do?** Content set by the owner, 2026-12-25
 2. **What did the leaders do?** Questions kept by the owner, 2026-12-25
 3. **What were the wind and tide doing?** Conditions only, nothing about what we did
-4. Where did we lose it? *Interview open*
+4. **Where did we lose it?** The mistakes, moved here from bucket 1 by the owner
 5. What do we keep getting wrong? *Interview open*
 
 Ways of working, from the owner: short, in boat park language, and **no AI**. The software measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
 ### Bucket 1: How did we do?
+
+How it went, leg by leg. The mistakes are in bucket 4.
 
 In this order, one short line each:
 
@@ -63,7 +65,6 @@ In this order, one short line each:
 7. Upwind
 8. Downwind
 9. Did we sail the lifts or the headers?
-10. What did we get wrong: sailing on headers, overstanding, sailing too far, too low or too high, too many tacks or gybes, slow tacks or gybes
 
 Still open for bucket 1:
 
@@ -98,6 +99,18 @@ Still open for bucket 2:
 4. What was the tide doing, and which side did it help?
 
 "Did we sail the lifts or the headers?" moved to bucket 1 at the owner's request, because it is about us and not the wind.
+
+### Bucket 4: Where did we lose it?
+
+1. What was our worst leg?
+2. Where did we lose the most places?
+3. What was our biggest mistake?
+4. What did each mistake cost us?
+5. How do we fix it?
+
+Mistakes to look for: overstanding, sailing on headers, sailing too far, too low or too high, too many tacks or gybes, slow tacks or gybes.
+
+The five questions are Claude's wording. The owner agreed the split from bucket 1 but has not gone through them one by one.
 
 ## The first eight buckets (being replaced)
 

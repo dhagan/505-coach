@@ -256,3 +256,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Interview: bucket 2, What did the leaders do, has six questions in the owner's preferred wording. A rewrite of them was rejected. Who counts as a leader is open.
 - Interview: the owner added "Which gate did they take?" to bucket 2 and turned down questions on headers, overstanding and places at the marks there.
 - Interview: bucket 2 gained the second-beat question. Bucket 3 is conditions only, with four questions; lifts or headers moved to bucket 1.
+- Interview: the mistakes moved from bucket 1 to bucket 4. Bucket 1 is how it went, bucket 4 is what went wrong, the cost and the fix.
