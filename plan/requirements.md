@@ -4,11 +4,11 @@
 
 ## Sections
 
-- **S1** How did we do?
-- **S2** What did the leaders do?
-- **S3** What were the wind and tide doing?
-- **S4** Where were our mistakes?
-- **S5** What do we keep getting wrong?
+**S1** How did we do?  
+**S2** What did the leaders do?  
+**S3** What were the wind and tide doing?  
+**S4** Where were our mistakes?  
+**S5** What do we keep getting wrong?  
 
 Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
