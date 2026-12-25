@@ -272,3 +272,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Interview: sections keep S1 to S5 with the letter beside them; questions keep the letter and number.
 - Interview: sections read "S1 R: Result. How did we do?" and so on. The owner dropped "Where did they sail compared with us?" from S2 because it overlaps with which side they went; the two after it moved up to L6 and L7.
 - Interview: S4 is now E for Errors, with questions E1 to E17.
+- Interview: "mistakes" is now "errors" throughout the five sections.

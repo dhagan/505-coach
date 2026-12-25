@@ -7,7 +7,7 @@
 **S1 R: Result.** How did we do?  
 **S2 L: Leaders.** What did the leaders do?  
 **S3 C: Conditions.** What were the wind and tide doing?  
-**S4 E: Errors.** Where were our mistakes?  
+**S4 E: Errors.** Where were our errors?  
 **S5 H: Habits.** What do we keep getting wrong?  
 
 Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
@@ -55,7 +55,7 @@ L6 is the downwind gate only: its left or right mark, not the start gate.
 **C3** Which side had more wind?  
 **C4** What was the tide doing, and which side did it help?  
 
-### S4 E: Errors. Where were our mistakes?
+### S4 E: Errors. Where were our errors?
 
 In race order, the same as S1.
 
@@ -97,14 +97,14 @@ In race order, the same as S1.
 
 **To finish**
 
-**E16** Which mistake hurt most?  
+**E16** Which error hurt most?  
 **E17** How do we fix it?  
 
 ### S5 H: Habits. What do we keep getting wrong?
 
 Across all our races.
 
-**H1** Which mistakes keep coming back?  
+**H1** Which errors keep coming back?  
 **H2** Which one costs us the most?  
 **H3** Are we getting better or worse at it?  
 **H4** What do we do well every time?  
