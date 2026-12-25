@@ -127,3 +127,6 @@ Supersedes the next step above. Races 7 to 10 have tack, gybe, layline and side 
 
 ## Checkpoint - 2026-12-24, races compared
 Supersedes the next step above. `feature/habits` holds the comparison across races and includes `feature/light-wind-legs`. Neither is in `main`. Next executable step: check whether thresholds set on Race 1 suit light wind (races 7 to 10).
+
+## Checkpoint - 2026-12-24, comparison merged
+Supersedes the branch status above. `feature/light-wind-legs` and `feature/habits` are in `main` at `1dc53d8`; 272 tests OK, 1 skipped. The light-wind settings check is still the next executable step, but the owner has deferred it.

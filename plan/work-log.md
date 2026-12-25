@@ -233,3 +233,10 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Mistake caught before it was shown: the run angle was first labelled as deeper when it means higher.
 - Checks: 272 tests, OK (1 skipped, PyArrow absent); browser check 46 pages at two widths, no page errors.
 - Next: owner review of the pattern on the runs; check light-wind settings; crew questions for T14a.
+
+## 2026-12-24 - Race comparison and light-wind work merged into main
+- Owner said "Merge both". `main` was fast-forwarded from `51386dd` to `1dc53d8`, which holds `feature/light-wind-legs` and `feature/habits`.
+- The main Race 1 page was rebuilt with the race comparison and installed. For Race 1, 6 of the 25 questions are answered and 19 partly answered.
+- The viewer was restarted from `main`. Every link on its home page opened, including "Across your races".
+- Checks: 272 tests, OK (1 skipped, PyArrow absent); all three GitHub workflows passed on `main`.
+- Deferred by the owner ("Not now"): checking whether layline and turn-cost settings chosen on Race 1 suit light wind. Until then, treat those answers for races 7 to 10 with caution.
