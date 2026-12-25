@@ -1,0 +1,12 @@
+{
+  "schema_version": "heldspeed-config-1",
+  "block_s": 30,
+  "block_minimum_support_s": 15,
+  "minimum_matched_s": 60,
+  "minimum_peers": 3,
+  "minimum_fade_mps": 0.1,
+  "minimum_fade_in_errors": 3.5,
+  "minimum_blocks": 3,
+  "minimum_edges": 3,
+  "minimum_group": 3
+}

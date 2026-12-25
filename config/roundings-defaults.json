@@ -1,0 +1,14 @@
+{
+  "schema_version": "roundings-config-1",
+  "before_turn_s": 9,
+  "after_turn_s": 15,
+  "benchmark_s": 30,
+  "minimum_benchmark_s": 15,
+  "slowest_s": 6,
+  "slowest_minimum_edges": 2,
+  "width_search_s": 45,
+  "width_limit_m": 60,
+  "noise_window_s": 20,
+  "minimum_noise_samples": 30,
+  "minimum_group": 3
+}
