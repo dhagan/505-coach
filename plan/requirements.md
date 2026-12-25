@@ -1,5 +1,9 @@
 # Debrief requirements
 
+> **The tenet (owner, 2026-12-25).** Not who sailed the perfect race, but: **how many mistakes did I make, where were they, and how can I correct them?**
+
+Every other requirement here serves that. An answer that does not help find or correct a mistake is supporting detail.
+
 Status: **first draft, 2026-12-25. Nothing here is agreed until the owner has been through it.**
 
 What the debrief must tell a crew after a race, and why. This file says *what*. [specification.md](specification.md) says *how*, and [tasks.md](tasks.md) lists the work to build it.
@@ -11,6 +15,28 @@ From the owner on a voice call, 2026-12-25; to be confirmed as we go through thi
 - The software gives the debrief. The crew reads what the analysis found.
 - It is analysis, not AI. There is no chat, and every sentence comes from a fixed rule applied to the tracks.
 - It walks through the 25 questions, and more where some are missing.
+
+## What the crew sees first
+
+The list of mistakes, at the top of the debrief: how many, then each one, costliest first. The 25 questions sit underneath as the way each mistake was found.
+
+Each mistake must say (Claude's draft, for the owner to correct):
+
+| Part | Example of what it holds |
+|---|---|
+| What | One plain sentence |
+| Where | Leg and time, opening that spot on the track |
+| Cost | Seconds or metres, and places if any went there |
+| How to correct it | One thing to do differently, from a fixed list of advice and never made up for the race |
+| How sure | Clear, likely or cannot tell |
+
+**What counts as a mistake** (Claude's draft). All three must hold:
+
+1. It cost time, distance or places by more than the tracks' own error.
+2. It was something the crew could have done differently.
+3. The boats we are compared with mostly did not do it, or did it at less cost.
+
+A loss that fails the second or third test, or whose cause the tracks cannot show, goes under "Lost time we cannot explain" and is not called a mistake. The count never includes the same loss twice.
 
 ## Rules for every answer
 
@@ -105,10 +131,26 @@ Ideas from Claude, not requirements. Each needs a yes or no from the owner.
 | DB30 | Once we were ahead of or behind a boat, did we hold or close the gap? | Yes, for boats with tracks |
 | DB31 | Did the tide help one side more than the other? | Only with tide data for the venue |
 
+## Worked example: Race 1, USA 9252
+
+To test the tenet on a real race. From the existing evidence, not checked by hand, compared with the other race top 15 boats. All times are UTC.
+
+| | What | Where | Cost | How to correct it (draft) | How sure |
+|---|---|---|---|---|---|
+| 1 | Sailed further than they did up the second beat, with 7 tacks against a typical 3.5 | Leg 4. Places went mostly 12:41 to 12:43, just after the gate | About 60 s, 3 places | Fewer tacks: tack only for a header, a layline or clear air | Extra distance clear, reason not |
+| 2 | Sailed further on the second run, higher on port | Leg 5 | About 28 s, less 11 s won back by speed; 2 places | Sail lower on port and check progress against a training partner | Extra distance clear, reason likely |
+| 3 | Gybed 3 times where they mostly gybed once, and sailed further | Leg 3 | About 24 s; 3 places | Pick a side before the mark and gybe once | Cost clear, reason likely |
+| 4 | One slow gybe, about twice our usual cost | Leg 5, 13:09:01 | About 5 s more than usual | Practise gybes at race speed | Likely |
+
+- **Lost time we cannot explain:** about 42 s on leg 1. The top boats differed too much from each other to name a cause.
+- **Not mistakes:** upwind speed, the cost of each tack, the start, and overstanding were all level with the top boats or better, or not clearly worse.
+- Mistake 4 falls inside leg 5, so its seconds must not be added to mistake 2 without checking for overlap.
+- The advice column does not exist in the software yet.
+
 ## To decide with the owner
 
-1. **Order.** Should the debrief follow the race from start to finish, or put the biggest loss first?
-2. **Length.** Should it show all the questions every time, or only the few that mattered in that race?
+1. **What counts as a mistake.** Do the three tests above match how you would judge it?
+2. **Length.** Should it show every mistake, or only the few that cost the most?
 3. **Crew notes.** Should the crew be able to add what they saw, such as bad air or a wave, beside an answer? They would be stored as typed.
 4. **R07 wording.** The specification asks the software to "generate debrief questions". If the debrief gives answers and asks nothing, R07 needs changing.
 5. **Short overstand.** How many seconds is too short to mention? Still open from R11.8.

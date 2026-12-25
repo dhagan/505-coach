@@ -248,3 +248,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Its notes were compared with `main` after deletion. Two specification sections were never carried over: R09 input channel precedence, and R05 maneuver observability (keep detected turns that cannot be scored, with the reason). Adding them to the specification needs the owner's agreement.
 - `AGENTS.md`, `plan/specification.md` and `plan/tasks.md` are unchanged.
 - Next: go through the requirements with the owner, one question at a time.
+- Owner set the tenet, now at the top of the requirements: how many mistakes, where, and how to correct them, not who sailed the perfect race. The debrief opens with the mistakes. A Race 1 example was drafted from existing evidence; the definition of a mistake and the advice wording are proposals.
