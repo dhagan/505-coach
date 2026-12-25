@@ -4,11 +4,11 @@
 
 ## Sections
 
-**S1** How did we do?  
-**S2** What did the leaders do?  
-**S3** What were the wind and tide doing?  
-**S4** Where were our mistakes?  
-**S5** What do we keep getting wrong?  
+**R** How did we do?  
+**L** What did the leaders do?  
+**C** What were the wind and tide doing?  
+**M** Where were our mistakes?  
+**H** What do we keep getting wrong?  
 
 Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
@@ -22,86 +22,94 @@ Debrief analysis is derived by track analysis, not AI.
 
 *Example only. The 95% shows the layout, it is not a real score.*
 
-### S1: How did we do?
+### R: How did we do?
 
 How it went, leg by leg. One short line each.
 
-1. Result: place and time behind winner, then place and gap at each mark
-2. Start
-3. First two minutes
-4. First beat
-5. Top of the cone
-6. Mark roundings
-7. Upwind
-8. Downwind
-9. Maneuvers: our tacks and gybes
+**R1** Result: place and time behind winner, then place and gap at each mark  
+**R2** Start  
+**R3** First two minutes  
+**R4** First beat  
+**R5** Top of the cone  
+**R6** Mark roundings  
+**R7** Upwind  
+**R8** Downwind  
+**R9** Maneuvers: our tacks and gybes  
 
-### S2: What did the leaders do?
+### L: What did the leaders do?
 
-1. Did they gate early or late?
-2. Which side did they go?
-3. Where did they make their gains?
-4. How did they play the top of the cone?
-5. How many tacks and gybes did they do?
-6. Where did they sail compared with us?
-7. Which gate did they take?
-8. Did they go the same way on the second beat as the first?
+**L1** Did they gate early or late?  
+**L2** Which side did they go?  
+**L3** Where did they make their gains?  
+**L4** How did they play the top of the cone?  
+**L5** How many tacks and gybes did they do?  
+**L6** Where did they sail compared with us?  
+**L7** Which gate did they take?  
+**L8** Did they go the same way on the second beat as the first?  
 
-Question 7 is the downwind gate only: its left or right mark, not the start gate.
+L7 is the downwind gate only: its left or right mark, not the start gate.
 
-### S3: What were the wind and tide doing?
+### C: What were the wind and tide doing?
 
-1. How windy was it, and did it build or drop?
-2. Where was the wind from, and did it shift?
-3. Which side had more wind?
-4. What was the tide doing, and which side did it help?
+**C1** How windy was it, and did it build or drop?  
+**C2** Where was the wind from, and did it shift?  
+**C3** Which side had more wind?  
+**C4** What was the tide doing, and which side did it help?  
 
-### S4: Where were our mistakes?
+### M: Where were our mistakes?
 
-In race order, the same as S1.
+In race order, the same as R.
 
 **The start**
-- Were we late, or slow through the gate?
+
+**M1** Were we late, or slow through the gate?  
 
 **The first two minutes**
-- Did we get rolled?
-- Did we have to tack away early?
+
+**M2** Did we get rolled?  
+**M3** Did we have to tack away early?  
 
 **The beats**
-- Did we sail the headers?
-- Did we tack too much?
-- Did we bang a corner?
-- Were we too low, or pinching?
+
+**M4** Did we sail the headers?  
+**M5** Did we tack too much?  
+**M6** Did we bang a corner?  
+**M7** Were we too low, or pinching?  
 
 **Top of the cone**
-- Did we overstand?
-- Did we come in with extra tacks to do?
+
+**M8** Did we overstand?  
+**M9** Did we come in with extra tacks to do?  
 
 **The marks**
-- Were we wide in or slow out?
-- Did we take the wrong gate?
+
+**M10** Were we wide in or slow out?  
+**M11** Did we take the wrong gate?  
 
 **The runs**
-- Were we too high or too low?
-- Did we gybe too much?
-- Did we go the wrong way?
+
+**M12** Were we too high or too low?  
+**M13** Did we gybe too much?  
+**M14** Did we go the wrong way?  
 
 **Boat handling**
-- Did we have any slow tacks or gybes?
+
+**M15** Did we have any slow tacks or gybes?  
 
 **To finish**
-- Which mistake hurt most?
-- How do we fix it?
 
-### S5: What do we keep getting wrong?
+**M16** Which mistake hurt most?  
+**M17** How do we fix it?  
+
+### H: What do we keep getting wrong?
 
 Across all our races.
 
-1. Which mistakes keep coming back?
-2. Which one costs us the most?
-3. Are we getting better or worse at it?
-4. What do we do well every time?
-5. What should we practice next?
+**H1** Which mistakes keep coming back?  
+**H2** Which one costs us the most?  
+**H3** Are we getting better or worse at it?  
+**H4** What do we do well every time?  
+**H5** What should we practice next?  
 
 ---
 
@@ -109,17 +117,17 @@ Across all our races.
 
 ## Still open from the interview
 
-Still open for S1:
+Still open for section R:
 
 - **Where good, OK and bad begin** for each line. Proposed for the start, not confirmed: good if we beat more than half the boats around us after two minutes, OK if about even, bad if we lost to most of them.
 - Two lines suggested by Claude, not confirmed: did we have clear air, and which one mistake hurt most.
 - "Sailing low just after a mark" was a one-off check. The software does not measure it yet.
 
-Still open for S2:
+Still open for section L:
 
 - **Who the leaders are:** the winner, the top 3 or the top 15.
 
-S5 is a proposal, not agreed yet.
+section H is a proposal, not agreed yet.
 
 "How sure" is a percentage from testing the code, such as how often it was right on turns checked by hand. Until there is a real score the box stays empty, never a made-up number.
 
