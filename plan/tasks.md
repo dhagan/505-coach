@@ -97,7 +97,7 @@ From the owner's interview: [requirements.md](requirements.md), worked out in th
 | T38 Debrief rules and words | P0 | T21-T34 | One versioned file of rules and sentences; code that turns the measurements into question, answer, how we know and how sure; byte-identical on a second run; "not enough data" tested for every question. Answers all questions marked Ready in the specification |
 | T39 Result and leaders (R1, L1-L7) | P0 | T38 | Gap to the winner at each mark; the leaders' start, sides, gains, top of the cone, turns and gate summed up; their tracks drawn over ours for each leg |
 | T40 Missing mistakes (E2, E3, E6, E7, E10, E11) | P0 | T38 | Rolled at the start, early first tack, banged a corner, low just after a mark, wide at a mark and wrong gate, each with a made-up case that triggers it and one that does not |
-| T41 Biggest mistake and the fix (E16, E17) | P0 | T38, T40 | Mistakes ranked by seconds with no loss counted twice, the rest shown as "can't explain"; advice list approved by the owner |
+| T41 Biggest mistake and the fix (E16, E17) | P0 | T38, T40 | Mistakes ranked by boat lengths with no loss counted twice, the rest shown as "can't explain"; advice list approved by the owner |
 | T42 How sure | P0 | T38 | A simple page to mark answers right or wrong; a rule that turns the checks into High, Medium, Low or Not enough data for each question. Needs the owner's time |
 | T43 Wind and tide (C1-C4) | P1 | T38, T11b, T37 | Station wind and modeled tide in plain words, naming the source; C3 says "not enough data" without a better source |
 | T44 Habits (H2-H4) | P1 | T38, T33 | Inverted races named and not counted in the final mistakes, though each still gets its own debrief; largest repeating cost, trend over time, and what we do well |
