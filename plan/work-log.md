@@ -261,3 +261,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Interview: bookkeeping notes taken out of the five buckets at the owner's request; open points moved below the line.
 - Interview: "buckets" are now called "parts" in the requirements.
 - Interview: the tenet is now "What worked? What did not work? And how do we fix it?" The earlier wording, all about mistakes, was too negative. Open: only Part 5 asks what went well.
+- Interview: a second line under the tenet says the debrief is not interactive with AI and is derived by code.

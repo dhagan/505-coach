@@ -2,6 +2,8 @@
 
 > **What worked? What didn't work? And how do we fix it?**
 
+This is not interactive with AI. It is derived by code.
+
 ## The five parts
 
 1. **How did we do?**
@@ -10,7 +12,7 @@
 4. **Where were our mistakes?**
 5. **What do we keep getting wrong?**
 
-Short, in boat park language, and **no AI**. The software measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
+Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
 ### Part 1: How did we do?
 
