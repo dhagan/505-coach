@@ -18,7 +18,7 @@ from playwright.sync_api import sync_playwright
 import test_dashboard
 import test_replay
 import test_results
-from coach import dashboard, replay, results
+from coach import dashboard, replay, results, tutorial
 from coach.viewer import make_server
 
 
@@ -41,7 +41,8 @@ def build(site):
                                     places=test_results.places_fixture(made[2], made[1]),
                                     shifts=test_results.shifts_fixture(made[2], made[1]),
                                     timesplit=test_results.timesplit_fixture(made[2], made[1]),
-                                    windcheck=test_results.windcheck_fixture())
+                                    windcheck=test_results.windcheck_fixture(),
+                                    **test_results.extra_fixtures(made[2], made[1]))
     results.write_private(private / "results.html", results.render_html(payload))
     observations, cohorts = test_replay.fixture()
     page = replay.render_html(replay.build_payload(observations, cohorts, ["GER 2", "GBR 4"]))
@@ -58,6 +59,7 @@ def build(site):
         toy.doCleanups()
     # The real Race 1 stage list must also draw, with nothing run.
     dashboard.write(private / "none", private / "pipeline" / "race1.html")
+    tutorial.teach(private / "tutorial.html", say=lambda line: None)
     return site
 
 
@@ -83,7 +85,7 @@ def check(site, channel=None):
 
             go("/")
             links = page.eval_on_selector_all("a[href^='/0/']", "all => all.map(a => a.getAttribute('href'))")
-            for name in ("results", "replay", "pipeline/dashboard"):
+            for name in ("results", "replay", "pipeline/dashboard", "tutorial"):
                 assert f"/0/.private/{name}.html" in links, (name, links)
             for link in dict.fromkeys(links):
                 go(link)
@@ -116,6 +118,7 @@ def check(site, channel=None):
                 page.reload()
                 page.locator("#boat").select_option("USA 1")
                 assert "+30 s" in page.locator("#legs [data-timesplit]").inner_text()
+                assert [page.locator(f"#legs [data-{n}] tbody tr").count() for n in ("steady", "runs", "gates")] == [1, 2, 2]
                 assert page.locator("#legs [data-places] tbody tr").count() == 2
                 assert page.locator("#legs [data-place-chart] .placemark").count() == 2
                 assert "Lost 1" in page.locator("#legs [data-places]").inner_text()
@@ -124,6 +127,7 @@ def check(site, channel=None):
                 page.reload()
                 page.locator("#boat").select_option("USA 1")
                 assert page.locator("#maneuvers [data-turns=tack] tbody tr").count() == 2
+                assert "14.0 s" in page.locator("#maneuvers [data-roundings]").inner_text()
                 assert page.locator("#maneuvers [data-overlay=tack] path").count()
                 assert fits(page), f"turn cost overflows at {width}"
                 go("/0/.private/results.html#tacks")
@@ -143,6 +147,10 @@ def check(site, channel=None):
                 assert fits(page), f"tacks view overflows at {width}"
                 page.locator("#part").select_option("leg:2")
                 assert "not estimated downwind" in page.locator("#tacks").inner_text()
+                go("/0/.private/tutorial.html")
+                assert page.locator("section[data-step]").count() == 8
+                assert page.locator("td.stale").count() == 3
+                assert fits(page), f"tutorial overflows at {width}"
                 go("/0/.private/pipeline/race1.html")
                 assert page.locator("#diagram g.node").count() == len(dashboard.RACE1)
                 go("/0/.private/pipeline/dashboard.html")

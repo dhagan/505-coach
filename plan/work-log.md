@@ -190,7 +190,7 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Checks: 199 tests, OK (1 skipped, PyArrow absent); browser check 38 pages at two widths, no page errors.
 - Next: merge the four sessions' work once reviewed; then T14 debrief.
 
-## 2026-12-24 - T15a: any race with one command (branch claude/any-race-e9d8dc, not merged)
+## 2026-12-24 - T15a: any race with one command (built on branch claude/any-race-e9d8dc)
 - Added `coach/race.py`, `race.cmd`, `coach/races.py` and `config/races.json`. The command takes a track folder and course file, runs every stage, says what is missing and builds the page in `.private/races/`. The viewer's home page lists the races built. Code commit `e491c3f`, followed by a small warning and this evidence. [Evidence](validation/all-races.md).
 - Verified: Race 1's 17 stage outputs and results page are byte-identical before and after. Full suite 202 tests, OK (1 skipped, PyArrow absent), test files run in parallel. Nine of ten races build a page; pages checked in the app's browser at 390 px for three boats each, no errors. `pages_browser_check.py` was not run (no Playwright here).
 - Race 6 gives only a replay: its course file has the wrong start date, which was not repaired. Races 7 to 10 have nothing on tacks, laylines, sides or shifts, because upwind and downwind could not be told apart by speed.
@@ -201,3 +201,12 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Failed attempts: rewriting `manifest.csv` changed every recorded fingerprint, so it is now copied as it is. Counting every boat that crossed the finish let a retired boat into Race 3's top 15. The start analysis crashed on a small made-up fleet and now says "unknown".
 - Every stage of an earlier Race 1 pipeline folder now shows as out of date, because the code changed.
 - Next, for the owner: whether Race 6 may use the start time found from the gate boat, and adding published scores for races 2 to 10. For development: wrong mark times, and telling upwind from downwind when speeds are similar.
+
+## 2026-12-24 - All five pieces merged
+- Owner said "Merge all five": the T24 time split and wind check, T31 held speed and mark roundings, downwind choices, the T16b tutorial and T15a any race. Conflicts in `coach/results.py` and this log were resolved by hand.
+- Connected to the pipeline and results page: held speed (question 18), gybes and side of the runs (20), gate mark (21) and mark roundings (24). All four are partly answered. Question 25 is the only one with no answer. The tutorial is on the viewer's home page.
+- Race 1: Gate 3 cost USA 9252 about 14 s against 11 s for the middle of the race top 15, nearly all after the mark. Evidence: [roundings](validation/race1-roundings.md), [gate mark](validation/race1-gatechoice.md), [runs](validation/race1-gybes.md), [held speed](validation/race1-heldspeed.md).
+- The wind station check is left out of `coach/race.py` because its files cover one event, so headers on pages built that way carry no station check.
+- Failed attempt: an earlier conflict check silently did not run, because this Git is too old for `merge-tree --write-tree`. The owner was told and it was redone.
+- Checks: 260 tests, OK (1 skipped, PyArrow absent); browser check 45 pages at two widths, no page errors.
+- Next: wrong mark times in races 2 to 10; telling upwind from downwind in races 7 to 10; then T14 and T33, which question 25 needs.

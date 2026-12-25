@@ -34,7 +34,7 @@ Already in our plan: leg rank and rank gain, gap to leader and its change, dista
 | Best possible leg | Your leg time against a simulated leg: one that knew every shift, and one that only reacted | T12a, T27 | Not built |
 | Start-line advantage | Which end or part of the line was better | T26; must be adapted to a gate start | Not built |
 | Speed 5 s before the start, and start tack | How you hit the line | Adds to T26 | Partly: speed crossing the gate, not 5 s before it |
-| Which side each mark was rounded, and rounding tack | Entry habits at marks | T10b, T34 | Partly: side you came in from at the top of each beat; gate mark in progress |
+| Which side each mark was rounded, and rounding tack | Entry habits at marks | T10b, T34 | Partly: gate mark, side you came in from at the top of each beat, and loss at each rounding |
 | Time upwind, downwind and reaching | Whole-race split by type of sailing | T21 | Not built |
 | Wind confidence, and sources you can switch off | How far to trust each wind number | T11c | Partly: checked against wind stations; sources cannot be switched off |
 | Editing a mark time by hand | Fixing a wrong rounding | T10a | Not built |

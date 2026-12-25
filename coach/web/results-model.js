@@ -171,6 +171,8 @@ const ResultsModel = (() => {
     return {value: x[key], clear: Math.abs(x[key]) >= 2 * error};
   }
 
+  const typicalRounding = (data, r) => data.roundings.typical.find(t => t.group === "race" && t.controls.join() === r.controls.join());
+
   /* What nearby wind stations say about the fleet's estimate on one beat, or "" when nothing was checked. */
   function windDoubt(data, leg) {
     const c = data.windcheck && data.windcheck.legs.find(l => l.leg === leg), n = c ? c.stations.length : 0;
@@ -239,6 +241,46 @@ const ResultsModel = (() => {
         const n = data.shifts.typical.find(x => x.leg === r.leg && x.group === "race").tacked;
         return "On leg " + r.leg + " they tacked off only " + n + (n === 1 ? " header" : " headers");
       }).join(", and ") + ", too few to compare." + rows.map(r => " " + windDoubt(data, r.leg)).join("").trimEnd());
+    }
+    if (id === "steady-speed" && data.heldspeed) {
+      const rows = boat.heldspeed.filter(r => r.against?.fleet.status === "compared").map(r => ({leg: r.leg, ...r.against.fleet}));
+      if (!rows.length) return null;
+      const on = xs => (xs.length > 1 ? "legs " : "leg ") + xs.map(r => r.leg).join(", "), size = (r, k) => "leg " + r.leg + " (" + sized(r.fade[k], "m/s", 2) + ")";
+      const faded = rows.filter(r => r.result.speed_mps === "faded"), rest = rows.filter(r => !faded.includes(r));
+      const lost = rows.filter(r => r.result.progress_mps === "faded"), hint = rows.filter(r => r.result.progress_mps === "no_clear_change" && r.fade.progress_mps <= -.1);
+      const missing = boat.heldspeed.filter(r => r.against && r.against.fleet.status !== "compared");
+      return partly((faded.length ? "You lost speed late on " + faded.map(r => size(r, "speed_mps")).join(", ") + ". " : "") + (rest.length ? "We found no clear loss of speed on " + on(rest) + ". " : "") +
+        (lost.length ? "Progress towards the mark faded on " + lost.map(r => size(r, "progress_mps")).join(", ") + ". " : "") +
+        (hint.length ? "Progress towards the mark slipped late on " + hint.map(r => size(r, "progress_mps")).join(", ") + ", but not by enough to be sure." : "").trim(),
+        "This is against boats sailing beside you, early and late in each leg." + (missing.length ? " Too few were alongside on " + on(missing) + "." : ""));
+    }
+    if (id === "rounding" && data.roundings) {
+      const known = boat.roundings.filter(r => r.status === "measured"), unknown = boat.roundings.length - known.length;
+      if (!known.length) return null;
+      const rows = known.map(r => ({...r, usual: typicalRounding(data, r)?.lost_s ?? null})), worst = rows.filter(r => r.usual !== null && r.lost_s - r.usual >= 2).sort((a, b) => (b.lost_s - b.usual) - (a.lost_s - a.usual))[0];
+      return partly("Seconds lost: " + rows.map(r => r.marks.join(" and ") + " " + r.lost_s.toFixed(0) + (r.usual === null ? "" : ", against " + r.usual.toFixed(0))).join("; ") + " for the middle of " + top + "." +
+        (worst ? " " + worst.marks.join(" and ") + " cost most compared with them, mostly " + (worst.lost_out_s > worst.lost_in_s ? "after" : "before") + " the mark." : " None cost clearly more than theirs."),
+        "One rounding is only good to about 2 s." + (unknown ? " " + unknown + (unknown === 1 ? " rounding" : " roundings") + " could not be measured." : ""));
+    }
+    if (id === "down-way" && data.gybes) {
+      const rows = boat.gybes.filter(r => r.supported), times = n => n === 1 ? "once" : n + " times", place = v => sized(v, "m", 0) + (v > 0 ? " right" : " left");
+      if (!rows.length) return null;
+      return partly(rows.map(r => {
+        const t = data.gybes.typical.find(x => x.leg === r.leg && x.group === "race"), l = data.gybes.legs.find(x => x.leg === r.leg), clear = l.paid.status === "clear";
+        const enough = t && t.gybe_count !== null, first = v => v === null || v === undefined ? "" : ", first after " + duration(v);
+        return "Leg " + r.leg + ": you gybed " + times(r.gybe_count) + first(r.first_gybe_s) + ", and averaged " + place(r.mean_offset_m) + " of the middle" +
+          (enough ? ". The middle of " + top + " gybed " + times(t.gybe_count) + first(t.first_gybe_s) + ", and averaged " + place(t.mean_offset_m) : "") + ". " +
+          (!clear ? l.paid.status === "not_clear" ? "Neither side clearly paid." : "We cannot say which side paid." : "Boats further " + l.paid.side + " did better" +
+            (l.paid_equal_gybes.status === "clear" ? "." : ", but they also tended to gybe less, so we cannot tell which helped."));
+      }).join(" "), "Left and right are looking downwind. Wind shifts cannot be read on the runs, so we cannot say if a gybe was well timed.");
+    }
+    if (id === "gate-mark" && data.gatechoice) {
+      const rows = boat.gatechoice.filter(r => r.status === "measured").map(r => [r, data.gatechoice.gates.find(g => g.leg === r.leg)]).filter(([, g]) => g.status === "measured"), swap = {left: "right", right: "left"};
+      if (!rows.length) return null;
+      return partly(rows.map(([r, g]) => "At " + g.name + " you rounded the " + r.side + "-hand mark looking downwind (" + swap[r.side] + " looking upwind)" + (r.tacked_in_rounding ? " and tacked straight away" : "") + ". " +
+        (g.upwind.status === "likely" ? (g.upwind.side === r.side ? "It" : "The other mark") + " was probably a little further upwind. " : "We cannot say which mark was further upwind. ") +
+        (g.outcome.status === "clear" ? "Boats that took the " + g.outcome.better + "-hand mark did better." : "Neither mark clearly did better.")).join(" "),
+        "This rests on an estimated wind direction; a few degrees would make the marks level.");
     }
     if (id === "tack-count" && data.straightline) {
       const rivals = data.boats.filter(b => b.in_race_cohort && b.sail !== boat.sail);
@@ -339,6 +381,6 @@ const ResultsModel = (() => {
   const clock = us => new Date(Math.round(us / 1e6) * 1000).toISOString().slice(11, 19);
   /* Rounds down so that incomplete coverage never reads as 100%. */
   const percent = x => x === 1 ? "100%" : (Math.floor(x * 1000) / 10).toFixed(1) + "%";
-  return {WHOLE, LABELS, create, resolve, unpack, eventNote, legNote, legName, trackReason, duration, clock, percent, windAt, tackNote, legGaps, placeLoss, windDoubt, answer};
+  return {WHOLE, LABELS, create, resolve, unpack, eventNote, legNote, legName, trackReason, duration, clock, percent, windAt, tackNote, legGaps, placeLoss, windDoubt, typicalRounding, answer};
 })();
 if (typeof module !== "undefined") module.exports = ResultsModel;

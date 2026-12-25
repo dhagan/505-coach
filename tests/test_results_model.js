@@ -207,3 +207,27 @@ test("wind stations can cast doubt, lend support or stay silent", () => {
   assert.equal(say({verdict: "too_small"}), "");
   assert.equal(M.windDoubt({}, 4), "");
 });
+test("speed, rounding, run and gate answers keep their doubts", () => {
+  const S15 = {cohort_sizes: {race: 15}};
+  const held = (leg, speed, progress, a = "no_clear_change", b = "no_clear_change") => ({leg, against: {fleet: {status: "compared", fade: {speed_mps: speed, progress_mps: progress}, result: {speed_mps: a, progress_mps: b}}}});
+  const steady = rows => M.answer({...S15, heldspeed: {}}, {heldspeed: rows}, "steady-speed");
+  const s = steady([held(1, .05, -.16), {leg: 2, against: null}, {leg: 3, against: {fleet: {status: "unknown"}}}, held(4, .22, .06)]);
+  assert.equal(s.text, "We found no clear loss of speed on legs 1, 4. Progress towards the mark slipped late on leg 1 (0.16 m/s), but not by enough to be sure.");
+  assert.match(s.missing, /Too few were alongside on leg 3\.$/);
+  assert.match(steady([held(5, -.4, -.3, "faded", "faded")]).text, /^You lost speed late on leg 5 \(0\.40 m\/s\)\. Progress towards the mark faded on leg 5/);
+
+  const round = (c, lost, into, out) => ({controls: [c], marks: ["M" + c], status: "measured", lost_s: lost, lost_in_s: into, lost_out_s: out});
+  const rd = {...S15, roundings: {typical: [{group: "race", controls: [1], lost_s: 9}, {group: "race", controls: [3], lost_s: 10.6}]}};
+  const r = M.answer(rd, {roundings: [round(1, 8.5, 4, 4), round(3, 13.9, .3, 13.6), {controls: [4], status: "unknown"}]}, "rounding");
+  assert.equal(r.text, "Seconds lost: M1 9, against 9; M3 14, against 11 for the middle of the race top 15. M3 cost most compared with them, mostly after the mark.");
+  assert.match(r.missing, /1 rounding could not be measured\.$/);
+
+  const leg = (paid, same) => ({leg: 3, paid: {status: paid, side: "right"}, paid_equal_gybes: {status: same}});
+  const run = l => M.answer({...S15, gybes: {legs: [l], typical: [{leg: 3, group: "race", gybe_count: 1, first_gybe_s: 200, mean_offset_m: 458}]}}, {gybes: [{leg: 3, supported: true, gybe_count: 3, first_gybe_s: 100, mean_offset_m: 99}]}, "down-way").text;
+  assert.equal(run(leg("clear", "not_clear")), "Leg 3: you gybed 3 times, first after 1:40, and averaged 99 m right of the middle. The middle of the race top 15 gybed once, first after 3:20, and averaged 458 m right. Boats further right did better, but they also tended to gybe less, so we cannot tell which helped.");
+  assert.match(run(leg("not_clear", "not_clear")), /Neither side clearly paid\.$/);
+
+  const gate = (side, better) => M.answer({...S15, gatechoice: {gates: [{leg: 3, name: "Gate 3", status: "measured", upwind: {status: "likely", side: "left"}, outcome: better ? {status: "clear", better} : {status: "not_clear"}}]}}, {gatechoice: [{leg: 3, status: "measured", side, tacked_in_rounding: true}]}, "gate-mark").text;
+  assert.equal(gate("right"), "At Gate 3 you rounded the right-hand mark looking downwind (left looking upwind) and tacked straight away. The other mark was probably a little further upwind. Neither mark clearly did better.");
+  assert.match(gate("left", "left"), /It was probably .* left-hand mark did better\.$/);
+});

@@ -49,15 +49,15 @@ Status: **questions and page plan proposed; Questions page built, owner review p
 | 15 | Upwind, were we as fast as the top boats? | T22 | Yes |
 | 16 | Did we point higher or lower than them, and did it pay? | T22 | Yes |
 | 17 | Are we weaker on one tack? | T22, T33 | Partly |
-| 18 | Did we hold our speed, or fade through the leg? | T31 | No |
+| 18 | Did we hold our speed, or fade through the leg? | T31 | Partly |
 
 ### How did we do downwind?
 
 | # | Question | Answered by | Now |
 |---:|---|---|---|
 | 19 | Did we sail the right angle downwind: too high, or too low? | T22 | Partly |
-| 20 | Did we gybe at the right times and pick the side that paid? | T27, T29 | No |
-| 21 | Which gate mark did we choose, and was it the better one? | T34 | No |
+| 20 | Did we gybe at the right times and pick the side that paid? | T27, T29 | Partly |
+| 21 | Which gate mark did we choose, and was it the better one? | T34 | Partly |
 
 ### What did our turns and roundings cost?
 
@@ -65,7 +65,7 @@ Status: **questions and page plan proposed; Questions page built, owner review p
 |---:|---|---|---|
 | 22 | What did each tack cost us, and which was the worst? | T23 | Partly |
 | 23 | What did each gybe cost us? | T23 | Partly |
-| 24 | Did we go into and come out of each mark well? | T23, T34 | No |
+| 24 | Did we go into and come out of each mark well? | T23, T34 | Partly |
 
 ### What do we work on next?
 

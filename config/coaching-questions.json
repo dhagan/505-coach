@@ -177,7 +177,7 @@
      "tasks": [
       "T31"
      ],
-     "view": null
+     "view": "legs"
     }
    ]
   },
@@ -200,7 +200,7 @@
       "T27",
       "T29"
      ],
-     "view": null
+     "view": "legs"
     },
     {
      "id": "gate-mark",
@@ -208,7 +208,7 @@
      "tasks": [
       "T34"
      ],
-     "view": null
+     "view": "legs"
     }
    ]
   },
@@ -239,7 +239,7 @@
       "T23",
       "T34"
      ],
-     "view": null
+     "view": "maneuvers"
     }
    ]
   },

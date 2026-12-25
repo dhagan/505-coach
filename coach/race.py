@@ -29,7 +29,7 @@ from .pipeline import CURRENT, ROOT, document, execute, inspect, output_path, ra
 SCHEMA = "race-build-1"
 TITLE = re.compile(r"Event: (.+), Race: (.+)")
 # Not used by the results page, and its files exist for one event only.
-LEFT_OUT = ("environment",)
+LEFT_OUT = ("environment", "windcheck")
 PLAIN = {
     "viewer signal outside tracking interval":
         "The course file's start time is outside the time the boats were tracked, so the start cannot be found.",

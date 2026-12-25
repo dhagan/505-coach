@@ -1,6 +1,6 @@
 # Race 1, which gate mark, and was it the better one
 
-Private engineering evidence for question 21. Status: **implemented, not yet in the pipeline or on the page; owner review pending**. Nobody has checked these by hand.
+Private engineering evidence for question 21. Status: **implemented and on the results page; owner review pending**. Nobody has checked these by hand.
 
 | Mark in the course file | Looking downwind, arriving | Looking upwind, leaving |
 |---|---|---|

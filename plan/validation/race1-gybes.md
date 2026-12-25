@@ -1,6 +1,6 @@
 # T29 for runs - Race 1, gybes and the side of the run
 
-Private engineering evidence for question 20. Status: **implemented, not yet in the pipeline or on the page; owner review pending**. Nobody has checked these by hand.
+Private engineering evidence for question 20. Status: **implemented and on the results page; owner review pending**. Nobody has checked these by hand.
 
 **Left and right are looking downwind** at the leeward mark or gate.
 

@@ -1,6 +1,6 @@
 # Question 24 - Race 1, going into and out of each mark
 
-Private engineering evidence. Status: **implemented; not connected to the pipeline or page; owner review pending**. Nobody has checked these roundings by hand.
+Private engineering evidence. Status: **implemented and on the results page; owner review pending**. Nobody has checked these roundings by hand.
 
 ## Method
 

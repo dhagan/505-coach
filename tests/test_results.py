@@ -228,6 +228,30 @@ def timesplit_fixture(graph, cohorts):
                                 turns=3, unmeasured_turns=1, others_unmeasured=0) for b in boats])
 
 
+def extra_fixtures(graph, cohorts):
+    """Held speed, roundings, gybes and gate choice, by argument name."""
+    boats = [b for b in graph["nodes"] if b["type"] == "boat" and b["fixes"]]
+    groups = {k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")}
+    rows = lambda **k: [dict(k, sail=b["sail"], source_id=b["source_id"]) for b in boats]
+    made = lambda name, **k: dict(k, schema_version=f"{name}-1", method="m", limitations=[f"Note on {name}."], cohorts=copy.deepcopy(groups))
+    held = dict(status="compared", boats=["A", "B", "C"], fade=dict(speed_mps=.1, progress_mps=-.2),
+                error=dict(speed_mps=.1, progress_mps=.1), result=dict(speed_mps="no_clear_change", progress_mps="no_clear_change"))
+    usual = dict(controls=[1], group="race", lost_s=9.0, speed_in_mps=4.0, speed_out_mps=5.0, counts=dict(lost_s=3))
+    clear = dict(status="clear", side="right")
+    return dict(
+        heldspeed=made("heldspeed", boat_legs=rows(leg=1, against=dict(fleet=held, race=held))),
+        roundings=made("roundings", marks=[dict(controls=[1], measured=3)], typical=[dict(usual, turns=None), dict(usual, turns="none", lost_s=99.0)],
+                       roundings=rows(controls=[1], marks=["Mark 1"], start_us=0, end_us=1, status="measured", reason=None, speed_in_mps=4.0,
+                                      slowest_mps=2.0, speed_out_mps=5.0, lost_s=14.0, lost_in_s=1.0, lost_out_s=13.0, place=2)),
+        gybes=made("gybes", legs=[dict(leg=2, paid=clear, paid_equal_gybes=dict(status="not_clear", side=None))],
+                   typical=[dict(leg=2, group="race", boats=["A", "B", "C"], gybe_count=1.0, first_gybe_s=200.0, mean_offset_m=458.0)],
+                   boat_legs=rows(leg=2, supported=True, mean_offset_m=99.0, gybe_count=3, first_gybe_s=100.0)),
+        gatechoice=made("gatechoice", gates=[dict(leg=2, name="Gate 3", status="measured", reason=None, rounded=dict(left=2, right=1),
+                                                  upwind=dict(status="likely", side="left"), outcome=dict(status="not_clear", better=None)),
+                                             dict(leg=3, name="Mark 4", status="no_choice", reason="one mark")],
+                        boat_legs=rows(leg=2, status="measured", side="right", reason=None, tacked_in_rounding=True)))
+
+
 def windcheck_fixture():
     return dict(schema_version="windcheck-1", method="m", limitations=["Away from the course."],
                 legs=[dict(leg=1, verdict="not_backed", same_way=["A"], stations=[dict(station=s) for s in "ABCDE"])])
@@ -340,6 +364,20 @@ class ResultsTest(unittest.TestCase):
                     "schema": lambda d: d.update(schema_version="x"),
                     "different source track": lambda d: d[rows][0].update(source_id="x"),
                     "different cohorts": lambda d: d["cohorts"]["race"].pop()}.items():
+                bad = copy.deepcopy(made)
+                change(bad)
+                with self.subTest(name + message), self.assertRaisesRegex(ValueError, message):
+                    self.build(**{name: bad})
+
+    def test_speed_rounding_and_downwind_answers_join_and_are_checked(self):
+        for name, made in extra_fixtures(self.graph, self.cohorts).items():
+            built = self.build(**{name: made})
+            boats = {b["sail"]: b for b in built["boats"]}
+            self.assertEqual((len(boats["GER 2"][name]), boats["GBR 4"][name]), (1, []))
+            self.assertIsNone(self.build()[name])
+            for message, change in {"schema": lambda d: d.update(schema_version="x"),
+                                    "different source track": lambda d: d["roundings" if name == "roundings" else "boat_legs"][0].update(source_id="x"),
+                                    "different cohorts": lambda d: d["cohorts"]["race"].pop()}.items():
                 bad = copy.deepcopy(made)
                 change(bad)
                 with self.subTest(name + message), self.assertRaisesRegex(ValueError, message):

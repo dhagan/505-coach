@@ -115,3 +115,6 @@ T21 and a first T27 are built and on the results page; owner review pending. Pro
 
 ## Checkpoint - 2026-12-24, places and wind shifts
 T22, T23, T25, T26, T28, T29, T34 and the T27 shift response have first versions on the results page, all awaiting owner review. See the [work log](work-log.md) for tests and results. Next executable step: T24, splitting the cost between speed, distance and turns.
+
+## Checkpoint - 2026-12-24, all first versions merged
+Supersedes the checkpoint above: T24, T31, mark roundings, downwind choices, the tutorial and the any-race command are merged. Build a race with `race.cmd`. Owner review of every result is pending. Next executable step: fix the wrong mark times listed in [all-races.md](validation/all-races.md), before anything compares races.

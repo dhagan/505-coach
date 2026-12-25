@@ -1,6 +1,6 @@
 # T31 - Race 1, holding speed through the leg
 
-Private engineering evidence for question 18. Status: **implemented; not connected to the pipeline or page; owner review pending**. Nobody has checked these figures by hand.
+Private engineering evidence for question 18. Status: **implemented and on the results page; owner review pending**. Nobody has checked these figures by hand.
 
 ## Method
 

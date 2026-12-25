@@ -188,6 +188,39 @@
       el("p", {className: "small muted"}, "Plus means it cost you time against the average of the other boats in the race top " + data.cohort_sizes.race + "; minus means you gained. Not clear means the difference is within the spread between those boats. " + data.timesplit.limitations.join(" "))];
   }
 
+  const plain = (name, heads, rows) => el("div", {className: "scroll"}, el("table", {className: "small num", ["data-" + name]: ""},
+    el("thead", {}, el("tr", {}, ...heads.map(h => el("th", {scope: "col"}, h)))),
+    el("tbody", {}, ...rows.map(r => el("tr", {}, el("th", {scope: "row"}, r[0]), ...r.slice(1).map(x => el("td", {}, x)))))));
+  const notes = made => el("p", {className: "small muted"}, made.limitations.join(" "));
+
+  function steadyPart(boat) {
+    if (!data.heldspeed || !boat.heldspeed.length) return [];
+    const signed = v => (v < 0 ? "\u2212" : "+") + Math.abs(v).toFixed(2), say = {faded: ", faded", gained: ", gained", no_clear_change: " (not clear)"};
+    const cells = a => !a || a.status !== "compared" ? ["Not known", "Not known"] : ["speed_mps", "progress_mps"].map(k => signed(a.fade[k]) + " \u00b1 " + a.error[k].toFixed(2) + say[a.result[k]]);
+    return [el("h3", {}, "Speed from early to late in the leg"), plain("steady", ["Leg", "Speed, against the fleet (m/s)", "Progress, against the fleet (m/s)", "Boats alongside", "Progress, against the race top " + data.cohort_sizes.race + " (m/s)"],
+      boat.heldspeed.map(r => ["Leg " + r.leg, ...cells(r.against?.fleet), r.against?.fleet.status === "compared" ? r.against.fleet.boats : "", cells(r.against?.race)[1]])), notes(data.heldspeed)];
+  }
+
+  function runsPart(boat) {
+    const offset = v => v === null || v === undefined ? "Not known" : Math.abs(v).toFixed(0) + " m " + (v > 0 ? "right" : "left"), first = v => v === null || v === undefined ? "None" : M.duration(v), out = [];
+    if (data.gybes && boat.gybes.length) out.push(el("h3", {}, "Gybes and side of the runs"), plain("runs", ["Leg", "Boat", "Gybes", "First gybe after", "Average place, looking downwind"],
+      boat.gybes.flatMap(r => { const t = data.gybes.typical.find(x => x.leg === r.leg && x.group === "race");
+        return [["Leg " + r.leg, boat.sail, r.gybe_count ?? "Not known", first(r.first_gybe_s), offset(r.mean_offset_m)], ["", "Middle of the race top " + data.cohort_sizes.race, t?.gybe_count ?? "Not known", first(t?.first_gybe_s), offset(t?.mean_offset_m)]]; })), notes(data.gybes));
+    if (data.gatechoice && data.gatechoice.gates.length) out.push(el("h3", {}, "Gate marks"), plain("gates", ["Gate", "You rounded, looking downwind", "Boats left / right", "Further upwind", "Did better"],
+      data.gatechoice.gates.map(g => { const r = boat.gatechoice.find(x => x.leg === g.leg);
+        return g.status !== "measured" ? [g.name, g.status === "no_choice" ? "One mark, so no choice" : "Not known", "", "", ""] :
+          [g.name, r?.side ? r.side[0].toUpperCase() + r.side.slice(1) : "Not known", g.rounded.left + " / " + g.rounded.right, g.upwind.status === "likely" ? "Probably " + g.upwind.side : "Not known", g.outcome.status === "clear" ? g.outcome.better : "Not clear"]; })), notes(data.gatechoice));
+    return out;
+  }
+
+  function roundingPart(boat) {
+    if (!data.roundings || !boat.roundings.length) return [];
+    const kn = v => v === null ? "?" : knots(v).toFixed(1), secs = v => v === null || v === undefined ? "Not known" : v.toFixed(1) + " s";
+    return [el("h3", {}, "Mark roundings"), plain("roundings", ["Mark", "Lost", "Middle of the race top " + data.cohort_sizes.race, "Going in", "Coming out", "Knots in / slowest / out", "Place among boats measured"],
+      boat.roundings.map(r => { const t = M.typicalRounding(data, r), m = data.roundings.marks.find(x => x.controls.join() === r.controls.join());
+        return [r.marks.join(" and "), r.status === "measured" ? secs(r.lost_s) : "Not known: " + r.reason, secs(t?.lost_s), secs(r.lost_in_s), secs(r.lost_out_s), [r.speed_in_mps, r.slowest_mps, r.speed_out_mps].map(kn).join(" / "), r.place ? ordinal(r.place) + " of " + m.measured : ""]; })), notes(data.roundings)];
+  }
+
   function legs(s) {
     const boat = store.boat(), other = s.compare && store.boat(s.compare);
     if (!boat.legs.length) { fill("legs", el("p", {}, M.trackReason(boat) + " There are no legs to show.")); return; }
@@ -209,7 +242,7 @@
       el("td", {className: "num"}, e.boat_ordinals ? e.boat_ordinals.join(", ") : "None"),
       el("td", {className: "num"}, e.bracket_us ? e.bracket_us.map(M.clock).join(" to ") : "None"),
       el("td", {}, e.status + (e.reason ? ": " + e.reason : ""))));
-    fill("legs", ...timePart(boat), ...placesPart(boat), el("p", {className: "muted small"}, "In course order. Choose a leg or mark to set it for the whole page. All of these are unofficial and " + data.review_status + "."),
+    fill("legs", ...timePart(boat), ...steadyPart(boat), ...runsPart(boat), ...placesPart(boat), el("p", {className: "muted small"}, "In course order. Choose a leg or mark to set it for the whole page. All of these are unofficial and " + data.review_status + "."),
       el("ol", {className: "rows course"}, ...rows),
       el("details", {}, el("summary", {}, "GPS records behind these times"),
         el("div", {className: "scroll"}, el("table", {className: "small"},
@@ -459,6 +492,7 @@
     const speeds = t => [t.entry_mps, t.slowest_mps, t.exit_mps].map(v => knots(v).toFixed(1)).join(" / ");
     fill("maneuvers",
       el("p", {}, "How much progress up or down the wind each turn cost, compared with your own sailing just before and just after it. This does not say whether the turn was worth making."),
+      ...roundingPart(boat),
       ...["tack", "gybe"].flatMap(kind => {
         const turns = boat.turns.filter(t => t.kind === kind), known = turns.filter(t => t.status === "measured").sort((a, b) => b.lost_m - a.lost_m), worst = known[0];
         if (!turns.length) return [el("h3", {}, kind === "tack" ? "Tacks" : "Gybes"), el("p", {}, "None found outside the mark roundings.")];
