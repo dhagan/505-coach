@@ -254,3 +254,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - The interview branch is `debrief-interview/claude`.
 - Interview: five plain buckets replace the eight. The owner set the content of bucket 1, How did we do. The debrief uses no AI. Correction: the three places lost on leg 4 went before the first tack, so they are no longer tied to extra tacks. Buckets 2 to 5 are open; requirements, specification and tasks get a full matching update when the interview ends.
 - Interview: bucket 2, What did the leaders do, has six questions in the owner's preferred wording. A rewrite of them was rejected. Who counts as a leader is open.
+- Interview: the owner added "Which gate did they take?" to bucket 2 and turned down questions on headers, overstanding and places at the marks there.

@@ -80,11 +80,13 @@ Keep this wording. The owner preferred it to a rewrite.
 4. How did they play the top of the cone?
 5. How many tacks and gybes did they do?
 6. Where did they sail compared with us?
+7. Which gate did they take?
+
+Question 7 means the left or right mark of the gate at the bottom of the run, not the start gate.
 
 Still open for bucket 2:
 
 - **Who the leaders are:** the winner, the top 3 or the top 15.
-- The owner said there is a little more detail to add.
 
 ## The first eight buckets (being replaced)
 
