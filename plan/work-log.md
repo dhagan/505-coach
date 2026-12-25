@@ -264,3 +264,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Interview: a second line under the tenet says the debrief is not interactive with AI and is derived by code.
 - Interview: every question shows the answer first, then how it was determined.
 - Interview: each answer also shows a short percentage for how sure we are. No percentages exist yet; they need results checked by hand.
+- Interview: answers are shown as a table: question, answer, how we know, how sure.
