@@ -43,11 +43,10 @@ How it went, leg by leg. One short line each.
 **L3** Where did they make their gains?  
 **L4** How did they play the top of the cone?  
 **L5** How many tacks and gybes did they do?  
-**L6** Where did they sail compared with us?  
-**L7** Which gate did they take?  
-**L8** Did they go the same way on the second beat as the first?  
+**L6** Which gate did they take?  
+**L7** Did they go the same way on the second beat as the first?  
 
-L7 is the downwind gate only: its left or right mark, not the start gate.
+L6 is the downwind gate only: its left or right mark, not the start gate.
 
 ### S3 C: Conditions. What were the wind and tide doing?
 
