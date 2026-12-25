@@ -4,11 +4,11 @@
 
 ## Sections
 
-**S1** How did we do? (R for Result)  
-**S2** What did the leaders do? (L for Leaders)  
-**S3** What were the wind and tide doing? (C for Conditions)  
-**S4** Where were our mistakes? (M for Mistakes)  
-**S5** What do we keep getting wrong? (H for Habits)  
+**S1 R: Result.** How did we do?  
+**S2 L: Leaders.** What did the leaders do?  
+**S3 C: Conditions.** What were the wind and tide doing?  
+**S4 M: Mistakes.** Where were our mistakes?  
+**S5 H: Habits.** What do we keep getting wrong?  
 
 Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
@@ -22,7 +22,7 @@ Debrief analysis is derived by track analysis, not AI.
 
 *Example only. The 95% shows the layout, it is not a real score.*
 
-### S1: How did we do? (R for Result)
+### S1 R: Result. How did we do?
 
 How it went, leg by leg. One short line each.
 
@@ -36,7 +36,7 @@ How it went, leg by leg. One short line each.
 **R8** Downwind  
 **R9** Maneuvers: our tacks and gybes  
 
-### S2: What did the leaders do? (L for Leaders)
+### S2 L: Leaders. What did the leaders do?
 
 **L1** Did they gate early or late?  
 **L2** Which side did they go?  
@@ -49,14 +49,14 @@ How it went, leg by leg. One short line each.
 
 L7 is the downwind gate only: its left or right mark, not the start gate.
 
-### S3: What were the wind and tide doing? (C for Conditions)
+### S3 C: Conditions. What were the wind and tide doing?
 
 **C1** How windy was it, and did it build or drop?  
 **C2** Where was the wind from, and did it shift?  
 **C3** Which side had more wind?  
 **C4** What was the tide doing, and which side did it help?  
 
-### S4: Where were our mistakes? (M for Mistakes)
+### S4 M: Mistakes. Where were our mistakes?
 
 In race order, the same as S1.
 
@@ -101,7 +101,7 @@ In race order, the same as S1.
 **M16** Which mistake hurt most?  
 **M17** How do we fix it?  
 
-### S5: What do we keep getting wrong? (H for Habits)
+### S5 H: Habits. What do we keep getting wrong?
 
 Across all our races.
 
