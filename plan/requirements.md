@@ -2,13 +2,13 @@
 
 > **What worked? What didn't work? And how do we fix it?**
 
-## The five parts
+## Sections
 
-1. **How did we do?**
-2. **What did the leaders do?**
-3. **What were the wind and tide doing?**
-4. **Where were our mistakes?**
-5. **What do we keep getting wrong?**
+- **S1** How did we do?
+- **S2** What did the leaders do?
+- **S3** What were the wind and tide doing?
+- **S4** Where were our mistakes?
+- **S5** What do we keep getting wrong?
 
 Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
@@ -22,7 +22,7 @@ Debrief analysis is derived by track analysis, not AI.
 
 *Example only. The 95% shows the layout, it is not a real score.*
 
-### Part 1: How did we do?
+### S1: How did we do?
 
 How it went, leg by leg. One short line each.
 
@@ -35,7 +35,7 @@ How it went, leg by leg. One short line each.
 7. Upwind
 8. Downwind
 
-### Part 2: What did the leaders do?
+### S2: What did the leaders do?
 
 1. Did they gate early or late?
 2. Which side did they go?
@@ -48,16 +48,16 @@ How it went, leg by leg. One short line each.
 
 Question 7 is the downwind gate only: its left or right mark, not the start gate.
 
-### Part 3: What were the wind and tide doing?
+### S3: What were the wind and tide doing?
 
 1. How windy was it, and did it build or drop?
 2. Where was the wind from, and did it shift?
 3. Which side had more wind?
 4. What was the tide doing, and which side did it help?
 
-### Part 4: Where were our mistakes?
+### S4: Where were our mistakes?
 
-In race order, the same as part 1.
+In race order, the same as S1.
 
 **The start**
 - Were we late, or slow through the gate?
@@ -92,7 +92,7 @@ In race order, the same as part 1.
 - Which mistake hurt most?
 - How do we fix it?
 
-### Part 5: What do we keep getting wrong?
+### S5: What do we keep getting wrong?
 
 Across all our races.
 
@@ -108,17 +108,17 @@ Across all our races.
 
 ## Still open from the interview
 
-Still open for part 1:
+Still open for S1:
 
 - **Where good, OK and bad begin** for each line. Proposed for the start, not confirmed: good if we beat more than half the boats around us after two minutes, OK if about even, bad if we lost to most of them.
 - Two lines suggested by Claude, not confirmed: did we have clear air, and which one mistake hurt most.
 - "Sailing low just after a mark" was a one-off check. The software does not measure it yet.
 
-Still open for part 2:
+Still open for S2:
 
 - **Who the leaders are:** the winner, the top 3 or the top 15.
 
-Part 5 is a proposal, not agreed yet.
+S5 is a proposal, not agreed yet.
 
 "How sure" is a percentage from testing the code, such as how often it was right on turns checked by hand. Until there is a real score the box stays empty, never a made-up number.
 
@@ -156,9 +156,9 @@ Each mistake must say (Claude's draft, for the owner to correct):
 
 A loss that fails the second or third test, or whose cause the tracks cannot show, goes under "Lost time we cannot explain" and is not called a mistake. The count never includes the same loss twice.
 
-## The first eight parts (being replaced)
+## The first eight sections (being replaced)
 
-Each mistake belongs to one part. The first list of seven was proposed on the call; the owner added the best track on the course, gating early or late, and the top of the cone. The race result (DB01 to DB03) sits above the parts, with the list of mistakes.
+Each mistake belongs to one section. The first list of seven was proposed on the call; the owner added the best track on the course, gating early or late, and the top of the cone. The race result (DB01 to DB03) sits above the parts, with the list of mistakes.
 
 | # | Part | What it settles | Questions |
 |---:|---|---|---|
