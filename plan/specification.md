@@ -1,6 +1,6 @@
 # Debrief specification
 
-1. No AI. Same race, same words. Deterministic.
+1. No AI. Deterministic. The words come from templates.
 2. One line per question: answer, how we know, how sure.
 3. Not enough to go on? Say "can't call it", and why.
 4. "How sure" is a tested percentage. Not tested, leave it empty.
