@@ -4,7 +4,7 @@
 2. Answers go in a summary table, as shown in the [requirements](requirements.md): **Question, Answer, How we know, How sure**.
 3. **How sure** is High, Medium, Low, or Not enough data.
 4. Boat park wording.
-5. Click an answer, see it on the track. *Maybe*
+5. Hotspots on the track: the places where we gained or lost. *Maybe*
 6. Good beats the middle boat. Bad is behind it. Too close to tell is OK. *Proposed*
 7. We compare with the race top 15, and say how many had tracks. The leaders are the first three home. *Proposed*
 8. A mistake cost us, was ours to fix, and most of the top 15 avoided it. *Proposed*
