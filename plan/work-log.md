@@ -293,3 +293,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Line 4 is just "Boat park wording". The owner approving the advice list stays in T41. The table heading "Question" felt odd to the owner, who then said it was fine, so it stays.
 - Line 5, click an answer to see it on the track, is a maybe. T45 no longer requires it.
 - Line 5: the owner leans toward hotspots on the track rather than clicking an answer. Still a maybe; "where we gained or lost" is Claude's reading of it.
+- Owner removed the good, OK and bad line. 17 lines now. How the debrief words a good or bad result is undecided, for T38.

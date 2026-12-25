@@ -5,19 +5,18 @@
 3. **How sure** is High, Medium, Low, or Not enough data.
 4. Boat park wording.
 5. Hotspots on the track: the places where we gained or lost. *Maybe*
-6. Good beats the middle boat. Bad is behind it. Too close to tell is OK. *Proposed*
-7. We compare with the race top 15, and say how many had tracks. The leaders are the first three home. *Proposed*
-8. A mistake cost us, was ours to fix, and most of the top 15 avoided it. *Proposed*
-9. Never count the same loss twice.
-10. The start is a moving gate, not a line. Check the gate boat's track.
-11. The JSON track event graph stays as it is, readable by a person. The debrief only reads it.
-12. JSON for now. No graph database without evidence we need one.
-13. Every number traces back to its track points.
-14. Original tracks stay untouched and private. Never measure across a GPS gap.
-15. GPS only. Speed is over the ground. Say if progress is upwind or toward the mark.
-16. A tack or gybe counts from the way in to the way out.
-17. Say where the wind came from: measured, modeled or estimated.
-18. Same-day debrief.
+6. We compare with the race top 15, and say how many had tracks. The leaders are the first three home. *Proposed*
+7. A mistake cost us, was ours to fix, and most of the top 15 avoided it. *Proposed*
+8. Never count the same loss twice.
+9. The start is a moving gate, not a line. Check the gate boat's track.
+10. The JSON track event graph stays as it is, readable by a person. The debrief only reads it.
+11. JSON for now. No graph database without evidence we need one.
+12. Every number traces back to its track points.
+13. Original tracks stay untouched and private. Never measure across a GPS gap.
+14. GPS only. Speed is over the ground. Say if progress is upwind or toward the mark.
+15. A tack or gybe counts from the way in to the way out.
+16. Say where the wind came from: measured, modeled or estimated.
+17. Same-day debrief.
 
 ## Decisions
 
