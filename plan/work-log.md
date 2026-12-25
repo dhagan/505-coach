@@ -249,3 +249,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - `AGENTS.md`, `plan/specification.md` and `plan/tasks.md` are unchanged.
 - Next: go through the requirements with the owner, one question at a time.
 - Owner set the tenet, now at the top of the requirements: how many mistakes, where, and how to correct them, not who sailed the perfect race. The debrief opens with the mistakes. A Race 1 example was drafted from existing evidence; the definition of a mistake and the advice wording are proposals.
+- Owner added a bucket for the best track on the course against ours, with where the winners went, headers and lifts, and gating early or late. Requirements now have eight buckets and DB32 to DB35. How far to take "best possible route" is open, because the specification rules out an unsupported wind map.

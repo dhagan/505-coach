@@ -38,6 +38,33 @@ Each mistake must say (Claude's draft, for the owner to correct):
 
 A loss that fails the second or third test, or whose cause the tracks cannot show, goes under "Lost time we cannot explain" and is not called a mistake. The count never includes the same loss twice.
 
+## The buckets
+
+Each mistake belongs to one bucket. The first list of seven was proposed on the call; the owner added the best track on the course, gating early or late, and the top of the cone. The race result (DB01 to DB03) sits above the buckets, with the list of mistakes.
+
+| # | Bucket | What it settles | Questions |
+|---:|---|---|---|
+| 1 | Gate start | Gate early or late, and did we get away cleanly? | DB04, DB05, DB06, DB07, DB32 |
+| 2 | **Best track on the course, against ours** | Where should we have gone, where did the winners go, and were we on lifts or headers? | DB08, DB09, DB10, DB11, DB33, DB34, DB35 |
+| 3 | Top of the cone | The last 300 to 400 m to the windward mark | DB13, DB14 |
+| 4 | Upwind boat handling | How often we tack and what each one costs | DB12, DB22 |
+| 5 | Mark roundings | Into and out of each mark, and which gate mark | DB21, DB24 |
+| 6 | Downwind | Angles, gybes and side | DB19, DB20, DB23 |
+| 7 | Speed and pointing | Us against the top boats in a straight line | DB15, DB16, DB17, DB18 |
+| 8 | Habits | What repeats across races, and what to practise | DB25 |
+
+### Best track on the course, against ours
+
+"Best track" can mean three things. The debrief must always say which one it is showing.
+
+| | Best track | What it takes | Now |
+|---|---|---|---|
+| A | **Where the winners went.** The tracks of the boats that did best on that leg, drawn with ours | Tracks only | Each boat can be opened in the replay. The leg's best tracks are not drawn together or summed up |
+| B | **Best of what was sailed.** For each part of the leg, the boats that gained most, and what they did that we did not | Tracks only. Boats in the same place at different times had different wind | Not built |
+| C | **Best possible route.** With hindsight, the route that would have been fastest in that wind | A map of the wind over the whole course and time. GPS only gives an estimate, and Race 1's first beat had no clear shift | Not built. The specification rules out an unsupported wind map, so this needs the owner's decision |
+
+Claude suggests A first, then B, with C only where the wind estimate holds up.
+
 ## Rules for every answer
 
 Taken from the existing specification.
@@ -130,6 +157,17 @@ Ideas from Claude, not requirements. Each needs a yes or no from the owner.
 | DB29 | Did we sail in clear air, or behind other boats? | Partly. GPS shows how close boats were, not the wind they had |
 | DB30 | Once we were ahead of or behind a boat, did we hold or close the gap? | Yes, for boats with tracks |
 | DB31 | Did the tide help one side more than the other? | Only with tide data for the venue |
+
+## Questions the owner added
+
+From the voice call, 2026-12-25. The owner also named the top of the cone, which DB14 covers.
+
+| ID | Question | The debrief must tell us | Can GPS answer it? | Now |
+|---|---|---|---|---|
+| DB32 | Should we have gated early or late? | How early, middle and late starters did by Mark 1, in this race and over the event, beside when we went | Partly. Good boats may simply choose to go early or late, so one race cannot settle it | Only our own time and place on the gate |
+| DB33 | Where did the winners go? | The tracks of the best boats on each leg drawn with ours, and in one sentence where they parted from us | Yes | Side of the course only |
+| DB34 | When were we on lifts and when on headers? | The track coloured by lift and header with times, beside the winners' at the same moment | Partly. Only where the fleet shows a clear shift | Headers on leg 4 only, and doubtful |
+| DB35 | What was the best track, and what did ours cost against it? | The distance and time between our route and the best one, and the few choices that made the difference | Partly. See A, B and C above | Extra distance only |
 
 ## Worked example: Race 1, USA 9252
 
