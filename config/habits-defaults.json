@@ -1,0 +1,7 @@
+{
+  "schema_version": "habits-config-1",
+  "group_size_minimum": 5,
+  "chance_limit": 0.05,
+  "minimum_turns": 3,
+  "minimum_roundings": 2
+}

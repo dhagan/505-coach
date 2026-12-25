@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TYPES = {".html": "text/html", ".md": "text/html", ".json": "text/plain", ".csv": "text/plain"}
 FOLDERS = (".private", "plan", "docs")
 PAGES = [
+    ("Across your races", "What you do the same way race after race", ("races/habits.html",)),
     ("Results", "Your race: legs, track and speed", ("results.html",)),
     ("Developer dashboard", "What has run, what is out of date, and test results", ("pipeline/dashboard.html", "dashboard.html")),
     ("Track replay", "Boats side by side on one clock", ("replay.html", "pipeline/replay.html")),

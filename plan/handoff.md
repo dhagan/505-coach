@@ -124,3 +124,6 @@ Supersedes the next step above. Mark times are fixed on `fix/mark-times`. Next e
 
 ## Checkpoint - 2026-12-24, light-wind races analysed
 Supersedes the next step above. Races 7 to 10 have tack, gybe, layline and side analysis on `feature/light-wind-legs`. Next executable step: compare USA 9252 across races 1 to 5 and 7 to 10 for question 25 (T14a, T33).
+
+## Checkpoint - 2026-12-24, races compared
+Supersedes the next step above. `feature/habits` holds the comparison across races and includes `feature/light-wind-legs`. Neither is in `main`. Next executable step: check whether thresholds set on Race 1 suit light wind (races 7 to 10).

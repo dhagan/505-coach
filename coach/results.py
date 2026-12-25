@@ -22,6 +22,7 @@ from .places import SCHEMA as PLACES_SCHEMA
 from .shifts import SCHEMA as SHIFTS_SCHEMA
 from .timesplit import SCHEMA as TIMESPLIT_SCHEMA
 from .windcheck import SCHEMA as WINDCHECK_SCHEMA
+from .habits import SCHEMA as HABITS_SCHEMA
 from .heldspeed import SCHEMA as HELDSPEED_SCHEMA
 from .roundings import SCHEMA as ROUNDINGS_SCHEMA
 from .gybes import SCHEMA as GYBES_SCHEMA
@@ -335,9 +336,19 @@ def pack_gatechoice(gatechoice, boats, cohorts):
                 limitations=gatechoice["limitations"], method=gatechoice["method"])
 
 
+def pack_habits(habits, cohorts):
+    """The answer drawn from several races, for the boat it was made for."""
+    if habits["schema_version"] != HABITS_SCHEMA:
+        raise ValueError("unexpected habits schema")
+    rivals = {m["tracker_sail"] for m in cohorts["overall"]} - {habits["subject"]}
+    if set(habits["rivals"]) - {habits["subject"]} != rivals:
+        raise ValueError("habits were built for different cohorts")
+    return dict(habits["answer"], subject=habits["subject"], races=habits["races"])
+
+
 def build_payload(observations, cohorts, graph, requested=None, tacks=None, straightline=None, laylines=None,
                   topcone=None, turncost=None, start=None, courseside=None, places=None, shifts=None, timesplit=None, windcheck=None,
-                  heldspeed=None, roundings=None, gybes=None, gatechoice=None):
+                  heldspeed=None, roundings=None, gybes=None, gatechoice=None, habits=None):
     if graph["schema_version"] != LEGS_SCHEMA:
         raise ValueError("unsupported leg event graph schema")
     replay = replay_payload(observations, cohorts, default_boats(cohorts) + list(requested or []))
@@ -377,6 +388,7 @@ def build_payload(observations, cohorts, graph, requested=None, tacks=None, stra
                 boats=boats, views=VIEWS, questions=json.loads(QUESTIONS.read_text(encoding="utf-8"))["groups"], tacks=packed, straightline=straight, laylines=lay, topcone=cone, turncost=turns,
                 start=began, courseside=sides, places=ranked, shifts=answered, timesplit=causes, windcheck=stations,
                 heldspeed=late, roundings=rounded, gybes=downwind, gatechoice=chosen,
+                habits=pack_habits(habits, cohorts) if habits else None,
                 cohort_sizes=dict(race=cohorts["race_size"], overall=cohorts["overall_size"]),
                 results_status=cohorts["provenance"].get("results_status"),
                 review_status=graph["review_status"], limitations=graph["limitations"],
@@ -446,6 +458,7 @@ def main():
     p.add_argument("--roundings", help="coach.roundings output for the same event graph and cohorts")
     p.add_argument("--gybes", help="coach.gybes output for the same event graph and cohorts")
     p.add_argument("--gatechoice", help="coach.gatechoice output for the same event graph and cohorts")
+    p.add_argument("--habits", help="coach.habits output for the same event")
     a = p.parse_args()
     private_output(a.output)
     inputs = dict(inventory_sha256=a.inventory, cohorts_sha256=a.cohorts, legs_sha256=a.legs)
@@ -471,7 +484,7 @@ def main():
         inputs["timesplit_sha256"] = a.timesplit
     if a.windcheck:
         inputs["windcheck_sha256"] = a.windcheck
-    for name in ("heldspeed", "roundings", "gybes", "gatechoice"):
+    for name in ("heldspeed", "roundings", "gybes", "gatechoice", "habits"):
         if getattr(a, name):
             inputs[f"{name}_sha256"] = getattr(a, name)
     before = {k: digest(v) for k, v in inputs.items()}
@@ -496,12 +509,13 @@ def main():
     if shifts and [shifts["provenance"][k] for k in ("tacks_sha256", "cohorts_sha256")] != [
             before.get("tacks_sha256"), before["cohorts_sha256"]]:
         raise ValueError("shift analysis was built from a different tack analysis or cohorts")
+    habits = json.loads(Path(a.habits).read_text(encoding="utf-8")) if a.habits else None
     windcheck = json.loads(Path(a.windcheck).read_text(encoding="utf-8")) if a.windcheck else None
     if windcheck and windcheck["provenance"]["tacks_sha256"] != before.get("tacks_sha256"):
         raise ValueError("wind check was built from a different tack analysis")
     payload = build_payload(load_observations(a.inventory, a.source_dir), cohorts, graph, a.boat, tacks, straightline,
                             laylines, topcone, turncost, start, courseside, places, shifts, timesplit, windcheck,
-                            heldspeed, roundings, gybes, gatechoice)
+                            heldspeed, roundings, gybes, gatechoice, habits)
     if {k: digest(v) for k, v in inputs.items()} != before:
         raise ValueError("inputs changed while building the page")
     payload["input_hashes"] = before

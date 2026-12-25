@@ -71,7 +71,7 @@ Status: **questions and page plan proposed; Questions page built, owner review p
 
 | # | Question | Answered by | Now |
 |---:|---|---|---|
-| 25 | What one or two things should we practise, and do they show up in every race? | T14a, T33 | No |
+| 25 | What one or two things should we practise, and do they show up in every race? | T14a, T33 | Partly |
 
 ## Pages to match
 

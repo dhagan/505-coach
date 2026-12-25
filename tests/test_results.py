@@ -383,6 +383,15 @@ class ResultsTest(unittest.TestCase):
                 with self.subTest(name + message), self.assertRaisesRegex(ValueError, message):
                     self.build(**{name: bad})
 
+    def test_answer_from_several_races_needs_the_same_rivals(self):
+        rivals = [m["tracker_sail"] for m in self.cohorts["overall"]]
+        made = dict(schema_version="habits-1", subject="USA 1", rivals=rivals, races=["Race 1"], answer=dict(text="t", missing="m"))
+        self.assertEqual(self.build(habits=made)["habits"], dict(text="t", missing="m", subject="USA 1", races=["Race 1"]))
+        self.assertIsNone(self.build()["habits"])
+        for bad in (dict(made, schema_version="x"), dict(made, rivals=rivals + ["ITA 9"])):
+            with self.assertRaises(ValueError):
+                self.build(habits=bad)
+
     def test_wind_check_joins(self):
         self.assertEqual(self.build(windcheck=windcheck_fixture())["windcheck"]["legs"][0]["verdict"], "not_backed")
         self.assertIsNone(self.build()["windcheck"])

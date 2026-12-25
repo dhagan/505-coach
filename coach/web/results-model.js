@@ -242,6 +242,7 @@ const ResultsModel = (() => {
         return "On leg " + r.leg + " they tacked off only " + n + (n === 1 ? " header" : " headers");
       }).join(", and ") + ", too few to compare." + rows.map(r => " " + windDoubt(data, r.leg)).join("").trimEnd());
     }
+    if (id === "practise" && data.habits) return boat.sail === data.habits.subject ? partly(data.habits.text, data.habits.missing) : null;
     if (id === "steady-speed" && data.heldspeed) {
       const rows = boat.heldspeed.filter(r => r.against?.fleet.status === "compared").map(r => ({leg: r.leg, ...r.against.fleet}));
       if (!rows.length) return null;

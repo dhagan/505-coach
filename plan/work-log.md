@@ -226,3 +226,10 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - A turn cost at or below zero now reads "nothing we could see" instead of a negative number.
 - Not checked: whether thresholds set on Race 1 suit light wind.
 - Next: compare races for question 25, what to practise (T14a, T33).
+
+## 2026-12-24 - Comparing races (branch feature/habits, on top of feature/light-wind-legs)
+- Owner said "keep working". Added `coach/habits.py` and an "Across your races" page, and question 25 is now partly answered. Method, results and limits: [across-races.md](validation/across-races.md).
+- Nine races: no cost in seconds repeats. USA 9252 sailed lower on the beats and higher on the runs than the overall top 15 in 8 of 9 races.
+- Mistake caught before it was shown: the run angle was first labelled as deeper when it means higher.
+- Checks: 272 tests, OK (1 skipped, PyArrow absent); browser check 46 pages at two widths, no page errors.
+- Next: owner review of the pattern on the runs; check light-wind settings; crew questions for T14a.

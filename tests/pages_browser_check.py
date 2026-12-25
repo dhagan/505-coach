@@ -16,9 +16,10 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from playwright.sync_api import sync_playwright
 
 import test_dashboard
+import test_habits
 import test_replay
 import test_results
-from coach import dashboard, replay, results, tutorial
+from coach import dashboard, habits, replay, results, tutorial
 from coach.viewer import make_server
 
 
@@ -59,6 +60,9 @@ def build(site):
         toy.doCleanups()
     # The real Race 1 stage list must also draw, with nothing run.
     dashboard.write(private / "none", private / "pipeline" / "race1.html")
+    (private / "races").mkdir()
+    across = habits.analyse([test_habits.made_race(f"Race {i}") for i in range(1, 10)], "USA 1", habits.read_config()[0])
+    (private / "races" / "habits.html").write_text(habits.render(across), encoding="utf-8")
     tutorial.teach(private / "tutorial.html", say=lambda line: None)
     return site
 
@@ -85,7 +89,7 @@ def check(site, channel=None):
 
             go("/")
             links = page.eval_on_selector_all("a[href^='/0/']", "all => all.map(a => a.getAttribute('href'))")
-            for name in ("results", "replay", "pipeline/dashboard", "tutorial"):
+            for name in ("results", "replay", "pipeline/dashboard", "tutorial", "races/habits"):
                 assert f"/0/.private/{name}.html" in links, (name, links)
             for link in dict.fromkeys(links):
                 go(link)
@@ -147,6 +151,10 @@ def check(site, channel=None):
                 assert fits(page), f"tacks view overflows at {width}"
                 page.locator("#part").select_option("leg:2")
                 assert "not estimated downwind" in page.locator("#tacks").inner_text()
+                go("/0/.private/races/habits.html")
+                assert page.locator("tr[data-measure]").count() == len(habits.MEASURES)
+                assert page.locator("tr.repeats").count() and "6 of 6" not in page.locator("#answer").inner_text()
+                assert fits(page), f"habits overflow at {width}"
                 go("/0/.private/tutorial.html")
                 assert page.locator("section[data-step]").count() == 8
                 assert page.locator("td.stale").count() == 3

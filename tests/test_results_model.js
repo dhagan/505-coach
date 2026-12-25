@@ -233,3 +233,9 @@ test("speed, rounding, run and gate answers keep their doubts", () => {
   assert.equal(gate("right"), "At Gate 3 you rounded the right-hand mark looking downwind (left looking upwind) and tacked straight away. The other mark was probably a little further upwind. Neither mark clearly did better.");
   assert.match(gate("left", "left"), /It was probably .* left-hand mark did better\.$/);
 });
+test("what to practise comes from several races, for its own boat only", () => {
+  const d = {cohort_sizes: {race: 15}, habits: {subject: "USA 1", text: "t", missing: "m"}};
+  assert.deepEqual(M.answer(d, {sail: "USA 1"}, "practise"), {state: "partly", text: "t", missing: "m"});
+  assert.equal(M.answer(d, {sail: "GBR 2"}, "practise"), null);
+  assert.equal(M.answer({cohort_sizes: {race: 15}}, {sail: "USA 1"}, "practise"), null);
+});

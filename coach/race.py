@@ -22,7 +22,7 @@ import time
 import webbrowser
 import zlib
 
-from . import races
+from . import habits, races
 from .fleet_inventory import MANIFEST_FIELDS, make_manifest
 from .pipeline import CURRENT, ROOT, document, execute, inspect, output_path, race_stages, run, text
 
@@ -219,7 +219,16 @@ def page_flags(root=ROOT):
     return set(re.findall(r"--(\w+)", p.stdout.decode("utf-8", "replace")))
 
 
-def build_page(race, stages, ready, root=ROOT):
+def compare_races(race):
+    """Refresh the comparison across this event's races. Returns (habits.json or None, problem)."""
+    try:
+        habits.update(race["folder"].parent, race["event"], (race["folder"].name, race["race"]))
+        return race["folder"].parent / "habits.json", None
+    except (OSError, ValueError, KeyError) as exc:
+        return None, f"Across your races: {exc}"
+
+
+def build_page(race, stages, ready, root=ROOT, across=None):
     """Write results.html from every current analysis. Returns (path or None, problem)."""
     folder = race["folder"]
     page, partial = folder / "results.html", folder / "results.partial.html"
@@ -230,6 +239,8 @@ def build_page(race, stages, ready, root=ROOT):
     args = ["-m", "coach.results", made["fleet_inventory"], str(race["tracks"]), made["cohorts"], made["legs"], str(partial)]
     for name in sorted(page_flags(root) & ready - {"legs", "cohorts", "fleet_inventory"}):
         args += [f"--{name}", made[name]]
+    if across:
+        args += ["--habits", str(across)]
     p, _ = execute(root, args)
     if p.returncode or not partial.is_file():
         partial.unlink(missing_ok=True)
@@ -269,7 +280,8 @@ def build(tracks, course=None, root=ROOT, say=print):
         stages, states = attempt(False, ("cohorts", "replay"))
         ready = {n for n, s in states.items() if s["status"] == CURRENT}
     page_clock = time.perf_counter()
-    page, problem = build_page(race, stages, ready, root)
+    across, unmatched = compare_races(race) if {"cohorts", "legs"} <= ready else (None, None)
+    page, problem = build_page(race, stages, ready, root, across)
     replay = output_path(folder, next(s for s in stages if s.name == "replay")) if "replay" in ready else None
     missing = [f"{s.title}: {explain(states[s.name])}" for s in stages
                if s.name in states and states[s.name]["manifest"] and s.name not in ready]
@@ -279,6 +291,8 @@ def build(tracks, course=None, root=ROOT, say=print):
         disagreements(load("split_check")) if "split_check" in ready else [])
     if problem:
         missing.append(f"Results page: {problem}")
+    if unmatched:
+        missing.append(unmatched)
     cohorts = load("cohorts") if "cohorts" in ready else {}
     record = dict(
         schema_version=SCHEMA, id=race["id"], event=race["event"], race=race["race"],
