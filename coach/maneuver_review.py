@@ -6,7 +6,6 @@ from math import atan2, degrees
 import os
 from pathlib import Path
 
-from .course_context import SOURCE_BLOB, SOURCE_COMMIT, SOURCE_PATH, SOURCE_REPO
 from .gate import SEC, build_paths, digest, norm, sub
 from .gate import read_config as read_gate_config
 from .legs import full_course, iso
@@ -131,8 +130,7 @@ def main():
     made = result["provenance"]
     if (made["inventory_sha256"], made["gate_config_sha256"]) != (digest(a.inventory), gate_hash):
         raise ValueError("maneuvers were built from a different inventory or gate configuration")
-    course, controls = full_course(Path(a.course_json).read_bytes(), repo=SOURCE_REPO, commit=SOURCE_COMMIT,
-                                   path=SOURCE_PATH, expected_blob=SOURCE_BLOB)
+    course, controls = full_course(Path(a.course_json).read_bytes())
     boats, marks = build_paths(load_observations(a.inventory, a.source_dir), course, gate_cfg)
     day = result["maneuvers"][0]["utc"][:10]
     payload = build_payload(result, boats, marks, controls, a.sail, a.per_reason,

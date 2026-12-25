@@ -322,7 +322,7 @@ def build_payload(observations, cohorts, graph, requested=None, tacks=None, stra
     if windcheck and windcheck["schema_version"] != WINDCHECK_SCHEMA:
         raise ValueError("unsupported wind-check schema")
     stations = windcheck and dict(legs=windcheck["legs"], limitations=windcheck["limitations"], method=windcheck["method"])
-    return dict(schema_version=SCHEMA, race=graph["race"], subject=replay["subject"],
+    payload = dict(schema_version=SCHEMA, race=graph["race"], subject=replay["subject"],
                 start_us=replay["start_us"], end_us=replay["end_us"], event_margin_us=EVENT_MARGIN_S * 1_000_000,
                 controls=[dict(index=c["index"], name=c["name"], kind=c["kind"]) for c in controls],
                 boats=boats, views=VIEWS, questions=json.loads(QUESTIONS.read_text(encoding="utf-8"))["groups"], tacks=packed, straightline=straight, laylines=lay, topcone=cone, turncost=turns,
@@ -332,6 +332,14 @@ def build_payload(observations, cohorts, graph, requested=None, tacks=None, stra
                 review_status=graph["review_status"], limitations=graph["limitations"],
                 provenance=dict(cohorts=cohorts["provenance"], legs=graph.get("provenance"),
                                 legs_method=graph["method"]))
+    # What the groups really are, when the race has no published result. The three lists below
+    # are the ones the page shows; the title says it on every view.
+    if cohorts.get("notes"):
+        payload["race"] += " (result not published, order by GPS)"
+        for name in ("start", "tacks", "turncost"):
+            if payload[name]:
+                payload[name]["limitations"] = [*cohorts["notes"], *payload[name]["limitations"]]
+    return payload
 
 
 def render_html(payload):

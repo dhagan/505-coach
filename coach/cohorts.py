@@ -1,5 +1,6 @@
 """Join published results to validated track IDs without replacing missing members."""
 import argparse
+from collections import Counter
 import csv
 import hashlib
 import json
@@ -27,22 +28,25 @@ def parse_score(value):
                 discarded=discarded, race_rank=points if code is None else None)
 
 
-def read_results(path):
+def read_results(path, column="r1_score"):
+    """Published rows in overall order. `column` is None when this race's scores are not published."""
     with Path(path).open(encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
-        if not {"overall_rank", "sail", "r1_score"}.issubset(reader.fieldnames or ()):
+        if not {"overall_rank", "sail", *([column] if column else [])}.issubset(reader.fieldnames or ()):
             raise ValueError("missing results columns")
         rows = []
         for row in reader:
             if not SAIL.fullmatch(row["sail"]):
                 raise ValueError("invalid results sail")
             rows.append(dict(sail=row["sail"], overall_rank=int(row["overall_rank"]),
-                             **parse_score(row["r1_score"])))
+                             **(parse_score(row[column]) if column else {})))
     rows.sort(key=lambda r: r["overall_rank"])
     if [r["overall_rank"] for r in rows] != list(range(1, len(rows)+1)):
         raise ValueError("incomplete or tied overall ranks require review")
     if len({r["sail"] for r in rows}) != len(rows):
         raise ValueError("duplicate results sail")
+    if not column:
+        return rows
     finishes = sorted(r["race_rank"] for r in rows if r["race_rank"] is not None)
     if finishes != list(range(1, len(finishes)+1)):
         raise ValueError("ambiguous or incomplete race finishing ranks require review")
@@ -67,6 +71,78 @@ def read_aliases(path):
     return result
 
 
+def join(results, tracks, aliases, subject):
+    """Published rows with their tracks, and the tracks used. Missing members are kept."""
+    members = []
+    used = set()
+    for r in results:
+        sail = r["sail"]
+        key = sail if sail in tracks else aliases.get(sail)
+        t = tracks.get(key)
+        if key is not None:
+            used.add(key)
+        support = t.get("quality", {}).get("supported_edges", 0) if t else 0
+        state = t["state"] if t else "no_matching_track"
+        candidate = sail != subject and state == "verified_nonempty" and support > 0
+        members.append(dict(**r, tracker_sail=key,
+                            identity_match="exact" if key == sail else ("reviewed_alias" if key else "unmatched"),
+                            track_state=state, supported_edges=support, is_subject=sail == subject,
+                            candidate_for_comparison=candidate))
+    return members, used
+
+
+def finish_order(graph):
+    """Tracked boats in the order they crossed the finish, from the leg event graph.
+
+    A boat that retired can still cross the finish on its way home, so one that was missed
+    at more than one mark on the course is left out. GPS gaps alone hide at most one.
+    """
+    last = max(n["index"] for n in graph["nodes"] if n["type"] == "control_point")
+    sails = {n["id"]: n["sail"] for n in graph["nodes"] if n["type"] == "boat"}
+    unseen = Counter(n["id"].split("/event/")[0] for n in graph["nodes"] if n["type"] == "boundary_event"
+                     and 0 < n["control"] < last and n["status"] in ("unresolved", "isolated"))
+    done = sorted((n["utc_us"], sails[n["id"].split("/event/")[0]]) for n in graph["nodes"]
+                  if n["type"] == "boundary_event" and n["control"] == last and n["status"] == "candidate" and unseen[n["id"].split("/event/")[0]] <= 1)
+    return [sail for _, sail in done]
+
+
+def unpublished(results, inventory, aliases, finishers, *, subject, race_size, overall_size, individual=None):
+    """Groups for a race whose result is not published: the race group is the GPS finish order.
+
+    `finishers` is None when no finish could be worked out. `race_rank` stays empty, so
+    nothing here can be mistaken for a published result.
+    """
+    if any(type(n) is not int or n < 1 for n in (race_size, overall_size)):
+        raise ValueError("cohort sizes must be positive integers")
+    tracks = {t["sail"]: t for t in inventory["tracks"]}
+    # Aliases are only for boats in the published list that raced under another sail.
+    aliases = {a: b for a, b in aliases.items() if a not in tracks and b in tracks}
+    members, used = join(results, tracks, aliases, subject)
+    extra = [dict(sail=s, overall_rank=None) for s in sorted(set(tracks) - used)]
+    members += join(extra, tracks, {}, subject)[0]
+    place = {s: i for i, s in enumerate(finishers or [], 1)}
+    for m in members:
+        at = place.get(m["tracker_sail"])
+        m.update(race_rank=None, score_points=None, scoring_code=None, discarded=False, gps_finish=at,
+                 score_raw=f"not published ({at} by GPS)" if at else "not published")
+    if subject not in {m["sail"] for m in members}:
+        raise ValueError(f"no track or published result for {subject}")
+    if individual is not None and individual not in {m["sail"] for m in members}:
+        raise ValueError("individual reference is not in this race")
+    race = sorted((m for m in members if m["gps_finish"] and m["gps_finish"] <= race_size),
+                  key=lambda m: m["gps_finish"])
+    overall = [m for m in members if m["overall_rank"] is not None and m["overall_rank"] <= overall_size]
+    notes = [f"This race has no published result here. 'Race top {race_size}' means the first {len(race)} boats to "
+             "finish by GPS, before any protest or penalty."] if race else [
+        f"This race has no published result here and no finish times by GPS, so the race top {race_size} is empty."]
+    if not overall:
+        notes.append(f"No overall standings were available, so the overall top {overall_size} is empty.")
+    return dict(schema_version="cohorts-2", subject=subject, overall_size=overall_size, race_size=race_size,
+                results=members, overall=overall, race=race,
+                individual=next((m for m in members if m["sail"] == individual), None),
+                tracker_only=[m["sail"] for m in extra] if results else [], notes=notes)
+
+
 def reconcile(results, inventory, aliases, *, subject, race_size, overall_size=15, individual=None):
     if any(type(n) is not int or n < 1 for n in (race_size, overall_size)):
         raise ValueError("cohort sizes must be positive integers")
@@ -85,21 +161,7 @@ def reconcile(results, inventory, aliases, *, subject, race_size, overall_size=1
     for a, b in aliases.items():
         if a not in official or b not in tracks or a in tracks or b in official:
             raise ValueError("alias conflicts with exact identity or missing source")
-    members = []
-    used = set()
-    for r in results:
-        sail = r["sail"]
-        key = sail if sail in tracks else aliases.get(sail)
-        t = tracks.get(key)
-        if key is not None:
-            used.add(key)
-        support = t.get("quality", {}).get("supported_edges", 0) if t else 0
-        state = t["state"] if t else "no_matching_track"
-        candidate = sail != subject and state == "verified_nonempty" and support > 0
-        members.append(dict(**r, tracker_sail=key,
-                            identity_match="exact" if key == sail else ("reviewed_alias" if key else "unmatched"),
-                            track_state=state, supported_edges=support, is_subject=sail == subject,
-                            candidate_for_comparison=candidate))
+    members, used = join(results, tracks, aliases, subject)
     overall = [m for m in members if m["overall_rank"] <= overall_size]
     race = sorted((m for m in members if m["race_rank"] is not None and m["race_rank"] <= race_size),
                   key=lambda m: m["race_rank"])
@@ -125,7 +187,7 @@ def export_csv(result, out):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("results")
+    parser.add_argument("results", help="published results CSV, or - when there is none")
     parser.add_argument("inventory")
     parser.add_argument("--aliases")
     parser.add_argument("--config", help="Versioned settings file; default is config/analysis-defaults.json")
@@ -135,17 +197,28 @@ if __name__ == "__main__":
     parser.add_argument("--individual", help="Optional distinct published-sail individual reference")
     parser.add_argument("--results-source", required=True)
     parser.add_argument("--results-as-of", required=True)
-    parser.add_argument("--results-status", required=True, choices=["provisional", "final"])
+    parser.add_argument("--results-status", required=True, choices=["provisional", "final", "unpublished"],
+                        help="status of this race's own result")
+    parser.add_argument("--score-column", default="r1_score", help="this race's column in the results CSV")
+    parser.add_argument("--finish-order", metavar="LEGS",
+                        help="with --results-status unpublished: coach.legs output to take the finish order from")
     parser.add_argument("--race-size-status", choices=["provisional", "approved", "configured"], help="Optional explicit status, e.g. reproduce a historical provisional selection")
     parser.add_argument("--csv", action="store_true")
     args = parser.parse_args()
     config, cfg_provenance = resolve(args.config, subject=args.subject,
                                      overall_size=args.overall_size, race_size=args.race_size,
                                      individual=args.individual)
-    output = reconcile(read_results(args.results), json.loads(Path(args.inventory).read_text()),
-                       read_aliases(args.aliases), subject=config["subject_sail"],
-                       race_size=config["race_cohort_size"], overall_size=config["overall_cohort_size"],
-                       individual=config["individual_reference_sail"])
+    inventory = json.loads(Path(args.inventory).read_text())
+    chosen = dict(subject=config["subject_sail"], race_size=config["race_cohort_size"],
+                  overall_size=config["overall_cohort_size"], individual=config["individual_reference_sail"])
+    if args.results_status == "unpublished":
+        graph = json.loads(Path(args.finish_order).read_text()) if args.finish_order else None
+        if graph and graph["provenance"]["inventory_sha256"] != hashlib.sha256(Path(args.inventory).read_bytes()).hexdigest():
+            raise ValueError("legs were built from a different inventory")
+        output = unpublished([] if args.results == "-" else read_results(args.results, None), inventory,
+                             read_aliases(args.aliases), finish_order(graph) if graph else None, **chosen)
+    else:
+        output = reconcile(read_results(args.results, args.score_column), inventory, read_aliases(args.aliases), **chosen)
     output["configuration"] = config
     def digest(path):
         return hashlib.sha256(Path(path).read_bytes()).hexdigest() if path else None
@@ -153,8 +226,10 @@ if __name__ == "__main__":
                                 results_status=args.results_status,
                                 race_size_status=args.race_size_status or cfg_provenance["race_size_status"],
                                 configuration=cfg_provenance,
-                                results_sha256=digest(args.results), aliases_sha256=digest(args.aliases),
+                                results_sha256=None if args.results == "-" else digest(args.results), aliases_sha256=digest(args.aliases),
                                 inventory_sha256=digest(args.inventory))
+    if args.finish_order:
+        output["provenance"]["legs_sha256"] = digest(args.finish_order)
     if args.csv:
         export_csv(output, sys.stdout)
     else:

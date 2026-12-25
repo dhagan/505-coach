@@ -92,9 +92,10 @@ def analyse(event_graph, maneuvers, cohorts, boats, marks, tacks_cfg, cfg):
         near = [s for s, x in began.items() if s != sail and abs(x - t) <= cfg["neighbour_window_s"] * SEC]
         for wait in cfg["after_s"]:
             until = t + round(wait * SEC)
-            found = [(s, g) for s in near
+            # Without a wind direction for leg 1, nobody can be said to be ahead of anybody.
+            found = [(s, g) for s in near if ref["axis_deg"] is not None
                      if (g := gain(me, boats[s], max(t, began[s]), until, ahead(until))) is not None]
-            started = [s for s, x in began.items() if x <= until and s != sail and boats[s].at(until)]
+            started = [s for s, x in began.items() if ref["axis_deg"] is not None and x <= until and s != sail and boats[s].at(until)]
             lead = (max(dot(sub(boats[s].at(until)[0], me.at(until)[0]), ahead(until)) for s in started)
                     if started and me.at(until) else None)
             enough = len(found) >= cfg["minimum_neighbours"]

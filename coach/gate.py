@@ -76,6 +76,13 @@ def prior_race_nomination(race_number,finishers, *, already_used=(),unavailable=
             "basis":"class template; event sailing instructions and eligibility must be checked"}
 
 
+def nomination_for(race_name):
+    number=race_name.split()[-1]
+    if not number.isdecimal() or int(number)<1:
+        return {"status":"appointment_unknown","candidate":None,"basis":"race name has no number"}
+    return prior_race_nomination(int(number),[])
+
+
 class PathTrack:
     """Projected, ordered observations and source-backed interpolation edges.
 
@@ -329,11 +336,16 @@ def crossings(track,guard,pin,axis,start,end,cfg):
 
 
 def analyze(obs,course,cfg):
-    if course["schema_version"]!="race1-course-window-2" or not course["race_name"].startswith("Race ") or course["viewer_status"]!="UNOFFICIAL":
-        raise ValueError("expected unofficial viewer race data")
+    if course["schema_version"]!="race1-course-window-2" or not course["race_name"] or not course["viewer_status"]:
+        raise ValueError("expected a named viewer race with a status")
     signal=micros(datetime.fromisoformat(course["signal_utc"].replace("Z","+00:00")))
+    # The first leg can go to a mark other than the configured one.
+    first_name=course.get("first_mark_name",cfg["first_mark_name"])
+    needed={cfg["guard_track_name"],cfg["limit_track_name"],cfg["committee_track_name"],first_name}
+    absent=needed-{m["name"] for m in course["marks"]}
+    if absent:raise ValueError("course file has no track named "+", ".join(sorted(absent)))
     boats,marks=build_paths(obs,course,cfg)
-    guard=marks[cfg["guard_track_name"]]; first=marks[cfg["first_mark_name"]]
+    guard=marks[cfg["guard_track_name"]]; first=marks[first_name]
     committee=marks[cfg["committee_track_name"]];limit=marks[cfg["limit_track_name"]]
     passage=limit_passage(guard,limit,signal,cfg)
     g0,f0=guard.at(signal),first.at(signal)
@@ -377,7 +389,7 @@ def analyze(obs,course,cfg):
             "primary_opening_mode":cfg["primary_opening_mode"],"limit_passage":passage,
             "primary_opening_offset_s":next((s["offset_s"] for s in scenarios if s.get("primary")),None),
             "rule":{"source":RULE_SOURCE,"notice_board":NOTICE_SOURCE,"event_instructions_status":"not retrieved",
-                    "nomination":prior_race_nomination(int(course["race_name"].split()[-1]),[])},
+                    "nomination":nomination_for(course["race_name"])},
             "guard_interpretation":"owner identifies viewer PIN track as guard boat; legal gate-vessel stern and tracked limit-mark identity unverified",
             "guard_source_id":guard.source_id,"matches":matches,
             "pathfinder_hypothesis":qualifying[0]["tracker_sail"] if len(qualifying)==1 else None,

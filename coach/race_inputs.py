@@ -3,7 +3,6 @@ import argparse
 import json
 from pathlib import Path
 
-from .course_context import SOURCE_BLOB, SOURCE_COMMIT, SOURCE_PATH, SOURCE_REPO
 from .gate import build_paths, digest
 from .gate import read_config as read_gate_config
 from .legs import StaticMark, full_course, write_private
@@ -18,7 +17,7 @@ def run(description, read_config, analyse):
     p.add_argument("cohorts", help="output of coach.cohorts for the same inventory")
     p.add_argument("inventory")
     p.add_argument("source_dir")
-    p.add_argument("course_json", help="original course bytes, checked against the pinned Git blob")
+    p.add_argument("course_json", help="original course bytes, checked if the race is in config/races.json")
     p.add_argument("output")
     p.add_argument("--config")
     p.add_argument("--tacks-config")
@@ -35,8 +34,7 @@ def run(description, read_config, analyse):
         raise ValueError("maneuvers were built from different inputs")
     if cohorts["provenance"]["inventory_sha256"] != inventory:
         raise ValueError("cohorts were built from a different inventory")
-    course, _ = full_course(Path(a.course_json).read_bytes(), repo=SOURCE_REPO, commit=SOURCE_COMMIT,
-                            path=SOURCE_PATH, expected_blob=SOURCE_BLOB)
+    course, _ = full_course(Path(a.course_json).read_bytes())
     boats, paths = build_paths(load_observations(a.inventory, a.source_dir), course, gate_cfg)
     static = {m["name"] for m in course["marks"] if m["is_static"]}
     marks = {n: StaticMark(x) if n in static else x for n, x in paths.items()}
