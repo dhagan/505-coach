@@ -1,26 +1,22 @@
 # Debrief requirements
 
-> **The tenet (owner, 2026-12-25).** Not who sailed the perfect race, but: **how many mistakes did I make, where were they, and how can I correct them?**
+> Not who sailed the perfect race, but: **how many mistakes did I make, where were they, and how can I correct them?**
 
 Every other requirement here serves that. An answer that does not help find or correct a mistake is supporting detail.
 
 ## The five buckets
 
-From the interview with the owner, 2026-12-25.
+1. **How did we do?**
+2. **What did the leaders do?**
+3. **What were the wind and tide doing?**
+4. **Where were our mistakes?**
+5. **What do we keep getting wrong?**
 
-1. **How did we do?** Content set by the owner, 2026-12-25
-2. **What did the leaders do?** Questions kept by the owner, 2026-12-25
-3. **What were the wind and tide doing?** Conditions only, nothing about what we did
-4. **Where were our mistakes?** Renamed by the owner from "Where did we lose it?"
-5. **What do we keep getting wrong?** Proposed, not agreed yet
-
-Ways of working, from the owner: short, in boat park language, and **no AI**. The software measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
+Short, in boat park language, and **no AI**. The software measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "can't call it".
 
 ### Bucket 1: How did we do?
 
-How it went, leg by leg. The mistakes are in bucket 4.
-
-In this order, one short line each:
+How it went, leg by leg. One short line each.
 
 1. Result: place and time behind the winner, then place and gap at each mark
 2. The start
@@ -31,15 +27,7 @@ In this order, one short line each:
 7. Upwind
 8. Downwind
 
-Still open for bucket 1:
-
-- **Where good, OK and bad begin** for each line. Proposed for the start, not confirmed: good if we beat more than half the boats around us after two minutes, OK if about even, bad if we lost to most of them.
-- Two lines suggested by Claude, not confirmed: did we have clear air, and which one mistake hurt most.
-- "Sailing low just after a mark" was a one-off check. The software does not measure it yet.
-
 ### Bucket 2: What did the leaders do?
-
-Keep this wording. The owner preferred it to a rewrite.
 
 1. Did they gate early or late?
 2. Which side did they go?
@@ -52,18 +40,12 @@ Keep this wording. The owner preferred it to a rewrite.
 
 Question 7 is the downwind gate only: its left or right mark, not the start gate.
 
-Still open for bucket 2:
-
-- **Who the leaders are:** the winner, the top 3 or the top 15.
-
 ### Bucket 3: What were the wind and tide doing?
 
 1. How windy was it, and did it build or drop?
 2. Where was the wind from, and did it shift?
 3. Which side had more wind?
 4. What was the tide doing, and which side did it help?
-
-Lifts and headers are in bucket 4, because they are about us and not the wind.
 
 ### Bucket 4: Where were our mistakes?
 
@@ -104,7 +86,7 @@ In race order, the same as bucket 1.
 
 ### Bucket 5: What do we keep getting wrong?
 
-Across all our races. Claude's proposal, not agreed yet.
+Across all our races.
 
 1. Which mistakes keep coming back?
 2. Which one costs us the most?
@@ -115,6 +97,20 @@ Across all our races. Claude's proposal, not agreed yet.
 ---
 
 # Earlier draft, to be folded in when the interview ends
+
+## Still open from the interview
+
+Still open for bucket 1:
+
+- **Where good, OK and bad begin** for each line. Proposed for the start, not confirmed: good if we beat more than half the boats around us after two minutes, OK if about even, bad if we lost to most of them.
+- Two lines suggested by Claude, not confirmed: did we have clear air, and which one mistake hurt most.
+- "Sailing low just after a mark" was a one-off check. The software does not measure it yet.
+
+Still open for bucket 2:
+
+- **Who the leaders are:** the winner, the top 3 or the top 15.
+
+Bucket 5 is a proposal, not agreed yet.
 
 Status: **first draft, 2026-12-25. Nothing here is agreed until the owner has been through it.**
 
