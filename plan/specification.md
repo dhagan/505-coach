@@ -6,18 +6,17 @@
 4. Boat park wording.
 5. Hotspots on the track: the places where we gained or lost. *Maybe*
 6. The leaders are the top 15 in each race and the top 15 in the final results. Keep the two apart, and say how many had tracks.
-7. A mistake cost us, was ours to fix, and most of the top 15 avoided it. *Proposed*
-8. Never count the same loss twice.
-9. The start is a moving gate, not a line. Check the gate boat's track.
-10. The JSON track event graph stays as it is, readable by a person. The debrief only reads it.
-11. JSON for now. No graph database without evidence we need one.
-12. Every number traces back to its track points.
-13. Original tracks stay untouched and private. Never measure across a GPS gap.
-14. GPS only. Speed is over the ground. Say if progress is upwind or toward the mark.
-15. A tack or gybe counts from the way in to the way out.
-16. Say where the wind came from: measured, modeled or estimated.
-17. Same-day debrief.
-18. Leave out inverted races: five or more of the leaders finished more than ten places below their average.
+7. Never count the same loss twice.
+8. The start is a moving gate, not a line. Check the gate boat's track.
+9. The JSON track event graph stays as it is, readable by a person. The debrief only reads it.
+10. JSON for now. No graph database without evidence we need one.
+11. Every number traces back to its track points.
+12. Original tracks stay untouched and private. Never measure across a GPS gap.
+13. GPS only. Speed is over the ground. Say if progress is upwind or toward the mark.
+14. A tack or gybe counts from the way in to the way out.
+15. Say where the wind came from: measured, modeled or estimated.
+16. Same-day debrief.
+17. Leave out inverted races: five or more of the leaders finished more than ten places below their average.
 
 ## Decisions
 
