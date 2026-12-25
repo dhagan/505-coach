@@ -20,6 +20,7 @@ Private engineering evidence. Status: **implemented; owner review pending**. Nob
 | Leg 4, race top 15 (14 boats) | - | 1:27 | 0 | 304 m | 308 m | +0.5 |
 
 - **Leg 4.** USA 9252 took about 41 s longer than the middle top boat. Most top boats arrived already on the layline. The shortest route from where USA 9252 came in was about 147 m longer, and it sailed a further 64 m beyond that, against about 4 m for the top boats.
+- **Correction from T25, 2026-12-24.** Most of that 41 s is where boats came in, not how they sailed. Boats with one or two tacks still to make took a middle 140 to 143 s, so USA 9252 was quicker than them at 128 s. Measured straight upwind, its last tenth of the leg was 9th fastest of 81. See [places](race1-places.md).
 - **Sides, whole fleet.** Boats from the right typically gained places and boats from the left lost them: leg 1 +3 (45 boats) against -4 (30); leg 4 +1 (67) against -4 (9). In the race top 15 on leg 1 it was the other way round, on 6 boats against 4, so do not read this as a rule.
 - 319 of 324 approaches could be measured. 3 lacked GPS at the circle and 2 during the approach.
 - Two runs were byte-identical (`f28040ff94fc...`).

@@ -141,6 +141,40 @@
     return parts.join(" ");
   }
 
+  /* Place at each mark, change on each leg, and place through the race. */
+  function placeChart(boat) {
+    const n = data.controls.length - 1, W = 900, H = 250, L = 34, top = 22, bottom = 214, wide = (W - L - 14) / n;
+    const known = boat.places.legs.filter(r => r.ladder_places), all = [...boat.places.marks.map(m => m.place), ...known.flatMap(r => r.ladder_places.filter(p => p !== null))];
+    const worst = Math.max(5, ...all), y = p => top + (p - 1) / (worst - 1) * (bottom - top), x = (leg, k) => L + (leg - 1 + k / data.places.steps) * wide;
+    const svg = sv("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", class: "strip", "data-place-chart": "", "aria-label": "Place through the race for " + boat.sail + ". The table below gives the place at each mark."});
+    for (const p of [...new Set([1, Math.round((worst + 1) / 2), worst])]) svg.append(sv("line", {x1: L, x2: W - 14, y1: y(p), y2: y(p), class: "grid"}), sv("text", {x: 0, y: y(p) + 4}, ordinal(p)));
+    for (let leg = 1; leg <= n; leg++) svg.append(sv("text", {x: x(leg, data.places.steps / 2), y: H - 6, "text-anchor": "middle"}, "Leg " + leg));
+    for (const r of known) {
+      const pts = r.ladder_places.map((p, k) => [p, k]).filter(([p]) => p !== null);
+      svg.append(sv("polyline", {class: "placeline", points: pts.map(([p, k]) => x(r.leg, k).toFixed(1) + "," + y(p).toFixed(1)).join(" ")}));
+      for (const [p, k] of pts) svg.append(tip(sv("circle", {cx: x(r.leg, k), cy: y(p), r: 9, class: "hit"}), "Leg " + r.leg + ", " + utc(r.ladder_us[k]) + ": " + ordinal(p)));
+    }
+    for (const m of boat.places.marks) svg.append(tip(sv("circle", {cx: x(m.control + 1, 0), cy: y(m.place), r: 5, class: "placemark"}), data.controls[m.control].name + ": " + ordinal(m.place)),
+      sv("text", {x: x(m.control + 1, 0), y: y(m.place) + 19, "text-anchor": m.control === n ? "end" : "middle", class: "strong"}, ordinal(m.place)));
+    return svg;
+  }
+  function placesPart(boat) {
+    if (!data.places) return [];
+    if (!boat.places.marks.length) return [el("h3", {}, "Places"), el("p", {}, "No mark times were found for this boat.")];
+    const change = v => v === null || v === undefined ? "Not known" : v === 0 ? "No change" : (v > 0 ? "Gained " : "Lost ") + Math.abs(v);
+    const rows = data.controls.slice(1).map(c => {
+      const m = boat.places.marks.find(x => x.control === c.index), r = boat.places.legs.find(x => x.leg === c.index), w = r && M.placeLoss(r), t = data.places.typical.find(x => x.leg === c.index && x.group === "race");
+      return [c.name, m ? ordinal(m.place) + " of " + m.boats : "Not known", c.index === 1 ? "No place at the start" : change(r?.gained), c.index === 1 ? "" : change(t?.gained), w ? M.clock(w.start_us) + " to " + M.clock(w.end_us) : ""];
+    });
+    return [el("h3", {}, "Places"), el("div", {className: "scroll"}, placeChart(boat)),
+      el("p", {className: "small muted"}, "Higher is better. Dots are places at the marks. The line is the order in which boats first got that far up or down the leg, so on a beat it can flatter a boat out to one side."),
+      el("div", {className: "scroll"}, el("table", {className: "small num", "data-places": ""},
+        el("thead", {}, el("tr", {}, ...["At", "Place by GPS", "On the leg before it", "Middle of the race top " + data.cohort_sizes.race, "Most of the loss (UTC)"].map(h => el("th", {scope: "col"}, h)))),
+        el("tbody", {}, ...rows.map(r => el("tr", {}, el("th", {scope: "row"}, r[0]), ...r.slice(1).map(x => el("td", {}, x))))))),
+      el("p", {className: "small muted"}, "Changes count only boats timed at both ends of a leg, so they can differ by a place or so from the places at the marks. Places are unofficial."),
+      el("h3", {}, "Times")];
+  }
+
   function legs(s) {
     const boat = store.boat(), other = s.compare && store.boat(s.compare);
     if (!boat.legs.length) { fill("legs", el("p", {}, M.trackReason(boat) + " There are no legs to show.")); return; }
@@ -162,7 +196,7 @@
       el("td", {className: "num"}, e.boat_ordinals ? e.boat_ordinals.join(", ") : "None"),
       el("td", {className: "num"}, e.bracket_us ? e.bracket_us.map(M.clock).join(" to ") : "None"),
       el("td", {}, e.status + (e.reason ? ": " + e.reason : ""))));
-    fill("legs", el("p", {className: "muted small"}, "In course order. Choose a leg or mark to set it for the whole page. All of these are unofficial and " + data.review_status + "."),
+    fill("legs", ...placesPart(boat), el("p", {className: "muted small"}, "In course order. Choose a leg or mark to set it for the whole page. All of these are unofficial and " + data.review_status + "."),
       el("ol", {className: "rows course"}, ...rows),
       el("details", {}, el("summary", {}, "GPS records behind these times"),
         el("div", {className: "scroll"}, el("table", {className: "small"},

@@ -191,6 +191,15 @@ const ResultsModel = (() => {
       return partly("Over " + gaps.length + " legs you sailed " + more(total, "m", "further", "less") + " than the middle of " + top +
         (big.metres > 0 ? ", with " + sized(big.metres, "m", 0) + " of it on leg " + big.leg : "") + ".", "The cost has not been split between speed, distance and turns yet.");
     }
+    if (id === "places" && data.places) {
+      const legs = boat.places.legs.filter(r => r.gained !== null), nth = n => n + (n === 1 ? " place" : " places");
+      if (!legs.length) return null;
+      const list = rows => rows.map(r => nth(Math.abs(r.gained)) + " on leg " + r.leg).join(", ");
+      const up = legs.filter(r => r.gained > 0), down = legs.filter(r => r.gained < 0);
+      const where = down.map(r => [r, placeLoss(r)]).filter(([, w]) => w).map(([r, w]) => "On leg " + r.leg + " most of it went between " + clock(w.start_us) + " and " + clock(w.end_us) + ".");
+      return {state: "answered", text: "By GPS you were " + boat.places.marks.map(m => ordinal(m.place) + " at " + (m.control === data.controls.length - 1 ? "the finish" : data.controls[m.control].name)).join(", ") + ". " +
+        (down.length ? "Lost " + list(down) + "." : "You lost no places.") + (up.length ? " Gained " + list(up) + "." : "") + (where.length ? " " + where.join(" ") : "")};
+    }
     if (id === "headers" && data.tacks) {
       const rows = boat.tacks.filter(r => data.tacks.legs.find(l => l.leg === r.leg).shift_status === "supported");
       const add = k => rows.reduce((n, r) => n + r.tacks.reduce((m, t) => m + t.state_seconds[k], 0), 0), known = add("header") + add("lift") + add("average");
@@ -251,8 +260,11 @@ const ResultsModel = (() => {
         const count = n => n + (n === 1 ? " tack" : " tacks");
         return "Leg " + r.leg + ", last " + radius + " m: in from the " + r.side + " with " + count(r.tacks) + " to make, " + duration(r.seconds) +
           (t && t.seconds !== null ? " to the mark against " + duration(t.seconds) + " and " + count(t.tacks) + " for the middle of " + top : "") +
-          (r.places_gained ? ". You " + (r.places_gained > 0 ? "gained " : "lost ") + Math.abs(r.places_gained) + (Math.abs(r.places_gained) === 1 ? " place" : " places") : ". You held your place") + ".";
-      }).join(" "), "Boats that arrive already on the layline have less left to sail, so part of a gap like this is where you came in, not how you sailed.");
+          (r.places_gained ? ". You " + (r.places_gained > 0 ? "gained " : "lost ") + Math.abs(r.places_gained) + (Math.abs(r.places_gained) === 1 ? " place" : " places") : ". You held your place") + "." + (() => {
+            const p = data.places && boat.places.legs.find(x => x.leg === r.leg);
+            return p?.step_places ? " Measured straight upwind instead, you were " + ordinal(p.step_places.at(-1)) + " fastest of " + p.step_boats + " over the last " + (100 / data.places.steps).toFixed(0) + "% of the leg." : "";
+          })();
+      }).join(" "), "Boats that arrive already on the layline have less left to sail, so a gap like this can be mostly where you came in. The straight-upwind figure is the fairer one.");
     }
     if ((id === "tack-cost" || id === "gybe-cost") && data.turncost) {
       const kind = id.slice(0, 4), all = boat.turns.filter(t => t.kind === kind), known = all.filter(t => t.status === "measured");
@@ -276,6 +288,16 @@ const ResultsModel = (() => {
     return null;
   }
 
+  const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  /* The shortest stretch of a leg holding most of the places lost on it, or null. */
+  function placeLoss(row) {
+    const p = row.ladder_places;
+    if (!p || p[0] === null || p.at(-1) <= p[0]) return null;
+    for (let n = 1; n < p.length; n++) for (let i = 0; i + n < p.length; i++)
+      if (2 * (p[i + n] - p[i]) > p.at(-1) - p[0]) return {start_us: row.ladder_us[i], end_us: row.ladder_us[i + n], lost: p[i + n] - p[i]};
+    return null;
+  }
+
   function duration(seconds) {
     const s = Math.round(seconds), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
     return h ? h + ":" + pad(m) + ":" + pad(s % 60) : m + ":" + pad(s % 60);
@@ -283,6 +305,6 @@ const ResultsModel = (() => {
   const clock = us => new Date(Math.round(us / 1e6) * 1000).toISOString().slice(11, 19);
   /* Rounds down so that incomplete coverage never reads as 100%. */
   const percent = x => x === 1 ? "100%" : (Math.floor(x * 1000) / 10).toFixed(1) + "%";
-  return {WHOLE, LABELS, create, resolve, unpack, eventNote, legNote, legName, trackReason, duration, clock, percent, windAt, tackNote, legGaps, answer};
+  return {WHOLE, LABELS, create, resolve, unpack, eventNote, legNote, legName, trackReason, duration, clock, percent, windAt, tackNote, legGaps, placeLoss, answer};
 })();
 if (typeof module !== "undefined") module.exports = ResultsModel;

@@ -14,7 +14,7 @@ Status: **questions and page plan proposed; Questions page built, owner review p
 |---:|---|---|---|
 | 1 | Which legs cost us the most time against the top boats? | T13a, T24 | Partly |
 | 2 | Was it speed, extra distance or turns that cost us? | T13a, T23, T24 | Partly |
-| 3 | Where did we gain and lose places? | T25 | No |
+| 3 | Where did we gain and lose places? | T25 | Yes |
 
 ### Did we start well?
 
