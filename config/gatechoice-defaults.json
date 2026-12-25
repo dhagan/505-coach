@@ -1,0 +1,18 @@
+{
+  "schema_version": "gatechoice-config-1",
+  "approach_m": 100,
+  "levels_m": [50, 100, 200, 300],
+  "primary_level_m": 100,
+  "rounding_window_s": 120,
+  "mark_tolerance_m": 5,
+  "minimum_turn_deg": 45,
+  "minimum_gate_m": 15,
+  "wind_error_deg": 3,
+  "early_tack_s": 60,
+  "match_time_s": 30,
+  "match_place_m": 60,
+  "minimum_pairs": 10,
+  "permutations": 2000,
+  "clear_probability": 0.05,
+  "minimum_group": 3
+}
