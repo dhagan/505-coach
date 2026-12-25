@@ -16,15 +16,19 @@ Short, in boat park language. The code measures the tracks and fixed rules pick 
 
 ## How we show it
 
-Every question shows two things, in this order:
+Every question shows three things, in this order:
 
 1. **The answer.** One short line.
 2. **How it was determined.** What was measured, who we were compared with, and where it happened on the track.
+3. **How sure we are.** One short percentage.
+
+The percentage must come from testing the code, such as how often its answer was right on turns checked by hand. Until a question has been tested it says "not tested yet", never a made-up number.
 
 For example:
 
 - **Did we gybe too much?** Yes, on the first run. Three gybes to their one.
 - **How we know:** counted from the tracks, against the middle boat of the race's top 15.
+- **How sure:** not tested yet.
 
 ### Part 1: How did we do?
 
