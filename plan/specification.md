@@ -1,6 +1,6 @@
 # Debrief specification
 
-1. No AI. Same race, same words.
+1. No AI. Same race, same words. Deterministic.
 2. One line per question: answer, how we know, how sure.
 3. Not enough to go on? Say "can't call it", and why.
 4. "How sure" is a tested percentage. Not tested, leave it empty.
@@ -13,20 +13,20 @@
 11. Say who we are compared with, and how many had tracks.
 12. Say where the wind came from: measured, modeled or estimated.
 13. The start is a moving gate, not a line.
-14. Same-day debrief.
-15. GPS only. Speed is over the ground.
-16. Every number traces back to its track points: point numbers, UTC times, units, confidence and method version.
-17. Anything missing says why.
-18. Keep the original tracks untouched and private.
-19. Never measure across a GPS gap.
-20. Check the gate boat against the event rules and its track.
-21. Speed toward the mark and speed upwind are different things. Say which.
-22. Judge a tack or gybe on the way in, the turn and the way out.
+14. The JSON track event graph stays as it is, and stays readable by a person. The debrief reads from it and doesn't change it.
+15. JSON for now. No graph database without evidence we need one.
+16. Same-day debrief.
+17. GPS only. Speed is over the ground.
+18. Every number traces back to its track points: point numbers, UTC times, units, confidence and method version.
+19. Anything missing says why.
+20. Keep the original tracks untouched and private.
+21. Never measure across a GPS gap.
+22. Check the gate boat against the event rules and its track.
+23. Speed toward the mark and speed upwind are different things. Say which.
+24. Judge a tack or gybe on the way in, the turn and the way out.
 
 ## Decisions
 
-- The JSON track event graph stays as it is, and stays readable by a person. The debrief reads from it and doesn't change it.
-- JSON for now. No graph database without evidence we need one.
 - Our boat is USA 9252.
 - Two groups, kept apart: the race top 15 and the published overall top 15.
 - Overstanding under 10 seconds doesn't count. *Proposed*
