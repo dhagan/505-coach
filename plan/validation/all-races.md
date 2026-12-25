@@ -36,7 +36,7 @@ Status: run on real tracks on 2026-12-24, from commit `e491c3f`. Nothing here ha
 | Answer to shifts | leg 4 | leg 4 | leg 4 | leg 1 | none | - | none | none | none | none |
 | Wind and tide files | not run | not run | not run | not run | not run | not run | not run | not run | not run | not run |
 | **Results page** | yes | yes | yes | yes | yes | **no** | yes | yes | yes | yes |
-| Questions answered / partly / not ready | 6/14/5 | 6/14/5 | 7/13/5 | 4/10/11 | 6/12/7 | | 2/3/20 | 2/3/20 | 2/3/20 | 2/3/20 |
+| Questions answered / partly / not ready | 6/18/1 | 6/18/1 | 7/17/1 | 4/13/8 | 6/15/4 | | 2/4/19 | 2/4/19 | 2/4/19 | 2/4/19 |
 
 The wind and tide stage is not used by the page, so the command leaves it out.
 
@@ -55,13 +55,13 @@ The viewer uses the same trackers, so this is a cross-check, not proof. "Same or
 |---|---|---|---|---|---|---|
 | 1 | 81 | 81 | yes | yes | 0 | published result used |
 | 2 | 76 | 76 | two pairs swapped (23rd/24th, 28th/29th) | yes | 1 | 57 |
-| 3 | 76 | 75 | yes | yes | 4 | 11 |
-| 4 | 78 | 77 | yes | no: AUS 9278 missed, USA 9228 in | 1 | 20 |
+| 3 | 76 | 75 | yes | yes | 3 | 10 |
+| 4 | 78 | 77 | yes | no: AUS 9278 missed, USA 9228 in | 0 | 20 |
 | 5 | 85 | 83 | yes | yes | 2 | 5 |
 | 7 | 85 | 82 | yes | yes | 0 | 23 |
 | 8 | 85 | 76 | yes | no: RSA 8725 and USA 9228 in, AUS 9269 and USA 9284 out | 3 | 52 |
 | 9 | 76 | 75 | yes | yes | 1 | 19 |
-| 10 | 70 | 78 listed, 6 of them scored DNC or BFD | yes | yes | 3 | 31 |
+| 10 | 70 | 78 listed, 6 of them scored DNC or BFD | yes | yes | 2 | 31 |
 
 Why the viewer leaves out boats that we see finishing, 11 of them in Race 8, is not known. A disqualification cannot be seen in GPS.
 
@@ -84,14 +84,14 @@ Gaps over 60 s that remain:
 | 3 | GBR 7144 and SWE 9181 Gate 3, 148 and 125 s; BEL 9121 Mark 1, 64 s | Not known. All three stopped after the gate |
 | 9 | GBR 8970 Mark 1A, 87 s | Probably the viewer: the boat rounded wide, then came back |
 
-No time for USA 9252 changed in any race.
+No time for USA 9252 changed in any race, and no race top 15 changed. All ten races were rebuilt with the fix. USA 9252 was 10th by GPS in Race 3, not 11th as first written here: the earlier count included GBR 8383, which had not sailed the course.
 
 ## Boat groups without a published result
 
 Only Race 1's scores are in the repository. For the other races:
 
 - The **overall top 15** is still the published one.
-- The **race top 15** is the first 15 boats to finish by GPS. The page title says so, the published result reads "not published (11 by GPS)", and no published rank is ever filled in.
+- The **race top 15** is the first 15 boats to finish by GPS. The page title says so, the published result reads "not published (10 by GPS)", and no published rank is ever filled in.
 - A boat missed at more than one mark is not counted as finishing. In Race 3 this removed GBR 8383, which crossed the finish after about half an hour without rounding the course.
 - The three reviewed sail aliases from Race 1 are reused. The crew names on those three tracks are the same in all ten races.
 
