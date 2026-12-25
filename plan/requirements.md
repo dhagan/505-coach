@@ -18,9 +18,7 @@ Short, in boat park language. The code measures the tracks and fixed rules pick 
 
 | Question | Answer | How we know | How sure |
 |---|---|---|---|
-| Did we gybe too much? | Yes, on the first run. Three gybes to their one | Counted from the tracks, against the middle boat of the race's top 15 | Not tested yet |
-
-"How sure" is a percentage from testing the code. Until then it says "not tested yet".
+| Did we gybe too much? | Yes, 3 to their 1 | Counted from the tracks | Not tested yet |
 
 ### Part 1: How did we do?
 
@@ -119,6 +117,8 @@ Still open for part 2:
 - **Who the leaders are:** the winner, the top 3 or the top 15.
 
 Part 5 is a proposal, not agreed yet.
+
+"How sure" is a percentage from testing the code, such as how often it was right on turns checked by hand. Until then it says "not tested yet", never a made-up number.
 
 Status: **first draft, 2026-12-25. Nothing here is agreed until the owner has been through it.**
 
