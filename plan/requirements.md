@@ -1,8 +1,6 @@
 # Debrief requirements
 
-> Not who sailed the perfect race, but: **how many mistakes did I make, where were they, and how can I correct them?**
-
-Every other requirement here serves that. An answer that does not help find or correct a mistake is supporting detail.
+> **What worked? What didn't work? And how do we fix it?**
 
 ## The five parts
 
