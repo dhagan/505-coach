@@ -43,6 +43,13 @@ class TacksTest(unittest.TestCase):
         self.assertEqual([tacks.side_of(d, k) for k in ("tack", "gybe") for d in (-45, 45)],
                          ["starboard", "port", "port", "starboard"])
 
+    def test_side_limit_shrinks_only_between_close_courses(self):
+        path, cfg = track([(192, 3, 60)]), tacks.read_config()[0]
+        def part(half):
+            ref = dict(turn_label="gybe", axis_deg=180, modes_deg=[180 - half, 180 + half])
+            return {p[2] for p in tacks.pieces(path, 0, 60 * SEC, ref, [], cfg)}
+        self.assertEqual([part(h) for h in (25, 37.5, 50)], [{"starboard"}, {"unknown"}, {"unknown"}])
+
     def test_time_adds_up_and_both_sides_are_found(self):
         for leg, length in ((1, BEAT_S + 1.5), (2, RUN_S + 1.5)):
             for x in self.legs(self.result, leg):
@@ -91,7 +98,7 @@ class TacksTest(unittest.TestCase):
     def test_invalid_configuration_is_rejected(self):
         good = json.loads(tacks.DEFAULTS.read_text())
         for change in (dict(extra=1), dict(minimum_side_deg=95), dict(header_threshold_deg=0),
-                       dict(shift_minimum_agreement=2)):
+                       dict(shift_minimum_agreement=2), dict(full_limits_separation_deg=200)):
             with tempfile.TemporaryDirectory() as folder:
                 path = Path(folder) / "c.json"
                 path.write_text(json.dumps({**good, **change}))

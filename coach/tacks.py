@@ -16,12 +16,12 @@ from .gate import SEC, build_paths, digest, norm, sub
 from .gate import read_config as read_gate_config
 from .legs import full_course, write_private
 from .maneuvers import SCHEMA as MANEUVER_SCHEMA
-from .maneuvers import boat_legs, wrap
+from .maneuvers import boat_legs, limit_scale, wrap
 from .storage_benchmark import load_observations
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "tacks-defaults.json"
 SCHEMA = "tack-analysis-1"
-METHOD = "fleet-two-sided-shift-1"
+METHOD = "fleet-two-sided-shift-2"
 PARTS = ("port", "starboard", "maneuver", "unknown")
 STATES = ("header", "lift", "average", "unknown")
 
@@ -34,7 +34,8 @@ def read_config(path=None):
     for key, val in cfg.items():
         if key != "schema_version" and (type(val) not in (int, float) or not isfinite(val) or val <= 0):
             raise ValueError("tack thresholds must be positive numbers")
-    if cfg["minimum_side_deg"] >= cfg["maximum_side_deg"] or cfg["shift_minimum_agreement"] > 1:
+    if (cfg["minimum_side_deg"] >= cfg["maximum_side_deg"] or cfg["shift_minimum_agreement"] > 1 or
+            cfg["full_limits_separation_deg"] > 180):
         raise ValueError("tack threshold out of range")
     return cfg, digest(path or DEFAULTS)
 
@@ -52,6 +53,7 @@ def pieces(path, start, end, ref, spans, cfg):
     """Cover [start, end] exactly once with (start, end, part, course offset, metres)."""
     out, at = [], start
     label = ref["turn_label"]
+    least = cfg["minimum_side_deg"] * limit_scale(ref, cfg) if label else None
     k = max(0, bisect_right(path.times, start) - 1)
     while at < end:
         if k + 1 >= len(path.times) or path.times[k] > at:
@@ -75,7 +77,7 @@ def pieces(path, start, end, ref, spans, cfg):
         for x, y in zip(cuts, cuts[1:]):
             kind = next((s[2] for s in spans if s[0] <= x < s[1]), None)
             if kind is None:
-                sided = offset is not None and cfg["minimum_side_deg"] <= abs(offset) <= cfg["maximum_side_deg"]
+                sided = offset is not None and least <= abs(offset) <= cfg["maximum_side_deg"]
                 kind = side_of(offset, label) if sided else "unknown"
             out.append((x, y, kind, offset, norm(move) * (y - x) / (b - a)))
         at = stop
