@@ -227,7 +227,7 @@ def ours(part, basis_text):
     rows = [(f"{a['wind_band_kn']} kn", f"{a['kind']} {a['side']}", num(a["own"]["seconds"] / 60, 0), deg(a["own"]["angle_deg"]), num(a["own"]["speed_kn"]),
              num(a["own"]["vmg_kn"]), num(a["own"]["short_bl_per_minute"]), num(a["finishers"] and a["finishers"]["short_bl_per_minute"])) for a in part["against_target"]]
     if rows:
-        out += ["<h3>Us against the target</h3>", table(("Wind", "Tack", "Min", "Our angle", "Speed", "VMG", "Short, lengths a min", "Top 10 short"), rows, 2),
+        out += ["<h3>Us against the target</h3>", table(("Wind", "Tack", "Min", "Our angle", "Speed", "VMG", "Short, lengths a min", f"Top {CFG['leaders']} short"), rows, 2),
                 f"<p class=foot>The target is the top {CFG['leaders']}'s best tenth, so they fall short of it too. Compare the last two columns.</p>"]
     return "".join(out)
 
@@ -249,7 +249,7 @@ def groups(result):
         for kind in KINDS:
             cells = [own[band][kind]] + [next((b[kind] for b in result["top15"][g] if b["wind_band_kn"] == band), None) for g in ("race", "overall")]
             rows.append((f"{band} kn", kind, *(f"{deg(c['abs_angle_deg'])} {num(c['speed_kn'])} / {num(c['vmg_kn'])}" if c else DASH for c in cells)))
-    return table(("Wind", "", "Top 10 (the card)", "Race top 15", "Overall top 15"), rows, 2)
+    return table(("Wind", "", f"Top {CFG['leaders']} finishers (the card)", "Race top 15", "Overall top 15"), rows, 2)
 
 
 def render(result, races=None):
