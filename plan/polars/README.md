@@ -18,7 +18,7 @@ They come from the private repo `dhagan/hayling-vpp`, tag `v1.1`, commit `0d6402
 
 No PDF was found in that repo's history. The drawings are the reference.
 
-### Event targets, through the water
+### Event targets, through the water (the card, not the debrief)
 
 | Wind | Upwind angle | Speed | VMG | Tack through | Downwind angle | Speed | VMG | Gybe through | Races |
 |---|---|---|---|---|---|---|---|---|---|
@@ -51,9 +51,9 @@ Speeds and VMG are in knots, the average of port and starboard. The upwind angle
 - **Race 2** got a bigger port and starboard gap upwind after the tide correction, not a smaller one.
 - Sailor's knowledge, from the old notes: in 15 knots and up, the best upwind angle is nearer 50 degrees than 45.
 
-## To consider: correcting VMG across the analysis
+## Correcting VMG for tide: decided, not in the debrief
 
-Owner, 2026-12-25: there was a ton of learning on how to correct the fleet's VMG, and it may or may not belong in the analysis. **Not decided. For now the debrief stays over the ground, as specification line 13 says.**
+Owner, 2026-12-25: there was a ton of learning on how to correct the fleet's VMG, something to consider. Later the same day he decided: **no correction in the debrief, because it would make it hard to compare implementations.** The debrief is over the ground throughout, as specification line 13 says. The learning is kept here in case it is wanted later.
 
 What Hayling VPP learned (`docs/graph-change-v1.1.md`):
 
@@ -63,21 +63,13 @@ What Hayling VPP learned (`docs/graph-change-v1.1.md`):
 - **The tide is worth real distance.** In Race 1 the model cost USA 9252 about 199 m (39 boat lengths) on the first beat and gave back 84 m on the first run. In Race 8 it gave about 274 m on the first beat. Boats sailing near us had much the same tide, so most of this drops out when we are compared with them.
 - **Percent of target** has to compare like with like: through-water VMG against through-water targets.
 
-Where it could matter in the debrief:
-
-| Question | Why |
-|---|---|
-| R7, R8, E7, E12 | Angle, and port against starboard. A tack may look weak because of tide |
-| L3, E16 | Boats that sailed a leg at a different time had different tide |
-| C2, E4 | A corrected fleet wind may show shifts the shore stations miss |
-| P1 to P4 | Already uses it |
-
-Suggested test before deciding: work out R7, R8, E7 and E12 for all nine races both ways and see which answers change. If few do, leave the debrief over the ground.
+Bear in mind when reading angles, or port against starboard, over the ground: some of a difference can be tide.
 
 ## Rules for 505 Coach
 
 - Reproduce these cards first, field by field, and list every difference. Never tune the code to force a match.
-- Say "through the water, tide model removed" on the card. The rest of the debrief is over the ground, so never mix the two in one comparison.
+- The printable target card is the tide-corrected one. Say "through the water, tide model removed" on it.
+- The debrief, P1 to P4 included, uses the same method over the ground. No tide-corrected number goes in it, and the two are never mixed in one comparison.
 - Gains and losses against a target are in boat lengths.
 
 ## Still open for the owner

@@ -323,3 +323,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 ## 2026-12-25 (HST) — Claude build branch, polar reference note
 - Owner asked for a durable note on the Hayling VPP polars in its own folder. Added [plan/polars](polars/README.md) with the owner's comments, how the targets were made, known limits, and copies of the tide-corrected v1.1 cards. Derived figures only.
 - Owner's direction: the tide-corrected cards are the reference and the way the wind was found is to be kept. The simpler one-wind-per-leg targets built earlier today are being replaced.
+- Owner decided there is no tide correction in the debrief, because it would make implementations hard to compare. The tide-corrected target card stays a separate printable card. The proposed test of tide-corrected answers is dropped.
