@@ -9,6 +9,7 @@
 **S3 C: Conditions.** What were the wind and tide doing?  
 **S4 E: Errors.** Where were our mistakes?  
 **S5 H: Habits.** What do we keep getting wrong?  
+**S6 P: Polars and targets.** How fast should we sail, at what angle, in these conditions?
 
 Short, in boat park language. The code measures the tracks and fixed rules pick the words, so the same race always gives the same debrief. Where no rule fits it says "not enough data".
 
@@ -109,5 +110,14 @@ Across all our races.
 **H3** Are we getting better or worse at it?  
 **H4** What do we do well every time?  
 **H5** What should we practice next?
+
+### S6 P: Polars and targets
+
+**P1** What are the leading fleet's target speed, sailing angle and VMG for the wind, upwind and downwind?
+**P2** What speed and VMG change should we expect if we sail 1, 2 or 3 degrees higher or lower?
+**P3** How did our steady port and starboard sailing compare with the relevant targets?
+**P4** How reliable are these targets, and which wind bands, angles and tacks are unsupported?
+
+One empirical polar and a printable target card, at least matching the prior Hayling target PDF/card in coverage, usefulness and traceability. Do not treat historical estimates as measured targets. Retain the distinct overall and race leader cohorts.
 
 How each question is worked out: [specification](specification.md). The work to build it: [tasks](tasks.md).

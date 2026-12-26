@@ -1,115 +1,122 @@
-# Engineering tasks
-Canonical actionable backlog. Architecture: architecture-draft.md. History: work-log.md. Handoff: handoff.md. Check off only with evidence.
+# Engineering tasks — debrief implementation
 
-## P0 — current
-- [ ] T01 Expand architecture draft into consolidated factual specification; preserve R01–R10; add schemas, algorithms, evidence, diagrams, quantitative acceptance and traceability.
-- [x] T02 Execute existing ingestion and KML regression tests; [6 original and 9 current tests passed in GitHub Actions](validation/race1-9252.md).
-- [x] T03 Decode original Race 1 USA-9252 KML gzip; verified timestamp structure, hashes, counts and gaps in [validation evidence](validation/race1-9252.md).
-- [x] T04 Inspect invalid/duplicate/reversed timestamps and adjacency; conflicting duplicate motion suppressed; synthetic and one-track validation completed in [evidence](validation/race1-9252.md).
-- [ ] T05 Readable inspection output generated and validated; review/merge of successor branch prototype/race1-validation remains pending (no main merge authorized during this run).
-- [x] T06 [Full fleet inventory and host-published results reconciliation verified](validation/race1-fleet.md); independent overall/race cohort sizes default to 15, configurable subject and optional individual reference; [config validation](validation/cohort-config-validation.json). Scoring source remains provisional; event support is a downstream gate.
+Current authority: [requirements](requirements.md) and [specification](specification.md), including owner-restored S6. Previous backlog (all T01–T46 history, old architecture requirements, historical completion and validation) is preserved in [tasks-pre-debrief-reconciliation.md](tasks-pre-debrief-reconciliation.md). Existing analysis is not thrown away. Locked R1–H5 measurement definitions are unchanged.
 
-## P1 — one-race vertical slice
-- [ ] T07 [Observation-level nested JSON, indexed SQLite, and Parquet/PyArrow benchmark measured with exact parity](validation/storage-observation-benchmark.md); reviewed event/metric query comparisons and DuckDB/hybrid evaluation remain pending.
-- [x] T08 [Synchronized track and speed replay implemented; real-data model and synthetic browser CI verified](validation/replay.md) (R01,R09); reviewed-event linkage downstream.
-- [ ] T09 [Tracked guard/limit geometry verified in ten-race opening regression; Race 1 fleet crossing candidates implemented](validation/gate-regression.md) (R06). Official SI, nomination, closure and reviewed crossings pending; Race 6 source signal conflict explicitly recovered as candidate.
-- [ ] T10 Infer and manually review legs, tacks, gybes and roundings (R05); emit human-readable, versioned event graph with supporting source ordinals.
-- [ ] T11 Integrate environmental context and evaluate fleet wind inference and uncertainty (R04/R09); use current predictions as explicitly uncertain context, not GPS-derived truth.
-- [ ] T12 Build empirical polar and benchmark cohorts (R02).
-- [ ] T13 Compute comparable-progress gaps and nonoverlapping loss windows; test 9252 Race 1 leg 4 hypothesis (R03).
-- [ ] T14 Generate ranked evidence and answer the debrief questions (R07); built through T38-T46.
-- [ ] T15 Measure upload-to-debrief elapsed time (R08).
-- [ ] T16 Developer dashboard, dependency tracking, reproducibility tutorial (R10).
-- [ ] T20 Sailor results workspace: linked race/leg/boat/cohort, gap, event, gate, wind/current, polar, results and debrief views (R01–R09); see acceptance breakdown below.
+## Build sequence and acceptance
 
-## Documentation and delivery
-- [ ] T17 Verify competitor source claims.
-- [ ] T18 Sync private Wiki when supported; no public visibility changes.
-- [ ] T19 Review one-race acceptance before expanding to regatta.
-
-## Completed implementation (not validation)
-- [x] Architecture draft R01–R10 and prototype acceptance plan committed.
-- [x] Initial normalization and synthetic tests merged.
-- [x] KML adapter, tests and inspection CLI committed on prototype/kml-adapter.
-- [x] Chronological work log and expanded handoff created.
-- [x] Canonical task backlog created.
-
-Each task update must include evidence or blocker in work-log.md. Use feature branches and validated merges. Verified code checkpoint 54d02b6 on prototype/race1-validation: 20 tests passed in Actions, including both storage parity tests. All 91 manifest inputs verified; T06 configurable-cohort checkpoint d011355 passed 24 local tests; analytical acceptance remains open. T08 replay implemented; 29 local and Actions regression tests passed; synthetic Chromium workflow passed (1227f74). T09 geometry regression implemented; 42 local and GitHub Actions tests passed; official start review remains open. Next T10 candidate event geometry; T07 remains partial.
-
-
-## Audit follow-up — 2026-12-24 (canonical work breakdown)
-
-Retain T01–T19 and R01–R10; T20 explicitly tracks the sailor-facing UI that was not separately scoped. Parent checkboxes are not acceptance of the entire product. Status: open, in progress, blocked, implemented, verified, or accepted. Only check an item once its stated acceptance is evidenced, and keep requirement-level acceptance separate. A dependency can start on explicit versioned interfaces/fixtures; do not fabricate outputs for blocked upstream stages.
-
-| Subtask | Priority | Depends on | Exit evidence |
+| Task | Priority | Dependencies | Exit evidence / status |
 |---|---|---|---|
-| T01a Requirements traceability — DONE ([matrix](traceability.md)) | P0 | Existing audit | Every R01–R10 and new environment/UI acceptance item maps to task, test and artifact; reconcile race cohort default and numerical tolerances |
-| T10a Leg boundaries and event graph — DONE, owner accepted 2026-12-24 ([evidence](validation/race1-legs.md)) | P0 | T06, provisional T09 | Race 1 reviewed legs and leg/event evidence JSON, explicit unresolved boundaries |
-| T10b Maneuver and rounding phases — IMPLEMENTED; owner review pending ([evidence](validation/race1-maneuvers.md)) | P0 | T10a | Manually reviewed tacks, gybes, composite roundings, phase boundaries, unit tests and source IDs |
-| T11a Inventory measured/forecast environmental sources — SOURCES VERIFIED; metadata review pending ([evidence](validation/environment-source-inventory.md)) | P0 | None (can proceed independently of T10) | 35 weather CSVs and manifest verified; locate and hash previously downloaded current data; document source, station/model, temporal and spatial coverage, units, direction convention, time zone, quality and gaps; report missing sources rather than assume coverage |
-| T11b Environmental adapters — NORMALIZATION VERIFIED; alignment pending ([evidence](validation/environment-source-inventory.md)) | P0 | T11a | Normalize available measured wind and modeled/predicted tidal-current vectors into distinct UTC, georeferenced versioned artifacts; test conventions, alignment, coverage and missing inputs |
-| T11c Fleet-derived wind graph (needed by T27) — PARTLY; check against wind stations built, graph not built ([evidence](validation/race1-windcheck.md)) | P0 | T10a, T11a | Compare defensible inferred directions/shifts against context where supported; store uncertainty, alternatives, support, manual corrections; abstain where unsupported |
-| T11d Current sensitivity | P1 | T11b, T10a | Compare ground-based and model-current-adjusted estimates with uncertainty; document assumptions and avoid claiming measured current/through-water speed; GPS-only outputs remain valid when current is unavailable |
-| T12a Empirical polar | P1 | T10, T11 | One supported polar with sample counts, condition bins, quantiles and holdout evaluation; explicit unlabeled/unknown wind-speed bins, not invented true-wind speed |
-| T13a Gap and attribution — PARTLY; leg time split into distance, speed and turns under T24 | P1 | T10, T12; T11 for wind/current-dependent quantities | Time/metres/boat lengths at comparable progress, intra-leg hotspots, leg reconciliation and residual, distinct VMC/VMG; separate observable loss from uncertain attribution. Verify Race 1 leg 4 hypothesis without assuming answer |
-| T14a Evidence-ranked debrief — PARTLY; ranks costs that repeat across races, no crew questions yet ([evidence](validation/across-races.md)) | P1 | T13 | Ranked observations, evidence IDs, alternative explanations, confidence and crew questions |
-| T16a Actual developer dashboard — SCAFFOLD DONE; environment stage now runs ([evidence](validation/dashboard.md)) | P0 scaffold; P1 integration | T01a; each stage manifest | Per-stage status, inputs/outputs/hashes, schema/config/revision, tests, timings, dependencies and private evidence links, generated from real run metadata; no static success claims |
-| T16b Executable developer tutorial — BUILT; does not cover T13a ([evidence](validation/tutorial.md)) | P1 | T16a, T10b, T13 | Change threshold; show dependency invalidation, regenerate, diff, CI/tests and resulting evidence; runnable example, not prose-only |
-| T20a Results UI scaffold — DONE; owner review pending ([evidence](validation/results-ui.md)) | P0 | T01a, T08 | Private navigation and shared selection; use fixture/explicit unavailable states until analytical outputs are ready |
-| T20b Core sailor views | P1 | T10–T13, T20a | Race/boat/reference selector, standings and splits, synchronized track/time/event/evidence, cumulative and intra-leg gap plots in seconds/metres/boat lengths, maneuver and rounding comparisons, gate, wind/current provenance and polar; browser interactions and missing-state tests |
-| T20c Ranked results/debrief UI | P1 | T14, T20b | Click each hotspot/finding to drill into the exact interval, metric, uncertainty and underlying evidence; results not inferred sailor intent |
-| T15a End-to-end timing — PARTLY; one command builds any race, Race 1 took 97 s; wrong mark times fixed ([evidence](validation/all-races.md)) | P1 | T14, T20 | Measure actual private upload-to-debrief on Race 1, record hardware, inputs, timing and failures |
-| T17a Competitor capability matrix | P1 | T01a; T20 for controlled review | Map Njord, SailViewer, SAP, Outsail, SailSix capabilities to tests/evidence; where practical compare same input. Mark vendor claims, untested gaps and explicitly deferred video/sensor features separately |
-| T19a Release acceptance | P1 | All required first-slice gates | Audit R01–R10 with working UIs and test evidence; fail incomplete requirements; separately review ten-race gate opening vs full-fleet starts and regatta expansion; approve merge only after validation |
+| T38 Deterministic debrief contract and rules | P0 | Existing JSON outputs, T06/T10/T21–T29 | 42 original question IDs plus P1–P4 in order, fixed sentences, four columns, per-number evidence, no inference across gaps, deterministic bytes and explicit missing reasons. Implement ready rows first; never label provisional thresholds accepted. |
+| T39 Fill result and leaders | P0 | T38, T25/T26/T34 | R1 finish gap and mark passages; L1–L7 separate leader cohorts, coverage, side/track overlays, comparable-progress gains, cone, turns, gate and first/second beat. |
+| T40 Fill errors | P0 | T38, T21–T29 | E2/E3/E6/E7/E10/E11 missing measurements and rules; positive/negative/unsupported fixtures; no GPS inference of intent or forced tack. |
+| T41 Nonoverlapping costs and owner advice | P0 | T39/T40/T24 | E16 ranking by comparable seconds as locked, convert progress gains/losses to BL where supported; prove disjoint windows, residual explicit; E17 fixed advice list owner-approved. |
+| T42 Confidence and review | P0 | T38–T41 | Evidence-based rule for High/Medium/Low/Not enough data; source gap/conflict tests; owner checks each row. Do not promote unreviewed metrics. |
+| T43 Conditions | P1 | T11b/T37 | C1–C4 station source and times, model-current support, fleet wind disagreement, no claim of local wind side without observations. |
+| T44 Habits | P1 | T33/T38/T41 | H1–H5 separate inverted races, show support and repeated cost/strength, trend only with sufficient event history; maximum two practice points. |
+| T45 Debrief delivery | P0 | T38 | Private, mobile-readable S1–S6 table, same-day workflow, integration and synthetic browser checks; hotspots optional. |
+| T47 Empirical polar data and model | P0 | T11b/T22, T06, Hayling target-card and fitted-polar research | P1/P4 versioned supported samples, repeated boat-race weighting, explicit wind and side, held-out evaluation with sample counts, current sensitivity and abstention. No invented polar. |
+| T48 Polar target card and comparisons | P0 | T47/T38 | P2/P3 one polar, per race/event tables, wind bands, both sides, ±1–3° sensitivity, own differences and uncertainty; print/PDF; parity or better against actual PDF (obtain source). |
+| T46 Acceptance, regression and timing | P0 | T38–T45/T47–T48 | Race 1 twice identical output, 46 rows each answered or supported abstention, owner review; then regress all ten race inputs and time same-day run. No implicit main merge. |
 
-### Sailing analysis tasks added 2026-12-24
+## Complete question-to-task coverage
 
-Specified as R11 in [specification-archive.md](specification-archive.md), from the [analysis gap review](analysis-gap-review.md). Every measure is per boat, shown beside the overall and race top 15 with contributing boats and sample size, traced to source fixes, and "unknown" where unsupported.
-
-| Task | Priority | Depends on | Exit evidence |
+| Section | IDs | Measurement reuse | Delivery |
 |---|---|---|---|
-| T21 Time and distance on each tack — IMPLEMENTED; owner review pending ([evidence](validation/race1-tacks.md)) | P0 | T10b | Port, starboard, maneuvering and unknown time and distance, per leg and for the race; parts sum to the leg total |
-| T22 Straight-line performance per tack — FIRST VERSION; owner review pending ([evidence](validation/race1-straightline.md)) | P0 | T10b, T21 | Speed, angle and progress on port and starboard, upwind and downwind, maneuvers excluded; shows whether a boat is weaker on one tack |
-| T23 Maneuver loss — FIRST VERSION; owner review pending ([evidence](validation/race1-turncost.md)) | P0 | T10b | Metres and seconds lost against a declared before/after benchmark; entry, minimum and exit speed; turn rate; port-to-starboard against starboard-to-port; overlaid tracks; ranked, with counts. Feeds T13a without double counting |
-| T24 Distance sailed — FIRST VERSION; owner review pending ([evidence](validation/race1-timesplit.md)) | P1 | T10a | Distance sailed against leg length and cohort; extra metres per leg |
-| T25 Rank and places gained — FIRST VERSION; owner review pending ([evidence](validation/race1-places.md)) | P1 | T10a | Rank at each mark, places gained per leg, and best boat in each tenth of a leg; mark ranks reconciled with viewer splits |
-| T26 Start performance — FIRST VERSION; owner review pending ([evidence](validation/race1-start.md)) | P1 | T09 | Seconds after the gate opened, position along the gate, speed at crossing, gap to the leader at the start and 30, 60 and 120 s later, time to first tack |
-| T27 Headers and lifts (owner priority) — FIRST VERSION; owner review pending ([headers](validation/race1-tacks.md), [response to shifts](validation/race1-shifts.md)). Race 1 leg 4 headers are doubtful: [wind stations do not back them](validation/race1-windcheck.md) | P0 | T11c, T21 | Share of time on the lifted tack, and response to shifts; for each tack, shown on the track and in words: "we think you were on a header for about this long"; abstains when shifts are unsupported |
-| T28 Laylines and overstanding (owner priority) — FIRST VERSION; owner review pending ([evidence](validation/race1-laylines.md)) | P0 | T10b, T22 | Owner questions: how many times did we overstand, and for how long? Count and duration of each overstand, extra metres and seconds, and the same for the cohort. Short overstands are not important: below a configurable threshold they are left out of the count and findings but kept in the evidence. Laylines come from the boat's own and the fleet's angles at that time, with uncertainty; a late shift is distinguished from overstanding where supported |
-| T29 Side of the course — FIRST VERSION; owner review pending ([evidence](validation/race1-courseside.md)) | P1 | T21 | Time and distance left and right of the rhumb line, compared with boats that gained and lost |
-| T30 Two-boat comparison | P1 | T21 | Gain or loss between two chosen boats, split into forward, sideways and toward-the-mark parts |
-| T31 Sustained speed — FIRST VERSION; speed spread not built, owner review pending ([evidence](validation/race1-heldspeed.md)) | P2 | T10a | Best speed held for 10, 20, 30 and 60 s, and speed spread; nothing shorter than the fix spacing supports |
-| T32 Shared analysis filters | P1 | T20a, T21 | One control for upwind/downwind, port/starboard and maneuvers in or out, applied to every results view |
-| T33 Several races combined — FIRST VERSION; owner review pending ([evidence](validation/across-races.md)) | P2 | T19a | The same measures across races, to separate habits from one-off results |
-| T34 Top of the cone (owner priority) — FIRST VERSION; owner review pending ([evidence](validation/race1-topcone.md)) | P0 | T10b, T21, T28 | The last 300-400 m to the windward mark (distance configurable): did we enter from the left or the right, looking upwind; and how did we do from there to the mark: time, distance, tacks, overstand and places gained or lost, against the cohort and against boats entering from the other side |
-| T35 Specify the new analyses | P0 | T21-T34 defined | R11 in the specification, with every task above mapped to a requirement. DONE |
-| T36 GitHub build and page checks — DONE | P1 | T16a, T20a | Every push builds the results, replay, dashboard and home pages from made-up data and checks them in a browser at desktop and phone width; fails if private tracks are committed |
-| T37 Deep search for other wind sources (owner request) — DESK SEARCH DONE; requests to people and testing open ([evidence](validation/wind-source-search.md)) | P0 | T11a | Every source beyond the five Solent stations listed with coverage of the race days, detail and access; the useful ones tested against the stations before use; wind log and station 418 requested by the owner |
+| S1 Result | R1 | T25 places, cohorts, mark times | T39 |
+| | R2,R3 | T26 start, neighbor gain | T38 |
+| | R4,R5,R6 | T10a/T25 legs; T34 cone; T23 rounding | T38 |
+| | R7,R8,R9 | T22 straightline, T23 turn cost | T38 |
+| S2 Leaders | L1,L2,L3,L4,L5,L6,L7 | T26/T29/T25/T34/T21/T23, gatechoice | T39 |
+| S3 Conditions | C1,C2,C3,C4 | T11/T27/T37, environment and windcheck | T43 |
+| S4 Errors | E1,E4,E5,E8,E9,E12,E13,E14,E15 | T26/T27/T21/T28/T34/T22/T23/T29 | T38 |
+| | E2,E3,E6,E7,E10,E11 | T26/T29/T28/T22/T23/gatechoice | T40 |
+| | E16,E17 | T24 time split and event intervals; fixed advice | T41 |
+| S5 Habits | H1,H5,H2,H3,H4 | T33 habits; inverted-race filtering | T44 |
+| S6 Polars/targets | P1,P4 | T22 steady blocks, T11 environmental evidence, Hayling fit | T47 |
+| | P2,P3 | T47 model and supported peer matches | T48 |
 
-Build order: T21, T22, T28, T34, T23; T11c alongside, then T27; T32 connects them to the results screen. The rest feed T13, T14 and T20b.
+## Executable question-level backlog (46 tickets)
 
-### Debrief tasks added 2026-12-25
+Each row is an independently testable implementation ticket, not a claim of completion. The parent task above defines priority and dependency; within a parent, implement measurement → evidence → deterministic wording → tests. Existing metric producers are reused, not rewritten unless evidence demonstrates a defect. Each ticket requires focused synthetic tests, actual Race 1 evidence when available, artifact hash/point interval traceability, a distinct missing-data reason, and separate leader-group coverage when applicable. Status changes only after a commit and recorded test output. The uncommitted prototype is not acceptance evidence.
 
-From the owner's interview: [requirements.md](requirements.md), worked out in the [specification](specification.md). Question IDs such as E6 are the debrief's.
+| Ticket | Primary code | Work to implement | Minimum acceptance cases (in addition to common checks) | Status |
+|---|---|---|---|---|
+| T39.R1 | `places.py` | Calculate official/GPS finish and winner gap; build each mark's place and gap from valid same-mark crossings; distinguish missing/ambiguous finishes. | Tie, missing mark, unmatched official result and staggered mark passages; show each mark and source. | Open |
+| T38.R2 | `start.py` | Read gate-open/crossing times, rank and ratio to own settled speed; identify gate candidate uncertainty. | Early/late crossing, missing crossing, zero settled speed and unresolved geometry. | Open |
+| T38.R3 | `start.py` | Freeze starting-neighbor set, calculate signed relative progress at 60/120 s after own crossing and BL. | Neighbors starting at different times, gaps at checkpoints, gain vs loss. | Open |
+| T38.R4 | `legs.py, places.py` | Compare leg-1 mark rank and time with both cohorts; rank first because gate start times differ. | Staggered starts, missing mark and split; no contradictory verdict. | Open |
+| T38.R5 | `topcone.py, places.py` | Report 300 m and final tenth straight-upwind gain/place, make straight-upwind result decisive; retain provisional threshold. | Different sailed distances, incomplete cone, disagreement between two measures. | Open |
+| T38.R6 | `roundings.py` | Report entry/exit cost per mark with validity and approximately 2 s resolution; no false precision. | Clean vs slow rounding, gaps and sub-resolution difference. | Open |
+| T38.R7 | `straightline.py` | Summarize clear upwind speed, side-specific wind angle and upwind projected VMG; label ground motion and coverage. | Opposite tacks, missing wind, gap, units. | Open |
+| T38.R8 | `straightline.py` | Summarize downwind speed, side-specific angle and progress, with sparse-run evidence. | Single gybe, no valid blocks, distinct port/starboard. | Open |
+| T38.R9 | `turncost.py` | Count tacks/gybes, calculate usual separate costs using complete entry-to-exit events. | Incomplete turn, gap, overlapping turns, sample counts. | Open |
+| T39.L1 | `start.py` | Summarize gate timing distributions for each leader cohort and own percentile; retain observed/total counts. | Disjoint/coincident cohorts, missing crossings, provisional GPS rank. | Open |
+| T39.L2 | `courseside.py, gybes.py` | Build same-leg signed side summaries and private overlay of own tracks versus each cohort, with gaps broken. | Left/right orientation on beat/run, shared flag and missing leg. | Open |
+| T39.L3 | `places.py` | Compute matched-progress deltas between successive leg tenths; identify strongest leader gain, not absolute gap. | Lead changing by tenth, missing intermediate passage, no invented BL. | Open |
+| T39.L4 | `topcone.py` | Aggregate approach side, tacks remaining, time/place delta from cone entry by cohort. | Missing cone, different side, fractional median tacks. | Open |
+| T39.L5 | `tacks.py, gybes.py` | Per-leg distributions of count by cohort; include zero only for fully supported intervals. | Zero versus unknown, missing leg, incomplete turn. | Open |
+| T39.L6 | `gatechoice.py` | Count each downwind gate choice by cohort, oriented looking downwind. | Both gates, unknown mark, opposite orientation. | Open |
+| T39.L7 | `courseside.py` | Pair the same leader's first and second beat; compare same/opposite side and support. | Unpaired boats, neutral side, missing beat. | Open |
+| T43.C1 | `environment.py, conditions.py` | Select named station and match start/finish times, calculate speed trend; expose age/location/source. | Stale observation, missing end, station disagreement. | Open |
+| T43.C2 | `windcheck.py, tacks.py` | Compare circular wind direction change at station with fleet shifts; abstain when inconsistent. | 359-to-1 crossing, missing fleet, direction disagreement. | Open |
+| T43.C3 | `environment.py` | Define on-course measurement requirements; return not enough data with reason when only shore station available. | Shore-only data, conflicting observations, no unsupported spatial inference. | Open |
+| T43.C4 | `environment.py` | Extract dated current model vectors over course and time; compare spatial projection along course with model uncertainty. | Uniform flow, opposite gradients, missing grid/time; never call model observed. | Open |
+| T38.E1 | `start.py` | Quantify gate timing and crossing speed versus both cohorts; no implication late automatically wrong. | Late-fast, early-slow, missing group. | Open |
+| T40.E2 | `start.py` | Identify nearby starting boats ahead after 120 s; quantify loss only with valid paired support, avoid claiming intent. | Passing neighbors, no neighbors, missing 120 s. | Open |
+| T40.E3 | `start.py, turncost.py` | Compare first-tack timing and supported progress cost with group; say early tack, not forced. | Earlier/later/null, unsupported counterfactual, GPS gaps. | Open |
+| T38.E4 | `tacks.py, windcheck.py` | Aggregate time on clearly evidenced headers by side; do not classify weak shifts. | Header/lift, ambiguous wind, no interval. | Open |
+| T38.E5 | `tacks.py` | Compare tack count per beat with comparable leader distribution; preserve incomplete-leg uncertainty. | Zero valid tacks, gap, cohorts disagree. | Open |
+| T40.E6 | `courseside.py, laylines.py` | Propose corner definition and validate edge reached well before mark, then losing-side evidence; threshold owner review. | Early corner, late layline, edge on winning side, threshold boundary. | Open |
+| T40.E7 | `straightline.py` | Compare upwind angle AND projected progress by wind/side; separate low after mark from steady sailing. | Fast-low, slow-pinching, no angle, rounding-window case. | Open |
+| T38.E8 | `laylines.py` | Count supported overstands and time/distance past line; label proposed 10 s threshold separately. | 9/10/11 s and uncertain layline; no false precision. | Open |
+| T38.E9 | `topcone.py` | Compare own remaining tacks from 300 m to each cohort, supported cone only. | Extra tack, equal, missing cone, threshold marked proposed. | Open |
+| T40.E10 | `roundings.py` | Compare width in, width out and exit speed separately per mark versus groups; propose reviewable rule. | Wide-fast, narrow-slow, absent exit, 2 s uncertainty. | Open |
+| T40.E11 | `gatechoice.py` | Compute alternate-gate supported advantage under estimated wind; state uncertainty and no causal claim. | Equal splits, conflicting wind, no alternate sample. | Open |
+| T40.E12 | `straightline.py` | Compare downwind angle AND progress by side/wind; distinguish too high/low from fast/slow. | High-fast, low-slow, no matched wind. | Open |
+| T38.E13 | `gybes.py` | Compare gybe count per run, only fully observed legs. | Zero versus missing, incomplete run, cohort disagreement. | Open |
+| T38.E14 | `gybes.py` | Compare chosen side where a clear supported side advantage exists; abstain if indistinguishable. | Both sides equal, winning side, losing side, missing data. | Open |
+| T38.E15 | `turncost.py` | Compare individual complete turn costs against own usual same-type cost; evaluate resolution and proposed slow threshold. | 4 m tack / 10 m gybe uncertainty, isolated outlier, sparse baseline. | Open |
+| T41.E16 | `timesplit.py` | Partition errors into nonoverlapping windows, rank supported comparable seconds; expose residual and unallocated costs. | Overlapping turn/rounding/side losses, zero, negative gain, missing baseline; conservation. | Open |
+| T41.E17 | `debrief.py` | Version fixed advice keyed by error; owner approves exact boat-park wording and trigger before release. | Unknown error, no evidence, competing advice; never generate free text via AI. | Open |
+| T44.H1 | `habits.py` | Classify inversion by overall leaders' race ranks versus their event mean; exclude confirmed inverted races from recurring mistakes, report missing coverage. | Five leaders >10 below average, exactly 10, missing rank can change classification. | Open |
+| T44.H2 | `habits.py, timesplit.py` | Rank recurring errors by supported usual cost in seconds after inversion exclusion, using nonoverlap ledger. | Single recurrence, tied costs, missing cost, inverted race. | Open |
+| T44.H3 | `habits.py` | Produce race/event time series and slope only with enough independent events; do not claim same-day improvement. | Multiple races same day, missing event and true independent-event trend. | Open |
+| T44.H4 | `habits.py` | Find repeated strengths separately from mistakes with day/race dependence and valid peers. | Repeated positive/negative, insufficient evidence, inversion treated explicitly. | Open |
+| T44.H5 | `habits.py` | Choose at most two practices from H1/H2 and approved advice; no chronic label for one day. | Zero/one/three recurring mistakes, cost ties, rejected advice. | Open |
+| T47.P1 | `targets.py` | Build observed candidate curves by race/event, wind band and side from maneuver-free matched data; show angle, SOG, VMG, tack/gybe angles only when supported. | Sparse band, unsupported side/reaching, no extrapolation, separate cohorts and official coverage. | Open |
+| T48.P2 | `targets.py` | Fit within boat-race with connected supported angle bins; evaluate observed target and ±1/2/3°; identify optimum only when supported. | Flat curve, boundary maximum, disconnected bins, unsupported angle. | Open |
+| T48.P3 | `targets.py` | Match own clear blocks to leader references by time/leg/side/wind; derive speed/angle/VMG delta and disjoint progress deficit in BL. | No contemporaneous match, overlapping windows, current sensitivity, no circular training. | Open |
+| T47.P4 | `targets.py` | Measure boat/race/day coverage, hold out whole race and boat, report errors and source age/current uncertainty; flag sparse data. | Single race, leakage, missing wind, wind source conflict, two-race 18 kn band. | Open |
 
-| Task | Priority | Depends on | Exit evidence |
-|---|---|---|---|
-| T38 Debrief rules and words | P0 | T21-T34 | One versioned file of rules and sentences; code that turns the measurements into question, answer, how we know and how sure; byte-identical on a second run; "not enough data" tested for every question. Answers all questions marked Ready in the specification |
-| T39 Result and leaders (R1, L1-L7) | P0 | T38 | Gap to the winner at each mark; the leaders' start, sides, gains, top of the cone, turns and gate summed up; their tracks drawn over ours for each leg |
-| T40 Missing mistakes (E2, E3, E6, E7, E10, E11) | P0 | T38 | Rolled at the start, early first tack, banged a corner, low just after a mark, wide at a mark and wrong gate, each with a made-up case that triggers it and one that does not |
-| T41 Biggest mistake and the fix (E16, E17) | P0 | T38, T40 | Mistakes ranked by boat lengths with no loss counted twice, the rest shown as "can't explain"; advice list approved by the owner |
-| T42 How sure | P0 | T38 | A simple page to mark answers right or wrong; a rule that turns the checks into High, Medium, Low or Not enough data for each question. Needs the owner's time |
-| T43 Wind and tide (C1-C4) | P1 | T38, T11b, T37 | Station wind and modeled tide in plain words, naming the source; C3 says "not enough data" without a better source |
-| T44 Habits (H2-H4) | P1 | T38, T33 | Inverted races named and not counted in the final mistakes, though each still gets its own debrief; largest repeating cost, trend over time, and what we do well |
-| T45 Debrief page | P0 | T38 | One page, S1 to S5 in order, one line per question, readable on a phone; hotspots on the track, where we gained or lost, are a maybe for the owner to decide; GitHub page check covers it with made-up data |
-| T46 Race 1 debrief acceptance | P0 | T39-T42, T45 | The owner reads the Race 1 debrief and agrees or corrects each line |
+## Shared engineering tickets and release gates
 
-Build order: T38, T45, T39, T40, T41, T42, then T43 and T44. T46 last.
+| Ticket | Depends on | Implement | Verification / exit | Status |
+|---|---|---|---|---|
+| T38.01 | Existing event graph | Inventory every producer and field, preserve schema and version the debrief question registry. | All 46 unique IDs exactly once, requirements/spec reconciliation, no graph mutation. | Open |
+| T38.02 | T38.01 | Evidence adapter: source hash, artifact path, JSON pointer, point ordinal/time interval, units and coverage. | Resolve every numeric claim through artifacts to original fixes; reject incomplete provenance. | Open |
+| T38.03 | T38.01 | Select published top 15 race and event cohorts independently; tracked count separate from official membership; GPS fallback explicitly provisional. | Synthetic official/GPS disagreement, missing finish, own-boat exclusion for comparisons. | Open |
+| T38.04 | T38.02–03 | Template registry with deterministic answers, missing reasons, signed distances in BL (5.05 m). | Same input yields byte-identical JSON; positive, negative, equal and unknown conditions. | Open |
+| T41.01 | E16 | Shared interval attribution ledger and residual accounting. | Disjoint intervals, conservation, per-event cost audit. | Open |
+| T41.02 | E17 | Owner-approved fixed advice and review record. | Explicit wording approval; unapproved advice withheld. | Open — owner gate |
+| T42.01 | T38.02 | Define confidence rubric based on coverage, resolution, source quality, agreement and held-out error. | Owner approval, conflict/sparse/gap tests; no unreviewed High/Medium. | Open — owner gate |
+| T42.02 | Question tickets | Review every Race 1 line against underlying evidence, reconcile discrepancies, record owner acceptance per ID. | 46 owner-reviewed dispositions, unresolved values withheld. | Open — owner gate |
+| T43.01 | T11b/T37 | Wire normalized station/current inputs, source inventory, time matching and coverage. | Reproducible same-race alignment, staleness, missing sources, circular wind. | Open |
+| T44.01 | H1 | Multi-race artifact inventory and event grouping, official ranks / fallback policy, inversion filter. | Verify historical Race 9 candidate and Race 2 ambiguity; missing ranks explicitly unresolved. | Open |
+| T45.01 | T38.01–04 | Deterministic four-column HTML and JSON, S1–S6, private same-day entry point, evidence links. | Synthetic desktop/mobile browser, no raw coordinates in committed fixtures. | Open |
+| T45.02 | L2, T45.01 | Private overlay for L2; optional hotspots only after core acceptance. | Gaps broken, leg/correct cohort selectable, track orientation and evidence. | Open |
+| T47.01 | T43.01, T38.03 | Recover legacy fitted-polar and target-card methods, exact target PDF inventory and version. | Source hashes, comparison matrix, PDF absent explicitly blocks formal parity. | Open |
+| T47.02 | P1/P4 | Build leakage-free sample extraction, repeated-boat weighting and fit validation. | Holdout race/boat, sparse bands, uncertainty and model-current sensitivity. | Open |
+| T48.01 | P1/P2 | Produce one consistent polar diagram and per-event/per-race printable card: wind rows, targets, tacking/gybing angles, separate sides/cohorts. | Numeric agreement with data and diagram, render and inspect PDF, explicit unsupported cells. | Open |
+| T48.02 | P2/P3/P4, T48.01 | Compare actual legacy PDF page-by-page and measure fit improvement, reconcile all missing fields. | At least parity on content/presentation and demonstrated holdout performance; exact PDF and owner approval required. | Open — source/owner gate |
+| T46.01 | T45.01 | Run all unit tests and synthetic workflow/CI, validate locked measurement table unchanged. | Exact command, count, failures and CI commit recorded. | Open |
+| T46.02 | All question tickets | Run Race 1 twice from original private tracks, verify evidence, timing and deterministic bytes. | No mixed stale artifacts; matched outputs, 46 explicit dispositions. | Open |
+| T46.03 | T46.02 | Find and regress all ten race datasets, including light-wind R7–R10 and R6 track-only opening; run same-day timing. | Per-race failures/gaps, performance budget, no hidden skip. | Open |
+| T46.04 | T42.02, T48.02, T46.03 | Final acceptance checkpoint, update handoff and work log, review with owner. | No merge to main without validated approval; release gaps listed. | Open |
 
-### Execution and reporting policy
+**Execution order:** commit this planning checkpoint first; T38.01–04 → ready R/E rows and T45.01 → T39 + T40 missing measurements → T41/42 → T43 → T44 → T47/48 (data and source checks may begin after T43.01); run T46.01 at every implementation checkpoint, then T46.02–04. Never wait for owner approval to work on independent tickets, but never mark owner gates passed without approval.
 
-- Keep this backlog stable. Update task scope, priority, dependencies, acceptance criteria or meaningful status/blocker milestones only; record individual execution runs and numerical test results in the work log and linked validation evidence, not here.
+## Carry forward, not redo
 
-- Immediate order: T10a/T10b events; independently start T11a/T11b source inventory/adapters, T16a and T20a scaffolding. Then connect T11c/d → T12 → T13 → T14 → T20b/c → T15 → T19 (T17 comparison alongside). T05 review/merge and T07 final storage experiment remain separate gates; T09 official review remains open. Parallel execution is an option only for independently authorized work, not a claim that background workers are running.
-- Store implementation status and verification evidence with each task: dependencies, output contract, branch/commit, exact unit/regression/browser and real-data result, artifact path, blocker, next action. Use `plan/work-log.md` chronologically for decisions and failed attempts, `plan/handoff.md` for the resume checkpoint, and eventual T16a dashboard for an automatically generated view of the same status.
-- Do not mark T11, T16, T20, or R01–R10 accepted from plans alone. Keep unsupported environmental channels explicit and optional for GPS-only metrics. Do not publish private tracks or change main without the agreed validation/merge gate.
+Prior ingestion, KML, cohort identity, leg graph (owner accepted), replay and existing metric producers are the foundation. Their historical evidence and open manual validation are in the preserved backlog. T07 JSON chosen for now; T09 crossing and official review, T10b maneuver review, T11 source alignment, T13 disjoint accounting, T15 timing and T19 acceptance remain applicable prerequisites as needed. T12 is superseded by T47/T48. Broader dashboard/tutorial, filters, held speed and arbitrary comparison/optimal-route UI defer per current spec. T17 research is available in the [research audit](https://github.com/dhagan/505-coach/blob/backup/chatgpt-before-claude-sync-2026-12-25/plan/research.md); hands-on competitor evaluation remains open. No code or archived measurements are deleted.
+
+Work in dependency order, using fixtures where real inputs are unavailable. Record actual results in work log, not assumed completion. User has authorized uninterrupted work on ChatGPT branch; owner-only acceptance and unresolved evidence remain explicit blockers, not fabricated answers.

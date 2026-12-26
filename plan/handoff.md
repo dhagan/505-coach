@@ -130,3 +130,6 @@ Supersedes the next step above. `feature/habits` holds the comparison across rac
 
 ## Checkpoint - 2026-12-24, comparison merged
 Supersedes the branch status above. `feature/light-wind-legs` and `feature/habits` are in `main` at `1dc53d8`; 272 tests OK, 1 skipped. The light-wind settings check is still the next executable step, but the owner has deferred it.
+
+## Checkpoint — 2026-12-25, ChatGPT debrief planning
+The ChatGPT branch was cloned from the Claude interview branch at `2f1858e2` before development. The owner restored S6 polar targets and required parity or better with the old target PDF, then pointed out that the work was not sufficiently tasked out. The canonical `tasks.md` now contains 46 question-level tickets and 20 shared engineering/acceptance tickets, grouped under T38–T48, with implementation, test cases, dependencies and open status. The previous backlog is preserved in `tasks-pre-debrief-reconciliation.md`. Planning checks verified exact question coverage and the original locked R1–H5 measurement table unchanged. The actual target PDF remains a source blocker; legacy checked-in target card is a provisional comparator only. This checkpoint is documentation only: local draft code is not accepted or represented as completed. Next executable step: T38.01–04, then ready R/E rows and T45.01. No main or Claude branch changes.

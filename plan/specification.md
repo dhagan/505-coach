@@ -79,9 +79,28 @@ Of 42 questions, 19 are ready, 16 partly and 7 not built.
 
 ## Done when
 
-- Every question R1 to H5 gives an answer or "not enough data" for Race 1, twice, with identical words.
+- Every question R1 to H5 and P1 to P4 gives an answer or "not enough data" for Race 1, twice, with identical words.
 - The owner has read the Race 1 debrief and agreed or corrected each line.
 
 ## Set aside for now
 
-Developer dashboard, tutorial, two-boat comparison, best held speed, filters, polar, and a best possible route. Details are in the [archive](specification-archive.md).
+Developer dashboard, tutorial, two-boat comparison, best held speed, filters, and a best possible route. Polar and targets are restored by the owner as S6 below. Details are in the [archive](specification-archive.md).
+
+## S6 — polars and targets (owner addition, 2026-12-25)
+
+The locked R1–H5 measurement table above remains unchanged. The P1–P4 additions below are the engineering interpretation of the owner's instruction to restore polars and meet or exceed the old target PDF; thresholds are provisional until independently validated.
+
+| ID | Measured by | Acceptance |
+|---|---|---|
+| P1 | One empirical 505 polar based on steady, maneuver-free blocks from supported event graph intervals; wind bands from explicitly identified external wind-speed context, angles from supported wind estimate | Race and event views, upwind/downwind target angle, SOG in knots, projected VMG in knots, tacking/gybing angles, port and starboard separately, both top-15 comparisons separately; no unsupported reaching or wind bands |
+| P2 | Within-boat/race speed-angle fit, evaluate VMG at target and ±1°, ±2°, ±3° | Angle, speed and VMG at each supported angle; explicitly distinguish observed leading-boat angle from curve optimum; do not force tangent optimum at a boundary or interpolate across unsupported holes |
+| P3 | Compare own clear sailing against matched leader targets by leg/time/side and wind band; integrate supported progress deficit without double counting | Speed, angle and VMG deltas, boat lengths gained/lost where defined; qualify current effects; source-linked comparable blocks |
+| P4 | Support by boat, boat-race, independent race/day, time and wind/angle range; held-out race/boat evaluation and error/sensitivity | Report sample support, missed coverage, uncertainty, current and wind provenance, fallback, source fixing; abstain on unsupported targets |
+
+### Target-card parity gate
+
+Use Hayling VPP's [target card](https://github.com/dhagan/hayling-vpp/blob/main/analyze-race-v2/docs/target-card.md), [polar notes](https://github.com/dhagan/hayling-vpp/blob/main/analyze-race-v2/plan/polar-notes.md), [v1.1 handoff](https://github.com/dhagan/hayling-vpp/blob/main/analyze-race-v2/HANDOFF.md), and prior [research audit](https://github.com/dhagan/505-coach/blob/backup/chatgpt-before-claude-sync-2026-12-25/plan/research.md). The actual target PDF was not located yet; the checked-in generated target card is the working comparison, not a claim that PDF parity has been achieved. Obtain the exact PDF and verify its pages before final acceptance.
+
+- Preserve event-wide and per-race summary tables, wind-band rows, target angle/speed/VMG/tack and gybe angles, port/starboard tables, ±1–3° sensitivity and wind evidence/caveats, and one consistent polar diagram. Align the diagram, card and underlying data. Produce print/PDF-ready output; verify numeric and visual parity with the source PDF when available.
+- Improve on the old flat upwind curve, sparse reaching, current asymmetry, and two-race 18 kn band: fit within boat-race (not changing boat mixtures); no synthetic targets, no unverified true wind or through-water claim. Where a model-current sensitivity is performed, label it separately from ground motion. Show supported leading-boat angle when an optimum cannot be established. Never claim an optimal angle outside sampled data.
+- Use 5.05 m boat length and separate race and overall top-15 leader groups. Report official membership and observed coverage separately. No held-out evaluation on training blocks. A new target or improvement claim requires actual race/boat held-out results and owner review; matching the PDF layout alone is not validation.

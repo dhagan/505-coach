@@ -301,3 +301,15 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner confirmed: an inverted race still gets a debrief, but is not counted in the final mistakes across races (S5).
 - Line 7 is now: in general, state gains and losses in boat lengths, not time. "Never count the same loss twice" left the specification but stays in T41. The locked table still says seconds in E16 and H2.
 - Line 8 is now "These are gate starts." The moving-gate detail, including checking the gate boat, stays in the archive (R06) and in the start code.
+
+## 2026-12-25 — Chat context recovery
+
+- Recovered the existing local workspace at snapshot `496a650` (remote snapshot `2f1858e2`), local branch `master`, with prior uncommitted debrief, conditions, targets, test and planning changes intact. No configured Git remote in this checkout; no push or merge attempted.
+- Rebuilt the Race 1 debrief in memory using existing private artifacts: 46 rows, 30 provisional Low-confidence answers and 16 Not enough data. The saved debrief JSON is older (16 answers); no generated files overwritten during recovery.
+- Ran `python -m unittest discover -s tests -v`: 280 tests, all OK, 53.898 s. This does not establish real-data acceptance or target-card parity.
+- Next step: resume the debrief implementation from the existing working tree; regenerate the report, resolve missing evidence/rules, verify polar support and review with the owner. No implementation changes in this recovery session.
+
+## 2026-12-25 (HST) — ChatGPT debrief task planning
+- Owner requested tasking before implementation and reinstated S6 polars/targets with parity or better than the legacy PDF. Started from Claude interview commit `2f1858e2`; prior ChatGPT history is preserved on `backup/chatgpt-before-claude-sync-2026-12-25`.
+- Added S6 requirements/specification; kept original locked question measurement table byte-identical. Examined legacy Hayling VPP target card, polar notes, handoff and fit code; exact target PDF not located. Preserved older tasks in the archive; canonical backlog has 46 individual question tickets and 20 shared engineering/acceptance tickets, all open, with per-ticket acceptance cases and execution order.
+- Planning checks: exact 46 unique question ticket IDs match the specification; 20 shared tickets; locked table identical. `git diff --check` passed. Prior baseline local unit suite: 272 tests passed in 43.850 s. No new implementation is included in the planning checkpoint; draft local implementation is not counted as done. Next: T38.01–04 and first ready question tickets; run full suite on implementation checkpoint. No main/Claude changes.
