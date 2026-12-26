@@ -6,7 +6,7 @@ from pathlib import Path
 
 from coach.gate import SEC, PathTrack
 from coach.maneuvers import (PHASES, analyse, assign_senses, classify, component, explain, find_turns,
-                             leg_reference, read_config, supported_runs)
+                             leg_reference, limit_scale, read_config, supported_runs)
 
 # Synthetic course: the beat is sailed north on 315/045, the run south on 225/135.
 BEAT, RUN = (3.0, (45, 315)), (6.0, (135, 225))
@@ -224,6 +224,41 @@ class ManeuversTest(unittest.TestCase):
         self.assertEqual(component(315, -45, 1, refs, self.cfg), "no_axis_crossing")
         self.assertEqual(component(315, -400, 1, refs, self.cfg), "full_circle")
 
+    def light(self, steps, half=26):
+        """USA 1's maneuvers on a light-wind run whose two courses are `half` degrees either side of south."""
+        beat = [(45, 3, 120), (0, 1, 3), (315, 2, 6), (315, 3, 114), (270, 4, 3)]
+        run = lambda own: beat + [(180 + c, 2.5, seconds) for c, seconds in own]
+        plain = run([(half, 120), (0, 6), (-half, 114)])
+        times = lambda steps: [0, 244.5, sum(s[2] for s in steps)]
+        paths = {f"GBR {n}": track(plain) for n in range(1, 13)}
+        paths["USA 1"] = track(run(steps))
+        when = {s: times(plain) for s in paths}
+        when["USA 1"] = times(run(steps))
+        self.paths, self.result = paths, analyse(event_graph(paths, when), paths, self.cfg)
+        return [m for m in self.result["maneuvers"] if m["sail"] == "USA 1" and m["leg"] == 2]
+
+    def test_light_wind_gybe_counts_when_it_crosses_and_is_held(self):
+        # 34 degrees, then a slow one that starts almost dead downwind: both under the usual limits.
+        for steps in ([(20, 90), (3, 3), (-14, 90)], [(26, 60), (7, 45), (-3, 6), (-14, 6), (-25, 90)]):
+            gybe, = self.light(steps)
+            self.assertEqual((gybe["type"], gybe["reason"], gybe["basis"]), ("gybe", None, "narrow_courses_held"))
+            self.check_phases(gybe, self.paths["USA 1"])
+        # The same small turn where the fleet's courses are far apart is still not a gybe.
+        self.assertEqual(self.light([(20, 90), (3, 3), (-14, 90)], half=45), [])
+
+    def test_light_wind_wobbles_are_not_gybes(self):
+        for steps in ([(26, 90), (-9, 12), (26, 90)],                     # across, but back at once
+                      [(40, 90), (22, 3), (6, 90)],                       # never crosses
+                      [(16, 90), (2, 6), (-6, 90)],                       # crosses, but turns too little
+                      [(26, 90), (6, 3), (-14, 15)],                      # too near the end of the run to say
+                      [(20, 90), *[(-14, 3), (16, 3)] * 8, (20, 60)]):    # swings about without holding a side
+            self.assertEqual([m for m in self.light(steps) if m["type"] == "gybe"], [], steps)
+
+    def test_limits_shrink_only_between_close_courses(self):
+        scale = lambda a, b: limit_scale(dict(modes_deg=[a, b]), self.cfg)
+        self.assertEqual([scale(350, 65), scale(100, 200), limit_scale(dict(modes_deg=None), self.cfg)], [1, 1, 1])
+        self.assertAlmostEqual(scale(330, 20), 50 / 75)
+
     def test_turns_accumulate_through_north(self):
         run = supported_runs(track([(20, 3, 60), (340, 3, 3), (300, 3, 60)]), 0, 200 * SEC, self.cfg)[0][0]
         turn, = find_turns(run, self.cfg, self.cfg["turn_rate_deg_s"])
@@ -245,7 +280,8 @@ class ManeuversTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "c.json"
             for change in ({"turn_rate_deg_s": 0}, {"turn_rate_deg_s": True}, {"turn_rate_edges": 2.5},
-                           {"execution_margin_fraction": .5}, {"extra": 1}, {"schema_version": "x"}):
+                           {"execution_margin_fraction": .5}, {"narrow_held_share": .5},
+                           {"narrow_weaker_side_deg": 20}, {"full_limits_separation_deg": 200}, {"extra": 1}, {"schema_version": "x"}):
                 p.write_text(json.dumps({**self.cfg, **change}))
                 with self.assertRaises(ValueError):
                     read_config(p)

@@ -2,6 +2,7 @@
   "schema_version": "tacks-config-1",
   "minimum_side_deg": 15,
   "maximum_side_deg": 90,
+  "full_limits_separation_deg": 75,
   "minimum_tack_s": 12,
   "shift_step_s": 60,
   "shift_window_s": 120,
