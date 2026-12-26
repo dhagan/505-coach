@@ -269,7 +269,7 @@ def render(result, races=None):
         out.append(page(race_title(race), "one race", parts[race]["bands"], parts[race]["basis"], parts[race]["wind"]["station"], parts[race]["tide_file_missing"]))
     first = result["bands"]
     out += ["<details><summary>Polar and each tack</summary>", polar(first), tacks(first), "<h3>Upwind speed and VMG by angle</h3>", by_angle(first), "</details>",
-            "<details><summary>How far to trust it</summary>", support(first), "<h3>Top 10 against the two top-15 groups: angle, speed / VMG</h3>", groups(result),
+            "<details><summary>How far to trust it</summary>", support(first), f"<h3>Top {CFG['leaders']} finishers, us included, against the two top-15 groups: angle, speed / VMG</h3>", groups(result),
             "<h3>Wind and tide</h3>", winds(parts), "<ul class=foot>", *(f"<li>{escape(t)}</li>" for t in result["limitations"]), "</ul></details>"]
     for race in chosen:
         out += [f"<details><summary>{escape(race_title(race).capitalize())}: our sailing</summary>",

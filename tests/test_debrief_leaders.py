@@ -299,13 +299,14 @@ class OverlayTest(unittest.TestCase):                                           
 
     def test_hotspots_are_the_biggest_gains_and_losses_in_boat_lengths(self):
         clock = lambda *took: [sum(took[:n]) * S for n in range(len(took) + 1)]
-        places = dict(legs=[dict(leg=1, length_m=505.0)], boat_legs=[
-            dict(sail=US, leg=1, ladder_us=clock(20, 30, 25, 25)), *(dict(sail=s, leg=1, ladder_us=clock(25, 25, 25, 20)) for s in "ABC")])
+        places = dict(legs=[dict(leg=n, length_m=505.0) for n in (1, 4)], boat_legs=[
+            dict(sail=US, leg=n, ladder_us=clock(20, 30, 25, 25)) for n in (1, 4)] + [dict(sail=s, leg=n, ladder_us=clock(25, 25, 25, 20)) for s in "ABC" for n in (1, 4)])
         where = lambda t: None if t == 87_500_000 else (0, t / S)       # a GPS gap in the last part
-        got = overlay.hotspots(places, US, {"A", "B", "C"}, 1, where)
+        got = overlay.hotspots(places, US, {"A", "B", "C"}, 4, where)
         # We made 1 BL a second good on this leg: 5 s quicker in the first part, 5 s slower in the second.
         self.assertEqual([(h["step"], round(h["lengths"], 6), h["boats"]) for h in got], [(1, 5.0, 3), (2, -5.0, 3)])
-        self.assertEqual(overlay.hotspots(places, US, {"A", "B"}, 1, where), [])          # too few leaders
+        self.assertEqual([h["step"] for h in overlay.hotspots(places, US, {"A", "B", "C"}, 1, where)], [2])      # not the gate start
+        self.assertEqual(overlay.hotspots(places, US, {"A", "B"}, 4, where), [])          # too few leaders
         self.assertEqual(overlay.hotspots(None, US, {"A", "B", "C"}, 1, where), [])
 
     def test_hotspots_are_drawn_and_said(self):

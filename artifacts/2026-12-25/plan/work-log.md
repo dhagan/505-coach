@@ -351,3 +351,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Tested whether the fleet's relative speeds can say which side had more wind. They cannot: port and starboard tack disagree. [Evidence](validation/wind-by-side.md). C3 stays unanswered.
 - Hotspots built: `tracks.html` in every race build shows the leaders' tracks over ours with the three biggest gains and losses on each beat and run.
 - All ten races built twice on the final rules; all ten pass the lineage check. Dated folder refreshed.
+- Polars checked again on the final rules, see [reproduction](polars/reproduction.md). Hotspots no longer count the first tenth of leg 1: in a gate start it showed false gains, 56 BL in Race 10. The target card's old "Top 10" heading is corrected.

@@ -69,3 +69,12 @@ Made again without each race, then compared with that race's own best speeds, ov
 - The card file says the lead boats' angle is used only when it is more than 2° from the curve's best. The v1.1 code uses it whenever it falls inside the angles sailed. We follow the code.
 - The tide-corrected card files still define speed as "GPS speed over ground (tide included)". The numbers are through the water.
 - The notes say the upwind curve is never slower bearing away. When no bend fits, the code falls back to a straight line that is not held to that. We kept this as it was.
+
+## Checked again on the final rules
+
+25 December 2026, late. All ten races, live card on the top 15, against the Hayling event card, which is on the top 10.
+
+- **Upwind:** within 1° and 0.17 kn in every wind, both over the ground and through the water.
+- **Downwind, 12 to 18 kn:** within 1.5° and 0.21 kn.
+- **Downwind, 9 kn:** 4° to 5° deeper and about 0.5 kn faster. This is the one real difference, and most of it comes from legs Hayling had to drop.
+- **Set back to the top 10 without Race 6,** our code still gives the figures in the table above, to 1° and 0.02 kn. Race 6 moves nothing by more than 0.5° and 0.04 kn.

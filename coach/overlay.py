@@ -50,7 +50,8 @@ def hotspots(places, subject, sails, leg, where):
     """The tenths of a leg where our gain or loss on a group was biggest, dearest first.
 
     Our time over each tenth against the group's middle boat, turned into lengths at our own rate on the leg.
-    `where` gives our place on the page at a time, or None where GPS is missing.
+    `where` gives our place on the page at a time, or None where GPS is missing. The first tenth of leg 1 is
+    left out: in a gate start boats join the leg at different places, so time over it is not a gain or a loss.
     """
     rows = {r["sail"]: (i, r["ladder_us"]) for i, r in enumerate((places or {}).get("boat_legs", [])) if r["leg"] == leg and r.get("ladder_us")}
     pace = rate(places, subject, leg)
@@ -60,7 +61,7 @@ def hotspots(places, subject, sails, leg, where):
     theirs, out = [rows[s][1] for s in sorted(sails) if s in rows], []
     if len(theirs) < HOT_BOATS:
         return []
-    for k in range(len(ours) - 1):
+    for k in range(1 if leg == 1 else 0, len(ours) - 1):
         took = (ours[k + 1] - ours[k]) / 1e6
         gained = (median((t[k + 1] - t[k]) / 1e6 for t in theirs) - took) * pace / BL
         at = where((ours[k] + ours[k + 1]) // 2)
