@@ -14,7 +14,7 @@ When it ends you have:
 
 | File | What it is |
 |---|---|
-| `.private/reports/summary.html` and `.pdf` | The short report: the event, which side paid, then a summary and a hotspot map for each race |
+| `.private/reports/summary.html` and `.pdf` | The short report: a summary and a hotspot map for each race, then which side paid, then the regatta summary |
 | `.private/races/<race>/debrief.html` | The full debrief, 49 questions |
 | `.private/races/<race>/tracks.html` | Tracks and hotspots, larger |
 | `.private/races/status.html` | The dashboard |

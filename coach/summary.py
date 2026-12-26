@@ -585,7 +585,7 @@ CSS = """@page{size:Letter;margin:.55in .6in .6in}*{box-sizing:border-box}
 :root{--ink:#1c2430;--soft:#566070;--rule:#cfd6df;--gain:#17692f;--loss:#a3211a}
 body{font:10.5pt/1.35 "Liberation Sans",Arial,Helvetica,sans-serif;color:var(--ink);background:#fff;margin:0 auto;max-width:7.4in}
 h1{font-size:20pt;line-height:1.15;margin:0 0 3pt}h2{font-size:12.5pt;margin:11pt 0 2pt}p{margin:0 0 5pt}.lead{font-size:12pt}.soft{color:var(--soft)}p.soft{font-size:9.5pt}
-.page{break-after:page;margin-bottom:28pt}.flow{break-after:page}table{border-collapse:collapse;width:100%;margin:2pt 0 4pt}tr{break-inside:avoid}
+.page{break-after:page;margin-bottom:28pt}.flow{break-after:page}body>:last-child{break-after:auto}table{border-collapse:collapse;width:100%;margin:2pt 0 4pt}tr{break-inside:avoid}
 th,td{text-align:left;padding:3pt 6pt 3pt 0;border-bottom:.6pt solid var(--rule);vertical-align:top}th{font-size:9.5pt;color:var(--soft);border-bottom:1.1pt solid var(--ink)}
 .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.up{color:var(--gain)}.down{color:var(--loss)}.big{font-weight:700}
 .hot td:nth-child(1){width:22pt}.hot td:nth-child(2){width:116pt}.hot td:nth-child(3){width:34pt;padding-right:12pt}.sides td:nth-child(1){width:44pt}.sides td:nth-child(2){width:78pt}.sides td:nth-child(3){width:74pt}.sides td:nth-child(4){width:84pt}
@@ -602,7 +602,7 @@ polyline{fill:none;stroke-linejoin:round;stroke-linecap:round}.lead{}polyline.le
 
 
 def render(races):
-    body = (event(races) + sides(races) if len(races) > 1 else "") + "".join(summary(r) + map_page(r) for r in races)
+    body = "".join(summary(r) + map_page(r) for r in races) + (sides(races) + event(races) if len(races) > 1 else "")
     return ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'
             f"{escape(races[0].me)} race summary</title>"
             f"<style>{CSS}</style>{body}</html>")

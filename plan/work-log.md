@@ -360,3 +360,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Verified: `run.sh` ran weather, build and check on Race 10, and the report on all ten. Two reports from the same builds are identical. A full ten-race run through the script has not been done, nor a run on Windows.
 - Checks: 535 tests, OK, 1 skipped.
 - Open: top ten against top 15, and late at 2 against 3 lengths. The full debrief is unchanged.
+- Owner asked for the regatta summary at the end of the PDF, and for the PDF in the dated folder. Both done.

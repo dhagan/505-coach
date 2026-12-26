@@ -18,6 +18,7 @@ From the owner's messages of 27 December 2026 (Tokyo). These are not yet in [pla
 | N10 | Where the leaders went and why, in its own section | Built. The reason is often "Not known" |
 | N11 | Which side was favored, every race, by leg | Built, and in [SIDES.md](SIDES.md) |
 | N12 | Runs without AI, from one sh script with settings, every time | Built: `run.sh`, [runbook](../../RUNBOOK.md) |
+| N13 | The regatta summary comes last | Built |
 
 ## Conflicts with earlier decisions
 

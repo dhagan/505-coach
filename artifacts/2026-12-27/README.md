@@ -3,5 +3,6 @@
 - [REQUIREMENTS.md](REQUIREMENTS.md): what the owner asked for in the short report
 - [SIDES.md](SIDES.md): which side was favored, every race, leg by leg
 - [REVIEW.md](REVIEW.md): what we think we are building
+- [Short report (PDF)](USA%209252%20Hayling%20short%20report.pdf): two pages a race, then which side paid, then the regatta summary
 
-The report itself is private. `sh run.sh` makes it; see the [runbook](../../RUNBOOK.md).
+`sh run.sh` makes the report; see the [runbook](../../RUNBOOK.md). The PDF was added at the owner's request. Keep this repository private.
