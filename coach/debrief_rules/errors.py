@@ -9,6 +9,7 @@ from pathlib import Path
 from statistics import median
 
 from ..debrief import BL, GROUPS, KNOT, fmt, ref, rows
+from ..lengths import spot
 
 DEFAULTS = Path(__file__).resolve().parents[2] / "config" / "debrief-errors-defaults.json"
 SEC = 1_000_000
@@ -52,6 +53,7 @@ class Errors:
         self.own, self.put, self.missing = report.own, report.put, report.missing
         members = report.data.get("cohorts", {})
         self.names = {g: f"{g} top {len(members.get(g, []))}" for g in GROUPS}
+        self.members = {g: sum(m.get("tracker_sail") != report.subject for m in members.get(g, [])) for g in GROUPS}
         self.sails = {g: {m.get("tracker_sail") for m in members.get(g, [])} - {None, report.subject} for g in GROUPS}
 
     def theirs(self, source, key, value, where=lambda r: True):
@@ -76,6 +78,18 @@ class Errors:
     def proof(self, *groups):
         return unique(e for found in groups for v in found.values() for e in v[2])
 
+    def found(self, key, *when):
+        """A mistake we name, and where: a time in microseconds, or words such as "leg 4"."""
+        self.r.mistakes.setdefault(key, []).extend(w for w in (w if isinstance(w, str) or w is None else self.where(w) for w in when) if w)
+
+    def where(self, us):
+        """Leg, share of it and metres to the mark, never the clock: that is how the owner wants a moment named."""
+        return spot(self.r.data.get("places"), self.r.subject, us)
+
+    def whole(self, *groups):
+        """Every boat of every group had data."""
+        return all(set(found) == {g for g in GROUPS if self.sails[g]} and all(v[1] >= self.members[g] for g, v in found.items()) for found in groups)
+
     def supported(self, source, leg, sail):
         return any(r.get("leg") == leg and r.get("sail") == sail and r.get("supported")
                    for r in self.r.data.get(source, {}).get("boat_legs", []))
@@ -96,7 +110,6 @@ def answer(self):
                  gate, run_side, slow_turns):
         rule(x)
     self.missing("E16","Overlapping candidate losses cannot yet be ranked without double counting.")
-    self.missing("E17","Fixed advice list requires owner approval.")
 
 
 def our_start(x, *ids):
@@ -121,6 +134,8 @@ def start(x):
     behind, limit = r["behind_gate_boat_m"], x.cfg["late_behind_pin_lengths"]
     late = behind >= limit * BL
     share = r.get("crossing_share")
+    if late:
+        x.found("late", r.get("start_us"))
     slow = {g: v[0] - share > x.cfg["slow_share"] for g, v in pace.items()} if share is not None else {}
 
     def says(word, flags):
@@ -130,6 +145,8 @@ def start(x):
             return word if all(flags.values()) else "not " + word
         return f"{word} against the {x.names[next(g for g in flags if flags[g])]} only"
 
+    if slow and all(slow.values()):
+        x.found("slow_start", r.get("start_us"))
     mixed = slow and late != any(slow.values())
     lead = ("Yes: " if late or any(slow.values()) else "No: ") + ("late" if late else "not late") + (" but " if mixed else " and ") + says("slow", slow) + "."
     text = f"{lead} We crossed {behind / BL:.1f} BL behind the PIN; {x.beside(when, lambda v: f'{v / BL:.1f} BL')}."
@@ -137,32 +154,40 @@ def start(x):
         text += f" Speed at the gate was {share:.0%} of our settled speed; {x.beside(pace, lambda v: f'{v:.0%}')}."
     x.put("E1", text, f"GPS gate crossing, not official. Late is not always wrong. Late is {limit:g} BL or more behind the PIN. "
           f"Slow is {x.cfg['slow_share']:.0%} of settled speed below theirs (proposed). Data from {x.counts(when)}.",
-          [ref("start", "starts", i)] + x.proof(when, pace))
+          [ref("start", "starts", i)] + x.proof(when, pace),
+          dict(clear=abs(behind - limit * BL) >= BL and bool(slow) and len(set(slow.values())) == 1, direct=True, whole=x.whole(when, pace)))
 
 
 def rolled(x):
+    """The owner's meaning: in a boat's wind shadow or its back wind, and we had to tack away."""
     i, r = our_start(x, "E2")
     if r is None:
         return
-    after = next((a for a in r.get("after", []) if a.get("seconds") == 120), None)
-    if after is None or "beside" not in after:
-        return x.missing("E2", "The start file does not list the boats beside us at 120 s. Rebuild the start stage.")
-    near, seen = after["started_beside"], after["beside"]
-    if not near:
-        return x.missing("E2", "No boat started close enough in time to be beside us.")
-    if not seen:
-        return x.missing("E2", "GPS gaps, or no wind direction, in the first 120 s: the boats beside us cannot be compared.")
-    past = sorted((b for b in seen if b["ahead_m"] >= x.cfg["rolled_ahead_m"] and b["gained_on_us_m"] > 0),
-                  key=lambda b: (-b["ahead_m"], b["sail"]))
-    text = (f"Yes, by {len(past)} of the {many(len(seen), 'boat')} that started beside us. After 120 s "
-            f"{past[0]['sail']} was furthest ahead, by {past[0]['ahead_m'] / BL:.1f} BL." if past else
-            "No. " + (f"None of the {len(seen)} boats that started beside us had got" if len(seen) > 1 else
-                      "The one boat that started beside us had not got") + " past us after 120 s.")
-    lost = f" {near - len(seen)} more had GPS gaps." if near > len(seen) else ""
-    window = x.r.data["start"].get("config", {}).get("neighbour_window_s")
-    x.put("E2", text + lost, (f"Boats that started within {window} s of us" if window else "Boats that started beside us")
-          + ", upwind on the estimated wind. Past us means it gained on us and was at least "
-          f"{x.cfg['rolled_ahead_m'] / BL:.1f} BL ahead (proposed). GPS does not show why.", [ref("start", "starts", i)])
+    if r.get("bad_air") is None:
+        return x.missing("E2", "Without a wind direction on the first beat, nobody's bad air can be placed.")
+    cfg, found = x.r.data["start"].get("config", {}), r["bad_air"]
+    left = [b for b in found if b["tacked_us"] is not None]
+    met = lambda b: f"{b['sail']}'s {b['kind']}" + (
+        f" from {b['sailed_before_lengths']:.0f} BL after our start" if b.get("sailed_before_lengths") is not None else "")
+    if left:
+        x.found("rolled", *(b["start_us"] for b in left))
+        text = f"Yes. In {met(left[-1])}, for {left[-1]['lengths']:.0f} BL, then we tacked away."
+        if len(left) > 1:
+            text += f" Also in bad air from {join(list(dict.fromkeys(b['sail'] for b in left[:-1])))}."
+    elif found:
+        worst = max(found, key=lambda b: (b["lengths"], b["sail"]))
+        text = f"No. In {met(worst)}, for {worst['lengths']:.0f} BL, but we didn't tack away from it."
+    else:
+        text = "No. No boat's bad air reached us for long enough to count."
+    # The same thing the other way round: who tacked out of our bad air.
+    beaten = [(j, s) for j, s in rows(x.r.data["start"], "starts") if any(b["sail"] == x.r.subject and b["tacked_us"] is not None for b in s.get("bad_air") or [])]
+    if beaten:
+        rank = {m.get("tracker_sail"): m.get("overall_rank") for m in x.r.data.get("cohorts", {}).get("results", [])}
+        names = [f"{s['sail']}{f', a top 10 boat ({rank[s["sail"]]} overall)' if (rank.get(s['sail']) or 99) <= x.cfg['top_boats'] else ''}" for _, s in beaten]
+        text += f" We rolled {'; '.join(names)}."
+    x.put("E2", text, f"Rolled is sitting in a boat's wind shadow or back wind for {cfg.get('bad_air_lengths', 5):g} BL and then tacking away. Shadow is within "
+          f"{cfg.get('shadow_lengths', 6):g} BL downwind of a boat; back wind is within {cfg.get('backwind_lengths', 3):g} BL of one ahead and to leeward (proposed). "
+          "Wind is estimated from the fleet, and GPS is good to about a boat length.", [ref("start", "starts", i)] + [ref("start", "starts", j) for j, _ in beaten], dict(clear=bool(left), direct=False))
 
 
 def first_tack(x):
@@ -179,8 +204,10 @@ def first_tack(x):
     waited, ours, limit = r["first_tack_s"], far(r), x.cfg["early_tack_lengths"]
     if ours is None:
         return x.missing("E3", "Our settled speed off the start is not known, so the first tack has no distance.")
-    early = YES if ours < limit else NO
-    word = {YES: "We tacked early", NO: "No, not early"}[early]
+    early = verdict([v[0] - ours >= limit for v in group.values()])
+    word = {YES: "We tacked early", NO: "No, not early", SPLIT: "Early against the " + next((x.names[g] for g, v in group.items() if v[0] - ours >= limit), "") + " only"}[early]
+    if early == YES:
+        x.found("early_tack", None if r.get("start_us") is None else r["start_us"] + round(waited * SEC))
     text = f"{word}: first tack {ours:.0f} BL after our start; {x.beside(group, lambda v: f'{v:.0f} BL')}."
     proof = [ref("start", "starts", i)] + x.proof(group)
     if early != NO:
@@ -193,7 +220,7 @@ def first_tack(x):
         else:
             text += " What it cost could not be measured."
     x.put("E3", text, "GPS shows that we tacked, not that we had to. Any cost is the turn alone, not the side it took us to. "
-          f"Early is under {limit:g} BL: the regatta's top three usually waited longer. Lengths are at each boat's own settled speed. Data from {x.counts(group)}.", proof)
+          f"Early means {limit:g} BL or more sooner. Lengths are at each boat's own settled speed. Data from {x.counts(group)}.", proof)
 
 
 def headers(x):
@@ -231,13 +258,15 @@ def headers(x):
     if vague:
         parts.append(f"No clear shift on leg {join(vague)}.")
         proof += [ref("tacks", "legs", shift[int(v)][0]) for v in vague]
+    if any(v == YES for _, v in found):
+        x.found("E4", *(label for label, v in found if v == YES))
     x.put("E4", " ".join([headline(found)] + parts), "Shifts are estimated from the fleet's courses. "
           "We only say yes or no where wind stations back the shift. Tide can look like a shift.", proof)
 
 
 def compare_counts(x, id, source, key, value, where, cover, kinds, how, lack, limit=None):
     """Our number of turns on each leg against each group, one verdict a leg."""
-    found, parts, proof, counts = [], [], [], []
+    found, parts, proof, counts, firm, whole = [], [], [], [], True, True
     for i, r in x.own(source, key):
         if not where(r) or value(r) is None:
             continue
@@ -252,6 +281,8 @@ def compare_counts(x, id, source, key, value, where, cover, kinds, how, lack, li
         more = [past(value(r) - v[0]) for v in group.values()]
         fewer = all(past(v[0] - value(r)) for v in group.values())
         found.append((f"leg {leg}", verdict(more, same=not fewer)))
+        firm &= found[-1][1] != SPLIT
+        whole &= x.whole(group)
         parts.append(f"Leg {leg}: {many(value(r), kinds)}, {x.beside(group)}.")
         proof += [ref(source, key, i)] + x.proof(group)
         counts.append(f"leg {leg}, {x.counts(group)}")
@@ -260,7 +291,9 @@ def compare_counts(x, id, source, key, value, where, cover, kinds, how, lack, li
     parts += left_out({r["leg"] for _, r in rows(x.r.data[source], key) if where(r)}, found)
     x.put(id, " ".join([headline(found)] + parts), f"{how} " + (f"More means at least {x.cfg['extra_turns']} extra (proposed). " if limit is None else
           f"More means over {limit} extra, as the regatta's top three usually differ by {limit}. ") +
-          f"Data from: {'; '.join(counts)}.", unique(proof))
+          f"Data from: {'; '.join(counts)}.", unique(proof), dict(clear=firm, direct=True, whole=whole))
+    if any(v == YES for _, v in found):
+        x.found(id, *(label for label, v in found if v == YES))
 
 
 def left_out(legs, found):
@@ -314,6 +347,8 @@ def corners(x):
     gone = [str(n) for n in sorted(paid) if f"leg {n}" not in dict(found)]
     if gone:
         parts.append(f"Leg {join(gone)}: the edge is not clear enough to place.")
+    if any(v == YES for _, v in found):
+        x.found("E6", *(label for label, v in found if v == YES))
     x.put("E6", " ".join([headline(found)] + parts), "The edge is the estimated layline. A corner means reaching it with "
           f"{x.cfg['corner_share']:.0%} or more of the beat's length still to sail (proposed). A side that paid is a link "
           "across the fleet, not proof.", proof)
@@ -398,6 +433,9 @@ def angle_rule(x, kind, id):
         elif bad:
             faults.append(f"the groups disagree on {side}")
     if faults:
+        for word in ("too low", "pinching", "too high"):
+            if any(f.startswith(word) for f in faults):
+                x.found(f"{id} {word}", *(f"on {side}" for side in ("port", "starboard") if any(f.startswith(f"{word} on {side}") for f in faults)))
         lead = "Yes, " + "; ".join(faults) + "."
     elif any(v[0] for v in states.values()):
         lead = "No clear cost from our angle."
@@ -416,7 +454,8 @@ def angle_rule(x, kind, id):
         parts.append("First minute after the leeward mark: about the same angle.")
     x.put(id, " ".join([lead] + parts), "Same minute, tack and leg. Angle is to the estimated wind, progress is over the ground. "
           f"Counts from {x.cfg['angle_deg']}° and {x.cfg['progress_mps'] * KNOT:.1f} kn, and {x.cfg['errors']} times the error (proposed). "
-          f"Data from {' and '.join(f'{len(boats[g])} of the {x.names[g]}' for g in GROUPS if g in boats)}.", proof)
+          f"Data from {' and '.join(f'{len(boats[g])} of the {x.names[g]}' for g in GROUPS if g in boats)}.", proof,
+          dict(clear=bool(faults) and not any("disagree" in f or "only" in f for f in faults), direct=False))
 
 
 def overstood(x):
@@ -424,8 +463,11 @@ def overstood(x):
     if not lay:
         return x.missing("E8", "No tack of ours could be judged against a layline.")
     total = lambda k: sum(r.get(k) or 0 for _, r in lay)
-    text = (f"Yes, {many(total('overstood'), 'time')}: {total('extra_m') / BL:.1f} BL extra." if total("overstood") else
+    when = [w for _, r in lay for t in r.get("tacks", []) if t["status"] == "overstood" and t.get("layline_us") is not None and (w := x.where(t["layline_us"]))]
+    text = (f"Yes, {many(total('overstood'), 'time')}: {total('extra_m') / BL:.1f} BL extra{', past the layline from ' + '; '.join(when) if when else ''}." if total("overstood") else
             f"No clear overstand in the {many(total('judged') - total('possible'), 'tack')} we could judge.")
+    if total("overstood"):
+        x.found("E8", *(t.get("layline_us") for _, r in lay for t in r.get("tacks", []) if t["status"] == "overstood"))
     vague = total("possible") + total("unknown")
     if vague:
         text += f" {vague} more {'was' if vague == 1 else 'were'} too close or unclear to call."
@@ -445,7 +487,7 @@ def overstood(x):
         text += " Theirs, usual boat: " + " and ".join(
             f"{v:.1f} BL extra ({x.names[g]}, {k} of {n} overstood)" for g, (v, k, n) in usual.items()) + "."
     x.put("E8", text, f"Laylines are estimated from the fleet's courses. A loss under {short} BL is left out.",
-          [ref("laylines", "boat_legs", i) for i, _ in lay] + (proof if usual else []))
+          [ref("laylines", "boat_legs", i) for i, _ in lay] + (proof if usual else []), dict(clear=not vague, direct=False))
 
 
 def roundings(x):
@@ -485,6 +527,8 @@ def roundings(x):
             parts.append(f"{name}: {'. '.join(t[0].upper() + t[1:] for t in texts)}.")
     if not seen:
         return x.missing("E10", "No rounding of ours has a width or speed out to compare with enough leaders.")
+    if faults:
+        x.found("E10", *faults)
     lead = f"Yes, at {len(faults)} of {len(seen)} roundings." if faults else f"No, at none of {len(seen)} roundings."
     if absent:
         parts.append(f"Not everything measured at {join(list(dict.fromkeys(absent)))}.")
@@ -534,6 +578,8 @@ def gate(x):
         proof += [ref("gatechoice", "gates", j), ref("gatechoice", "boat_legs", i)]
     if not found:
         return x.missing("E11", f"At the gate: {reasons[0]}." if reasons else "No leeward gate with a choice of two marks was measured.")
+    if any(v == YES for _, v in found):
+        x.found("E11", *(label for label, v in found if v == YES))
     x.put("E11", " ".join([headline(found)] + parts), "Rests on a wind direction estimated from the fleet, good to a few degrees. "
           "Traffic, room and tide are not known.", proof)
 
@@ -562,6 +608,8 @@ def run_side(x):
     if not found:
         return x.missing("E14", "No run has a full enough track for us to know our side.")
     parts += left_out(legs, found)
+    if any(v == YES for _, v in found):
+        x.found("E14", *(label for label, v in found if v == YES))
     x.put("E14", " ".join([headline(found)] + parts), "Left and right looking downwind, on our average position. "
           "A side that paid is a link across the fleet, not proof.", proof)
 
@@ -586,7 +634,9 @@ def slow_turns(x):
         for i, t, n in found:
             usual = max(0, median(o["lost_m"] for j, o, _ in found if j != i))      # a gain is only noise
             if t["lost_m"] - usual > limit:
-                slow.append(f"{kind} {n} on leg {t['leg']} cost {t['lost_m'] / BL:.1f} BL; our others usually cost {usual / BL:.1f}")
+                x.found(f"slow_{kind}", t.get("start_us"))
+                at = x.where(t["start_us"]) if t.get("start_us") is not None else None
+                slow.append(f"{kind} {n} on {at + ',' if at else 'leg ' + str(t['leg'])} cost {t['lost_m'] / BL:.1f} BL; our others usually cost {usual / BL:.1f}")
     if not checked:
         return x.missing("E15", f"Too few measured turns to know our usual cost: more than {x.cfg['minimum_other_turns']} of a kind are needed.")
     text = (f"Yes, {len(slow)}: {'. '.join(slow)}." if slow else

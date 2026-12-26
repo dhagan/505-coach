@@ -5,13 +5,14 @@ from pathlib import Path
 from statistics import median
 
 from .gate import SEC, digest, dot, norm, sub
+from .lengths import BL
 from .race_inputs import run
 from .tacks import fleet_shift, sailing, shift_at
 from .turncost import supported
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "start-defaults.json"
 SCHEMA = "start-1"
-METHOD = "gate-neighbours-1"
+METHOD = "gate-neighbours-2"
 COHORTS = ("race", "overall")
 
 
@@ -56,6 +57,65 @@ def beside_at(me, others, t, until, ahead):
     return out
 
 
+def air(me, other, heading, ahead, cfg):
+    """"wind shadow" when we are in the lee of `other`, "back wind" when it is ahead and to leeward of us, or None.
+
+    All in boat lengths. `ahead` points upwind and `heading` is the way we sail.
+    """
+    rel = tuple(v / BL for v in sub(other, me))
+    # A moving boat feels the wind from further forward, so its shadow falls further aft than straight downwind.
+    turn = radians(cfg["shadow_tilt_deg"]) * (1 if ahead[0] * heading[1] - ahead[1] * heading[0] > 0 else -1)
+    felt = ahead[0] * cos(turn) - ahead[1] * sin(turn), ahead[0] * sin(turn) + ahead[1] * cos(turn)
+    up, off = dot(rel, felt), abs(rel[0] * felt[1] - rel[1] * felt[0])
+    if 0 < up <= cfg["shadow_lengths"] and off <= cfg["shadow_side_lengths"] + cfg["shadow_spread"] * up:
+        return "wind shadow"
+    lee = (-heading[1], heading[0])
+    if dot(lee, ahead) > 0:
+        lee = (heading[1], -heading[0])
+    forward, down = dot(rel, heading), dot(rel, lee)
+    return "back wind" if 0 < forward and 0 < down and norm(rel) <= cfg["backwind_lengths"] else None
+
+
+def bad_air(me, others, began, tacked, ahead, cfg):
+    """Each unbroken stretch in another boat's bad air soon after our start, and whether we tacked to get out of it.
+
+    Seen only at our own GPS points, so a time is good to about one point. A gap in either track ends a stretch.
+    """
+    until = min(began + round(cfg["bad_air_look_s"] * SEC), tacked if tacked is not None else 1 << 62)
+    times = [t for t in me.knots(began, until) if me.at(t)]
+    out = []
+    for sail, other in others:
+        now = None
+        for a, b in zip(times, times[1:]):
+            here, there = me.at(a), other.at(a)
+            step = sub(me.at(b)[0], here[0])
+            kind = None
+            if there and me.covers(a, b) and norm(step) > 0 and norm(sub(there[0], here[0])) <= (cfg["shadow_lengths"] + 2) * BL:
+                kind = air(here[0], there[0], (step[0] / norm(step), step[1] / norm(step)), ahead(a), cfg)
+            if now and kind != now["kind"]:
+                out.append(now)
+                now = None
+            if kind:
+                now = now or dict(sail=sail, kind=kind, start_us=a, sailed_before_lengths=None, lengths=0.0, closest_lengths=None)
+                far = norm(sub(there[0], here[0])) / BL
+                now.update(end_us=b, lengths=now["lengths"] + norm(step) / BL,
+                           closest_lengths=far if now["closest_lengths"] is None else min(far, now["closest_lengths"]))
+        if now:
+            out.append(now)
+    def sailed(a, b):
+        if a >= b:
+            return 0.0
+        if not supported(me, a, b):
+            return None
+        at = [me.at(t)[0] for t in (a, *me.knots(a, b), b)]
+        return sum(norm(sub(q, p)) for p, q in zip(at, at[1:])) / BL
+    kept = [r for r in out if r["lengths"] >= cfg["bad_air_lengths"] and r["start_us"] <= began + round(cfg["bad_air_from_s"] * SEC)]
+    for r in kept:
+        gap = None if tacked is None or tacked > began + round(cfg["bad_air_look_s"] * SEC) else sailed(r["end_us"], tacked)
+        r.update(sailed_before_lengths=sailed(began, r["start_us"]), tacked_us=tacked if gap is not None and gap <= cfg["tack_away_lengths"] else None)
+    return sorted(kept, key=lambda r: (r["start_us"], r["sail"], r["kind"]))
+
+
 def analyse(event_graph, maneuvers, cohorts, boats, marks, tacks_cfg, cfg):
     refs, work = sailing(event_graph, maneuvers, boats, tacks_cfg)
     ref, guard, opening = refs[1], marks[cfg["guard_track_name"]], event_graph["opening_proxy_utc_us"]
@@ -84,7 +144,7 @@ def analyse(event_graph, maneuvers, cohorts, boats, marks, tacks_cfg, cfg):
     order = sorted(began.values())
     for r in rows:
         r.update(after_opening_s=None, order=None, boats_started=len(order), behind_gate_boat_m=None,
-                 crossing_mps=None, crossing_share=None, first_tack_s=None, after=[])
+                 crossing_mps=None, crossing_share=None, first_tack_s=None, after=[], bad_air=None)
         if r["status"] != "measured":
             continue
         sail, t = r["sail"], began[r["sail"]]
@@ -102,6 +162,8 @@ def analyse(event_graph, maneuvers, cohorts, boats, marks, tacks_cfg, cfg):
             r["crossing_share"] = r["crossing_mps"] / (sum(p[4] for p in free) / (sum(p[1] - p[0] for p in free) / SEC))
         if sail in first_tack:
             r["first_tack_s"] = (first_tack[sail] - t) / SEC
+        if ref["axis_deg"] is not None:
+            r["bad_air"] = bad_air(me, [(s, boats[s]) for s in sorted(boats) if s != sail], t, first_tack.get(sail), ahead, cfg)
         near = [s for s, x in began.items() if s != sail and abs(x - t) <= cfg["neighbour_window_s"] * SEC]
         for wait in cfg["after_s"]:
             until = t + round(wait * SEC)

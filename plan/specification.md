@@ -2,7 +2,7 @@
 
 1. No AI. Deterministic. The words come from templates.
 2. Answers go in a summary table, as shown in the [requirements](requirements.md): **Question, Answer, How we know, How sure**.
-3. **How sure** is High, Medium, Low, or Not enough data.
+3. **How sure** is High, Medium, Low, or Not enough data. High: counted or measured straight from full tracks, and well past the measuring error. Medium: just as clear, but it leans on an estimated wind or some boats are missing. Low: everything else.
 4. Boat park wording.
 5. Hotspots on the track: the places where we gained or lost. *Maybe*
 6. The leaders are the top 15 in each race and the top 15 in the final results. Keep the two apart, and say how many had tracks.
@@ -22,6 +22,7 @@
 
 - Our boat is USA 9252.
 - **Limits are in boat lengths, and come from how the regatta's top three sailed:** GER 9251, USA 9262 and GBR 9274. [What they did](validation/top-three-limits.md).
+- Say where something happened by leg, percentage and metres to the mark, not by the clock.
 - A late start is 2 boat lengths or more behind the PIN.
 - Overstanding counts when it loses 6 boat lengths or more.
 - In light wind a gybe counts once each side is held for 10 boat lengths.
@@ -57,8 +58,8 @@
 | C3 | Which side had more wind? | No measurement on the course | none | Built, no source | Expect "not enough data" until there is a better source (T37) |
 | C4 | What was the tide doing, and which side did it help? | Tide direction and strength from the archived models, and which side it favoured | `environment.py` | Built | A model, not a measurement. Say so |
 | E1 | Were we late, or slow through the gate? | Boat lengths behind the PIN as we cross, and speed at crossing. Late is 2 lengths or more | `start.py` | Built | Late is not always wrong |
-| E2 | Did we get rolled? | Boats that started beside us and were ahead after 120 s | `start.py` | Built | Rolled is a boat length ahead |
-| E3 | Did we have to tack away early? | Boat lengths sailed before the first tack, and what the tack cost. Early is under 195 | `start.py` | Built | GPS shows that we tacked, not that we had to |
+| E2 | Did we get rolled? | Whether we sat in a boat's wind shadow or back wind soon after the start and had to tack away, and who we did it to | `start.py` | Built | Shadow and back wind are placed on an estimated wind |
+| E3 | Did we have to tack away early? | Boat lengths sailed before the first tack, and what the tack cost. Early is 20 lengths or more sooner than the leaders | `start.py` | Built | GPS shows that we tacked, not that we had to |
 | E4 | Did we sail the headers? | Time on headers, by tack | `tacks.py`, `windcheck.py` | Built | Only where a shift is clear |
 | E5 | Did we tack too much? | Tacks on each beat against the group | `tacks.py` | Built | Over 3 more than theirs is too many |
 | E6 | Did we bang a corner? | Reached the edge of the course well before the mark, on the side that lost | `courseside.py`, `laylines.py` | Built | Limit for "corner" is still proposed |
@@ -72,14 +73,14 @@
 | E14 | Did we go the wrong way? | Side of the run, where one side clearly paid | `gybes.py` | Built | Often neither side clearly paid |
 | E15 | Did we have any slow tacks or gybes? | Any tack or gybe well over our own usual cost | `turncost.py` | Built | Slow is over 1.2 boat lengths more than our usual tack, or 3 more than our usual gybe |
 | E16 | Which mistake hurt most? | The costliest mistake, in boat lengths, with nothing counted twice | `timesplit.py` | Built | Most of a race is still not explained |
-| E17 | How do we fix it? | One line of advice for each kind of mistake, from a fixed list | none | Not built | The owner approves the wording |
+| E17 | How do we fix it? | One line of advice for each kind of mistake, from a fixed list, and where it happened | `advice.py` | Built | The owner approved the 19 lines |
 | H1 | Which mistakes keep coming back? | Measures that go the same way in most races, more often than luck would | `habits.py` | Built | Races on one day share the wind |
 | H2 | Which one costs us the most? | The repeating mistake with the largest usual cost in boat lengths | `habits.py` | Built | No cost has repeated often enough yet |
 | H3 | Are we getting better or worse at it? | Each repeating mistake over time, race by race | `habits.py` | Built, needs events | Needs more events |
 | H4 | What do we do well every time? | Measures where we beat the group in most races | `habits.py` | Built |  |
 | H5 | What should we practice next? | At most two things, taken from H1 and H2 | `habits.py` | Built | May say nothing repeats |
 
-All of these are built except E17, which needs the owner's wording. Built means it runs. No answer has been accepted by the owner yet.
+All of these are built. Built means it runs. No answer has been accepted by the owner yet.
 
 ## Done when
 
@@ -92,7 +93,7 @@ Developer dashboard, tutorial, two-boat comparison, best held speed, filters, an
 
 ## S6: VMG (owner addition, 2026-12-25)
 
-The owner approved the section. The three questions are our wording and wait for his review.
+The owner approved the section. He approved the three questions.
 
 | ID | Question | Measured by |
 |---|---|---|

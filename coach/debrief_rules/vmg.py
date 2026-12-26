@@ -62,7 +62,8 @@ def answer(self):
         text = join(parts)
         self.put(id, f"{text[0].upper() + text[1:]}. Our VMG was {join(rates)}.",
                  f"Same minute, leg and tack: {'; '.join(used)}. Over the ground, tide not removed. Turns left out. " + limit,
-                 [point(g, i) for g, r in found.items() for i in r["rows"]])
+                 [point(g, i) for g, r in found.items() for i in r["rows"]],
+                 dict(clear=all(r["enough"] and r["clear"] for r in found.values())))
         for g, r in found.items():
             if not (r["enough"] and r["clear"]):
                 continue
@@ -75,7 +76,7 @@ def answer(self):
             why.append(f"{kind.capitalize()} against the {NAMES[g]}: {cause}. We sailed {' and '.join(how)}.")
     if why:
         self.put("V3", " ".join(why), "The speed gap is priced at the angle between ours and theirs; the rest of the VMG gap is angle. "
-                 "Only clear gaps are explained.", proof)
+                 "Only clear gaps are explained.", proof, dict(clear=True))
     elif any(self.result[id]["evidence"] for id in IDS[:2]):
         self.put("V3", "No clear VMG gap to explain.", "Only clear gaps in V1 and V2 are explained. " + limit,
                  [e for id in IDS[:2] for e in self.result[id]["evidence"]])

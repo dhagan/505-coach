@@ -1,4 +1,4 @@
 """One module per debrief section. Each has answer(report), which fills only its own questions."""
-from . import conditions, costs, errors, habits, leaders, polars, result, vmg
+from . import advice, conditions, costs, errors, habits, leaders, polars, result, vmg
 
-SECTIONS = (result, leaders, conditions, errors, costs, habits, vmg, polars)
+SECTIONS = (result, leaders, conditions, errors, costs, advice, habits, vmg, polars)

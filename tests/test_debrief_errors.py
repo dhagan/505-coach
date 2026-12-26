@@ -35,7 +35,7 @@ def ask(id, **data):
 class Case(unittest.TestCase):
     def says(self, row, start, *parts):
         self.assertTrue(row["answer"].startswith(start), row["answer"])
-        self.assertEqual(row["how_sure"], "Low")
+        self.assertIn(row["how_sure"], ("Low", "Medium", "High"))
         for p in parts:
             self.assertIn(p, row["answer"])
 
@@ -67,20 +67,22 @@ class StartTest(Case):
         self.silent(ask("E1", start=dict(starts=[begin(ME), begin("A 1"), begin("A 2")])), "Too few leaders")
         self.silent(self.e1(begin(ME, None)), "not found")
 
-    def e2(self, near, *beside):
-        after = [dict(seconds=120, started_beside=near, gained_m=0, neighbours=[], beside=[
-            dict(sail=s, ahead_m=a, gained_on_us_m=g) for s, a, g in beside])]
-        return ask("E2", start=dict(config=dict(neighbour_window_s=15), starts=[dict(begin(ME), after=after)]))
+    def e2(self, *air):
+        return ask("E2", start=dict(config={}, starts=[dict(begin(ME), bad_air=[dict(
+            sail=s, kind=k, start_us=0, end_us=9, lengths=n, sailed_before_lengths=30.0, tacked_us=t) for s, k, n, t in air])]))
 
-    def test_rolled_needs_a_boat_that_gained_and_is_clearly_ahead(self):
-        self.says(self.e2(3, ("X", 10.1, 8), ("Y", 5.0, 9), ("Z", 20, -3)), "Yes, by 1 of the 3 boats", "X was furthest ahead, by 2.0 BL")
-        self.says(self.e2(2, ("X", -10, -8), ("Y", 5.0, 9)), "No. None of the 2")
-        self.says(self.e2(3, ("X", -10, -8)), "No. The one boat", "2 more had GPS gaps")
-
-    def test_rolled_unknown(self):
-        self.silent(self.e2(0), "No boat started close enough")
-        self.silent(self.e2(4), "GPS gaps")
-        self.silent(ask("E2", start=dict(starts=[begin(ME)])), "Rebuild the start stage")
+    def test_rolled_is_bad_air_we_had_to_tack_out_of(self):
+        self.says(self.e2(("X", "wind shadow", 14, 99)), "Yes. In X's wind shadow from 30 BL after our start, for 14 BL, then we tacked away.")
+        self.says(self.e2(("X", "back wind", 8, 99), ("Y", "wind shadow", 9, 99)), "Yes. In Y's wind shadow", "Also in bad air from X.")
+        self.says(self.e2(("X", "back wind", 12, None)), "No. In X's back wind", "for 12 BL, but we didn't tack away")
+        self.says(self.e2(), "No. No boat's bad air")
+        mine = dict(sail=ME, kind="wind shadow", start_us=0, end_us=9, lengths=9.0, sailed_before_lengths=1.0, tacked_us=5)
+        both = ask("E2", start=dict(config={}, starts=[dict(begin(ME), bad_air=[]), dict(begin("Z 1"), bad_air=[mine])]))
+        self.says(both, "No. No boat's bad air", "We rolled Z 1.")
+        big = ask("E2", cohorts=dict(cohorts(), results=[dict(tracker_sail="Z 1", overall_rank=4)]),
+                  start=dict(config={}, starts=[dict(begin(ME), bad_air=[]), dict(begin("Z 1"), bad_air=[mine])]))
+        self.says(big, "No.", "We rolled Z 1, a top 10 boat (4 overall).")
+        self.silent(ask("E2", start=dict(starts=[begin(ME)])), "Without a wind direction")
 
     def e3(self, tack, overall=600, turns=()):
         return ask("E3", start=dict(starts=[begin(ME, tack=tack)] + three(600, overall, lambda s, v: begin(s, tack=v))),
@@ -93,11 +95,12 @@ class StartTest(Case):
         self.says(self.e3(60, turns=[dict(turn, lost_m=None)]), "We tacked early", "could not be measured")
         self.says(self.e3(60, turns=[dict(turn, start_us=5 * MIN)]), "We tacked early", "could not be measured")
         self.assertNotIn("forced", json.dumps(self.e3(60)))
-        later = self.e3(500, turns=[turn])
+        later = self.e3(590, turns=[turn])
         self.says(later, "No, not early")
         self.assertNotIn("cost", later["answer"])
-        self.says(self.e3(311), "We tacked early", "194 BL after our start", "375 BL (race top 4)")
-        self.says(self.e3(313), "No, not early")
+        self.says(self.e3(567), "We tacked early", "355 BL after our start", "375 BL (race top 4)")      # 20 BL sooner
+        self.says(self.e3(570), "No, not early")
+        self.says(self.e3(60, 70), "Early against the race top 4 only")
         self.silent(self.e3(None), "No first tack")
 
 

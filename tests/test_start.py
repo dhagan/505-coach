@@ -73,6 +73,24 @@ class StartTest(unittest.TestCase):
             self.assertAlmostEqual(b["ahead_m"], sign * 120 * .5 ** .5)
             self.assertAlmostEqual(b["gained_on_us_m"], sign * 120 * .5 ** .5)
 
+    def test_bad_air_is_a_shadow_from_upwind_or_back_wind_from_ahead_and_below(self):
+        cfg, port = start.read_config()[0], (.5 ** .5, .5 ** .5)         # wind from north, sailing north-east on port tack
+        at = lambda east, north: start.air((0.0, 0.0), (east * start.BL, north * start.BL), port, (0, 1), cfg)
+        self.assertEqual(at(.8, 3), "wind shadow")
+        self.assertIsNone(at(.8, 8))                                     # too far upwind
+        self.assertIsNone(at(-3, 3))                                     # upwind, but its shadow falls behind us
+        self.assertEqual(at(2.5, .5), "back wind")
+        self.assertIsNone(at(-.8, -3))                                   # behind us
+
+    def test_bad_air_must_last_and_says_if_we_tacked_away(self):
+        cfg, me = start.read_config()[0], track([(45, 3, 60), (315, 3, 60)])
+        above = track([(45, 3, 120)], start=(4.0, 14.0))
+        got, = start.bad_air(me, [("X", above)], 0, 60 * SEC, lambda t: (0, 1), cfg)
+        self.assertEqual((got["sail"], got["kind"], got["tacked_us"]), ("X", "wind shadow", 60 * SEC))
+        self.assertGreater(got["lengths"], 30)
+        self.assertIsNone(start.bad_air(me, [("X", above)], 0, None, lambda t: (0, 1), cfg)[0]["tacked_us"])
+        self.assertEqual(start.bad_air(me, [("X", track([(45, 6, 120)], start=(4.0, 14.0)))], 0, 60 * SEC, lambda t: (0, 1), cfg), [])   # gone too soon
+
     def test_repeats_exactly_and_config_is_checked(self):
         self.assertEqual(json.dumps(self.result), json.dumps(race({"USA 5": None, "USA 6": 60 * SEC})))
         cfg = start.read_config()[0]

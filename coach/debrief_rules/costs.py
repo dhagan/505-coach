@@ -112,4 +112,5 @@ def answer(self):
     if any(r["kind"].startswith("extra") for g in groups for r in ledger.mistakes(g)):
         how += " Extra turns may have been worth it."
     how += f" Proposed limits: {cfg['minimum_group']} leaders or more, and a loss over {cfg['clear_errors']} times its likely error."
-    self.put("E16", both(groups), how, points)
+    named = [tuple(r["kind"] for r in ledger.mistakes(g)) for g in groups]
+    self.put("E16", both(groups), how, points, dict(clear=len(groups) == 2 and len(set(named)) == 1 and len(named[0]) == 1))

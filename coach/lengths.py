@@ -34,3 +34,19 @@ def metres(places, sail, leg, seconds):
 def lengths(places, sail, leg, seconds):
     m = metres(places, sail, leg, seconds)
     return None if m is None else m / BL
+
+
+def spot(places, sail, us):
+    """Where a boat was, as "leg 5, 45% in, 640 m to the mark", made good along the leg. None if not known.
+
+    Read between the boat's own times at each even step of the leg, so it needs no track.
+    """
+    legs = {x["leg"]: x.get("length_m") for x in (places or {}).get("legs", [])}
+    for row in (places or {}).get("boat_legs", []):
+        steps = row.get("ladder_us")
+        if row.get("sail") != sail or not steps or not steps[0] <= us <= steps[-1] or not legs.get(row["leg"]):
+            continue
+        i = next(n for n in range(len(steps) - 1) if us <= steps[n + 1])
+        share = (i + (us - steps[i]) / (steps[i + 1] - steps[i])) / (len(steps) - 1)
+        return f"leg {row['leg']}, {share:.0%} in, {(1 - share) * legs[row['leg']]:.0f} m to the mark"
+    return None

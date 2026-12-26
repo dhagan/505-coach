@@ -140,7 +140,7 @@ Planning commit `aff1e63ce57ef006cc7357eea74064700afa57f5` preceded this impleme
 ## Checkpoint - 2026-12-25 evening, Claude build branch
 Branch `debrief-build/claude`, continued from `debrief-interview/chatgpt` at `71b89fb`. That branch and the Claude interview branch are unchanged. `main` holds the interview branch (`2f1858e`); none of the debrief code is in `main`.
 
-- **Debrief:** one file per section in `coach/debrief_rules/`. Race 1 answers 42 of 46 questions, all marked Low. Not answered: C2 and C3 (shore stations), E17 (advice needs the owner's wording), H3 (one event only).
+- **Debrief:** one file per section in `coach/debrief_rules/`. Race 1 answers all but C2, C3 and H3. Not answered: C2 and C3 (shore stations), E17 (advice needs the owner's wording), H3 (one event only).
 - **Lineage:** `python -m coach.evidence RACE TRACKS --habits HABITS` follows every answer to its track points. All nine races pass. Race 1 has 968 links, 926 to track points, the rest to published results, stations, whole-fleet rows or the comparison across races.
 - **Lengths:** gains and losses are in boat lengths through `coach/lengths.py`. R1 also shows time.
 - **Targets:** the owner's Hayling method, reproduced exactly from his own track steps. Over the ground in the debrief; tide removed on the separate target card only. Standing note: [plan/polars](polars/README.md).
@@ -148,8 +148,11 @@ Branch `debrief-build/claude`, continued from `debrief-interview/chatgpt` at `71
 - **Build:** `python -m coach.race TRACKS COURSE --environment FOLDER`. Wind and tide files come from `coach.environment_batch`. Race 6 cannot be built: its course file has the wrong start time.
 - **Tests:** full suite passes, see the work log for counts.
 
-Waiting on the owner: what earns High, Medium or Low (T42); advice wording (E17); the proposed limits in `config/`; whether USA 9252 was pathfinder in Race 4; how long a side must be held to count as a gybe (24 s now); the proposed VMG section. Every answer still needs his review, so tickets say "Built, owner review", not done.
+Waiting on the owner: reading the Race 1 debrief line by line (T42.02). Every answer still needs his review, so tickets say "Built, owner review", not done.
 
+- **Decided on 25 December:** limits are in boat lengths and come from [the regatta's top three](validation/top-three-limits.md). Late is 2 lengths behind the PIN. Overstanding is a loss of 6 lengths. E16 and H2 rank by lengths. Targets come from the top 15. There is a VMG section, V1 to V3, so there are 49 questions. How sure is High, Medium or Low by a fixed rule. The 19 advice lines are approved. Rolled means bad air we had to tack out of.
+- **Race 4:** USA 9252 was the pathfinder, from the published list in `research.md`. That is why its start has no answers.
+- **Speed:** most of a build is reading the raw tracks again at each stage, about 4 s each time. Reading them once would save more than a database.
 - **Dashboard:** `python -m coach.status`. **Tutorial:** [docs/debrief-tutorial.md](../docs/debrief-tutorial.md). **Snapshot of today:** `artifacts/2026-12-25/`.
 
 Next: go through Race 1 line by line with the owner.

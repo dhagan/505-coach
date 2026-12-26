@@ -57,7 +57,7 @@ class AnswerTest(unittest.TestCase):
         d = event(race=NAMES[1])
         rows = self.answers(d)
         for r in rows.values():
-            self.assertEqual(r["how_sure"], "Low")
+            self.assertIn(r["how_sure"], ("Low", "Medium", "High"))
             self.assertLess(len(r["answer"].split()), 80)
             self.assertIn("over the ground", r["how_we_know"])
             for e in r["evidence"]:

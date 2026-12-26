@@ -61,20 +61,29 @@ def bl(n):
     text = f"{n/BL:+.1f}"
     return (text if float(text) else text[1:])+" BL"
 
+def how_sure(clear=False, direct=False, whole=False):
+    """The owner's rule, 25 December 2026.
+
+    High: counted or measured straight from full tracks, and well past the measuring error.
+    Medium: just as clear, but it leans on an estimated wind or some boats are missing. Low: everything else.
+    """
+    return "Low" if not clear else "High" if direct and whole else "Medium"
+
 def ref(source, key, i):
     return dict(artifact=FILES[source], pointer=f"/{key}/{i}")
 
 class Report:
     def __init__(self, data, subject):
-        self.data, self.subject = data, subject
+        self.data, self.subject, self.mistakes = data, subject, {}
         self.result = {q["id"]:dict(**q, answer="Not enough data",
                          how_we_know="Required evidence or an agreed rule is missing.",
                          how_sure="Not enough data", evidence=[]) for q in questions()}
 
-    def put(self, id, answer, how, evidence):
+    def put(self, id, answer, how, evidence, sure=None):
+        """`sure` holds what `how_sure` needs. A rule that does not say is Low."""
         if evidence:
             once = {(e["artifact"], e["pointer"]): e for e in evidence}
-            self.result[id].update(answer=answer, how_we_know=how, how_sure="Low", evidence=list(once.values()))
+            self.result[id].update(answer=answer, how_we_know=how, how_sure=how_sure(**(sure or {})), evidence=list(once.values()))
 
     def missing(self, id, reason):
         self.result[id]["how_we_know"] = reason

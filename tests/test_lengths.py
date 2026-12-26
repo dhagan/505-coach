@@ -1,6 +1,6 @@
 import unittest
 
-from coach.lengths import BL, lengths, metres, rate
+from coach.lengths import BL, lengths, metres, rate, spot
 
 
 class LengthsTest(unittest.TestCase):
@@ -28,3 +28,11 @@ class LengthsTest(unittest.TestCase):
         gap = self.places()
         gap["boat_legs"][0]["ladder_us"] = None
         self.assertIsNone(rate(gap, "USA 1", 1))
+
+    def test_a_moment_is_named_by_leg_and_distance_to_the_mark(self):
+        p = dict(legs=[dict(leg=1, length_m=505.0), dict(leg=2, length_m=None)],
+                 boat_legs=[dict(sail="USA 1", leg=1, ladder_us=[0, 10, 30]), dict(sail="USA 1", leg=2, ladder_us=[30, 40, 50])])
+        self.assertEqual([spot(p, "USA 1", t) for t in (0, 5, 20, 30)], [
+            f"leg 1, {n}% in, {m} m to the mark" for n, m in ((0, 505), (25, 379), (75, 126), (100, 0))])
+        for args in ((p, "USA 1", 45), (p, "USA 1", 99), (p, "GER 2", 5), (None, "USA 1", 5)):
+            self.assertIsNone(spot(*args))

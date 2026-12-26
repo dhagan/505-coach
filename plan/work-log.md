@@ -333,3 +333,15 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Corrected along the way: "lower on the beats and higher on the runs in 8 of 9 races" no longer counts as a habit once inverted Race 9 is left out. Overstanding is not the costliest mistake in Race 9, because the leaders overstood about as much.
 - Real tracks were processed in the owner's cloud session at his direction. Nothing private was committed.
 - Checks: 503 tests, OK, 1 skipped. Race 1 lineage passes. All nine buildable races built, and later the same evening all nine passed the lineage check.
+
+## 2026-12-25 (HST), night - Decisions with the owner
+- Owner approved: E16 and H2 in boat lengths; the out-of-date wording fixed; targets from the top 15; a VMG section before the polars.
+- Owner's rule for limits: in boat lengths, answered by how the regatta's top three sailed. Late start is 2 lengths behind the PIN. Overstanding is a loss of 6 lengths; it was first built as distance past the line and he corrected it. A light-wind gybe counts after 10 lengths each side. The rest are measured: [top-three-limits.md](validation/top-three-limits.md).
+- He first chose 20 lengths sooner than the leaders for an early tack, then asked for the top three to set the limits, which gave 195 lengths from the start. Shown both, he kept his own.
+- Fixed: a fresh copy of the project could not make the wind and tide files, because `.private` did not exist. Found by following the rebuild guide from a clean clone.
+- Drafted [advice lines](advice.md), then approved by the owner and built in (E17).
+- Owner asked for everything to be merged to `main`.
+- Repeat build: all nine races built again from a clean clone and raw tracks, on the rules before these decisions. Every answer and input hash matched, and all nine passed the lineage check.
+- Owner approved the rule for how sure, the V1 to V3 wording, the Race 6 start from the gate boat, a fleet estimate for which side had more wind if it holds up, and hotspots.
+- Rolled is redefined by him: in a boat's wind shadow or back wind, and having to tack away. Off the start: we were rolled in Races 2, 7 and 8, and rolled one boat, in Race 5. Downwind is still to do; he pointed out it happens there too.
+- He wants a moment named by leg, percentage and metres to the mark.
