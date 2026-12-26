@@ -383,7 +383,7 @@ def build(tracks, course=None, root=ROOT, say=print, environment=None):
     data, hashes = debrief.load(folder, ready | made, folder / "habits.json" if "habits" in made else None)
     summary = debrief.build(data, hashes)
     debrief.write_private(folder / "debrief.json", json.dumps(summary, indent=2, allow_nan=False)+"\n")
-    debrief.write_private(folder / "debrief.html", debrief.render(summary))
+    debrief.write_private(folder / "debrief.html", debrief.render(summary, "target-card.html" if (folder / "target-card.html").is_file() else None))
     replay = output_path(folder, next(s for s in stages if s.name == "replay")) if "replay" in ready else None
     missing = [f"{s.title}: {explain(states[s.name])}" for s in stages
                if s.name in states and states[s.name]["manifest"] and s.name not in ready]

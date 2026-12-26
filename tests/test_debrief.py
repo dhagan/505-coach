@@ -88,6 +88,11 @@ class DebriefTest(unittest.TestCase):
         l1=next(r for r in report["rows"] if r["id"]=="L1")
         self.assertRegex(l1["answer"],r"\b70 ?s"); self.assertRegex(l1["answer"],r"\b1\b(?! ?s)")
 
+    def test_the_card_is_linked_only_when_there_is_one(self):
+        report=debrief.build({})
+        self.assertNotIn("target-card",debrief.render(report))
+        self.assertIn('href="target-card.html"',debrief.render(report,"target-card.html"))
+
     def test_render_escapes_text(self):
         self.assertIn("&lt;script&gt;",debrief.render(debrief.build({},subject="<script>")))
         self.assertNotIn("<script>",debrief.render(debrief.build({},subject="<script>")))
