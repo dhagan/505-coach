@@ -188,6 +188,11 @@ class TurnTest(unittest.TestCase):                                              
         self.assertIn("us not enough data", row["answer"])
         self.assertIn("first beat: race top 3 0 to 4", row["how_we_know"])
 
+    def test_two_quick_tacks_count_as_two(self):
+        data = self.data([("A", 3, True, 0.0), (US, 3, True, 0.0)], [])
+        data["tacks"]["boat_legs"][1]["turns"] = 5
+        self.assertIn("us 5.", answers(data)["L5"]["answer"])
+
     def test_no_held_course_is_unknown_not_none(self):
         row = answers(self.data([("A", None, True, 0.0)], [("A", None, True, 0.0)]))["L5"]
         self.assertEqual(row["how_sure"], "Not enough data")

@@ -320,7 +320,7 @@ def turns(z):
         if source == "tacks":
             if z.kinds.get(r["leg"]) != "beat" or not r.get("tacks"):
                 return None
-            n = len(r["tacks"]) - 1
+            n = r["turns"] if r.get("turns") is not None else len(r["tacks"]) - 1
         else:
             n = r.get("gybe_count")
         enough, full = whole.get((r["sail"], r["leg"]), (False, False))

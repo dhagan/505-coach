@@ -267,7 +267,10 @@ def analyse(event_graph, maneuvers, boats, cfg):
             metres = {k: sum(p[4] for p in parts if p[2] == k) for k in PARTS}
             out.append(dict(id=f"{boat['id']}/tacks/{leg}", sail=boat["sail"], source_id=boat["source_id"],
                             leg=leg, leg_id=node["id"], leg_status=node["status"], seconds=time, metres=metres,
-                            tacks=judge(split_tacks(parts, cfg), shift, clear, cfg) if kind else []))
+                            tacks=judge(split_tacks(parts, cfg), shift, clear, cfg) if kind else [],
+                            # Every tack or gybe seen on the leg, also two too close together to hold a course between.
+                            turns=sum(m["sail"] == boat["sail"] and m["leg"] == leg and m["type"] == refs[leg]["turn_label"]
+                                      for m in maneuvers["maneuvers"]) if kind else None))
     return dict(schema_version=SCHEMA, method=METHOD, race=event_graph["race"], review_status="unreviewed",
                 limitations=[
                     "Port and starboard are inferred from the fleet's two courses over ground, not measured wind.",
