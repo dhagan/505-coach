@@ -1,0 +1,5 @@
+{
+  "schema_version": "ledger-config-1",
+  "minimum_group": 5,
+  "clear_errors": 2
+}

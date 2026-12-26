@@ -1,0 +1,7 @@
+{
+  "schema_version": "laylines-config-1",
+  "short_overstand_s": 10,
+  "minimum_tack_residual_s": 60,
+  "minimum_layline_spread_deg": 2,
+  "shift_minimum_distance_m": 100
+}

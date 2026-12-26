@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="946" viewBox="0 0 580 946" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Fleet targets · event</title>
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="36" font-size="24" fill="#172539" text-anchor="start" font-weight="bold">Fleet targets · event</text>
+<text x="20" y="58" font-size="12" fill="#5d6d7e" text-anchor="start">Races 1, 2, 3, 4, 5, 7, 8, 9, 10 · top-10 finishers' p90 speed through the water · current-corrected fleet wind</text>
+<text x="20" y="76" font-size="12" fill="#5d6d7e" text-anchor="start">angle · speed · VMG on both tacks (mean) · trade-offs 2° either side</text>
+<rect x="12" y="96" width="556" height="168" rx="10" fill="#e67e22" fill-opacity="0.06" stroke="#e67e22" stroke-opacity="0.35"/>
+<rect x="12" y="96" width="7" height="168" rx="3" fill="#e67e22"/>
+<text x="32" y="130" font-size="24" fill="#e67e22" text-anchor="start" font-weight="bold">9 kn</text>
+<text x="32" y="148" font-size="11" fill="#5d6d7e" text-anchor="start">7.5–10.5 kn</text>
+<text x="32" y="162" font-size="11" fill="#5d6d7e" text-anchor="start">41 boats</text>
+<text x="122" y="116" font-size="11" fill="#5d6d7e" text-anchor="start" font-weight="bold">UPWIND</text>
+<text x="122" y="144" font-size="28" fill="#172539" text-anchor="start" font-weight="bold">45°</text>
+<text x="172" y="128" font-size="11" fill="#e67e22" text-anchor="start" font-weight="bold">L</text>
+<text x="186" y="144" font-size="24" fill="#e67e22" text-anchor="start" font-weight="bold">6.2 kn</text>
+<text x="282" y="144" font-size="15" fill="#172539" text-anchor="start">VMG 4.4 kn</text>
+<text x="550" y="144" font-size="13" fill="#5d6d7e" text-anchor="end">tack 90°</text>
+<text x="122" y="163" font-size="12" fill="#172539" text-anchor="start">pinch 43°: not searched · foot 47°: ±0.0 kn, VMG -0.13</text>
+<text x="122" y="179" font-size="11" fill="#5d6d7e" text-anchor="start">pays: S hold 45° · P hold 45°</text>
+<text x="122" y="196" font-size="11" fill="#5d6d7e" text-anchor="start" font-weight="bold">DOWNWIND</text>
+<text x="122" y="224" font-size="28" fill="#172539" text-anchor="start" font-weight="bold">159°</text>
+<text x="204" y="224" font-size="24" fill="#e67e22" text-anchor="start" font-weight="bold">7.5 kn</text>
+<text x="300" y="224" font-size="15" fill="#172539" text-anchor="start">VMG 7.0 kn</text>
+<text x="550" y="224" font-size="13" fill="#5d6d7e" text-anchor="end">gybe 42°</text>
+<text x="122" y="243" font-size="12" fill="#172539" text-anchor="start">hotter 157°: ±0.0 kn, VMG -0.07 · deeper 161°: -0.1 kn, VMG ±0.00</text>
+<text x="122" y="259" font-size="11" fill="#5d6d7e" text-anchor="start">pays: S hold 156° · P hold 162°</text>
+<rect x="12" y="274" width="556" height="168" rx="10" fill="#27ae60" fill-opacity="0.06" stroke="#27ae60" stroke-opacity="0.35"/>
+<rect x="12" y="274" width="7" height="168" rx="3" fill="#27ae60"/>
+<text x="32" y="308" font-size="24" fill="#27ae60" text-anchor="start" font-weight="bold">12 kn</text>
+<text x="32" y="326" font-size="11" fill="#5d6d7e" text-anchor="start">10.5–13.5 kn</text>
+<text x="32" y="340" font-size="11" fill="#5d6d7e" text-anchor="start">79 boats</text>
+<text x="122" y="294" font-size="11" fill="#5d6d7e" text-anchor="start" font-weight="bold">UPWIND</text>
+<text x="122" y="322" font-size="28" fill="#172539" text-anchor="start" font-weight="bold">46°</text>
+<text x="172" y="306" font-size="11" fill="#27ae60" text-anchor="start" font-weight="bold">L</text>
+<text x="186" y="322" font-size="24" fill="#27ae60" text-anchor="start" font-weight="bold">6.8 kn</text>
+<text x="282" y="322" font-size="15" fill="#172539" text-anchor="start">VMG 4.7 kn</text>
+<text x="550" y="322" font-size="13" fill="#5d6d7e" text-anchor="end">tack 92°</text>
+<text x="122" y="341" font-size="12" fill="#172539" text-anchor="start">pinch 44°: not searched · foot 48°: +0.1 kn, VMG -0.12</text>
+<text x="122" y="357" font-size="11" fill="#5d6d7e" text-anchor="start">pays: S pinch to 45° (VMG +0.05) · P pinch to 45° (VMG +0.06)</text>
+<text x="122" y="374" font-size="11" fill="#5d6d7e" text-anchor="start" font-weight="bold">DOWNWIND</text>
+<text x="122" y="402" font-size="28" fill="#172539" text-anchor="start" font-weight="bold">158°</text>
+<text x="204" y="402" font-size="24" fill="#27ae60" text-anchor="start" font-weight="bold">9.1 kn</text>
+<text x="300" y="402" font-size="15" fill="#172539" text-anchor="start">VMG 8.4 kn</text>
+<text x="550" y="402" font-size="13" fill="#5d6d7e" text-anchor="end">gybe 45°</text>
+<text x="122" y="421" font-size="12" fill="#172539" text-anchor="start">hotter 156°: +0.1 kn, VMG -0.01 · deeper 160°: -0.1 kn, VMG -0.01</text>
+<text x="122" y="437" font-size="11" fill="#5d6d7e" text-anchor="start">pays: S hold 156° · P hold 159°</text>
+<rect x="12" y="452" width="556" height="168" rx="10" fill="#2e86c1" fill-opacity="0.06" stroke="#2e86c1" stroke-opacity="0.35"/>
+<rect x="12" y="452" width="7" height="168" rx="3" fill="#2e86c1"/>
+<text x="32" y="486" font-size="24" fill="#2e86c1" text-anchor="start" font-weight="bold">15 kn</text>
+<text x="32" y="504" font-size="11" fill="#5d6d7e" text-anchor="start">13.5–16.5 kn</text>
+<text x="32" y="518" font-size="11" fill="#5d6d7e" text-anchor="start">67 boats</text>
+<text x="122" y="472" font-size="11" fill="#5d6d7e" text-anchor="start" font-weight="bold">UPWIND</text>
+<text x="122" y="500" font-size="28" fill="#172539" text-anchor="start" font-weight="bold">48°</text>
+<text x="172" y="484" font-size="11" fill="#2e86c1" text-anchor="start" font-weight="bold">L</text>
+<text x="186" y="500" font-size="24" fill="#2e86c1" text-anchor="start" font-weight="bold">7.1 kn</text>
+<text x="282" y="500" font-size="15" fill="#172539" text-anchor="start">VMG 4.8 kn</text>
+<text x="550" y="500" font-size="13" fill="#5d6d7e" text-anchor="end">tack 95°</text>
+<text x="122" y="519" font-size="12" fill="#172539" text-anchor="start">pinch 46°: -0.1 kn, VMG +0.14 · foot 50°: +0.1 kn, VMG -0.15</text>
+<text x="122" y="535" font-size="11" fill="#5d6d7e" text-anchor="start">pays: S pinch to 45° (VMG +0.06) · P pinch to 46° (VMG +0.21)</text>
+<text x="122" y="552" font-size="11" fill="#5d6d7e" text-anchor="start" font-weight="bold">DOWNWIND</text>
+<text x="122" y="580" font-size="28" fill="#172539" text-anchor="start" font-weight="bold">163°</text>
+<text x="204" y="580" font-size="24" fill="#2e86c1" text-anchor="start" font-weight="bold">11.0 kn</text>
+<text x="300" y="580" font-size="15" fill="#172539" text-anchor="start">VMG 10.5 kn</text>
+<text x="550" y="580" font-size="13" fill="#5d6d7e" text-anchor="end">gybe 34°</text>
+<text x="122" y="599" font-size="12" fill="#172539" text-anchor="start">hotter 161°: +0.1 kn, VMG -0.01 · deeper 165°: -0.2 kn, VMG -0.01</text>
+<text x="122" y="615" font-size="11" fill="#5d6d7e" text-anchor="start">pays: S hold 170° · P hold 156°</text>
+<rect x="12" y="630" width="556" height="168" rx="10" fill="#8e44ad" fill-opacity="0.06" stroke="#8e44ad" stroke-opacity="0.35"/>
+<rect x="12" y="630" width="7" height="168" rx="3" fill="#8e44ad"/>
+<text x="32" y="664" font-size="24" fill="#8e44ad" text-anchor="start" font-weight="bold">18 kn</text>
+<text x="32" y="682" font-size="11" fill="#5d6d7e" text-anchor="start">16.5–19.5 kn</text>
+<text x="32" y="696" font-size="11" fill="#5d6d7e" text-anchor="start">19 boats</text>
+<text x="32" y="716" font-size="9" fill="#b03a2e" text-anchor="start" font-weight="bold">PROVISIONAL</text>
+<text x="32" y="729" font-size="10" fill="#b03a2e" text-anchor="start">2 races only</text>
+<text x="122" y="650" font-size="11" fill="#5d6d7e" text-anchor="start" font-weight="bold">UPWIND</text>
+<text x="122" y="678" font-size="28" fill="#172539" text-anchor="start" font-weight="bold">48°</text>
+<text x="172" y="662" font-size="11" fill="#8e44ad" text-anchor="start" font-weight="bold">L</text>
+<text x="186" y="678" font-size="24" fill="#8e44ad" text-anchor="start" font-weight="bold">7.9 kn</text>
+<text x="282" y="678" font-size="15" fill="#172539" text-anchor="start">VMG 5.3 kn</text>
+<text x="550" y="678" font-size="13" fill="#5d6d7e" text-anchor="end">tack 97°</text>
+<text x="122" y="697" font-size="12" fill="#172539" text-anchor="start">pinch 46°: -0.1 kn, VMG +0.13 · foot 50°: +0.1 kn, VMG -0.15</text>
+<text x="122" y="713" font-size="11" fill="#5d6d7e" text-anchor="start">pays: S pinch to 46° (VMG +0.18) · P pinch to 45° (VMG +0.19)</text>
+<text x="122" y="730" font-size="11" fill="#5d6d7e" text-anchor="start" font-weight="bold">DOWNWIND</text>
+<text x="122" y="758" font-size="28" fill="#172539" text-anchor="start" font-weight="bold">147°</text>
+<text x="204" y="758" font-size="24" fill="#8e44ad" text-anchor="start" font-weight="bold">14.1 kn</text>
+<text x="300" y="758" font-size="15" fill="#172539" text-anchor="start">VMG 11.8 kn</text>
+<text x="550" y="758" font-size="13" fill="#5d6d7e" text-anchor="end">gybe 66°</text>
+<text x="122" y="777" font-size="12" fill="#172539" text-anchor="start">hotter 145°: -0.2 kn, VMG -0.42 · deeper 149°: not searched</text>
+<text x="122" y="793" font-size="11" fill="#5d6d7e" text-anchor="start">pays: S hold 140° · P hold 154°</text>
+<text x="20" y="814" font-size="11" fill="#8e44ad" text-anchor="start">18 kn: provisional, 2 races only (R1, R2)</text>
+<text x="20" y="830" font-size="11" fill="#5d6d7e" text-anchor="start">L: lead boats' average angle; the speed curve alone prefers a narrower angle.</text>
+<text x="20" y="846" font-size="11" fill="#5d6d7e" text-anchor="start">foot/pinch: 2° wider/narrower upwind · deeper/hotter: 2° wider/narrower downwind.</text>
+<text x="20" y="894" font-size="11" fill="#5d6d7e" text-anchor="start">not searched: outside the range the optimum was searched in.</text>
+<text x="20" y="862" font-size="11" fill="#5d6d7e" text-anchor="start">Speeds are through the water (tidal current removed); VMG = speed × cos(angle).</text>
+<text x="20" y="878" font-size="11" fill="#5d6d7e" text-anchor="start">Upwind curve too flat to trust ± trade-offs; see plan/polar-notes.md.</text>
+</svg>

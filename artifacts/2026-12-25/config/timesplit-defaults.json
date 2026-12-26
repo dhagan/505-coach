@@ -1,0 +1,6 @@
+{
+  "schema_version": "timesplit-config-1",
+  "minimum_coverage": 0.98,
+  "minimum_group": 5,
+  "clear_errors": 2
+}

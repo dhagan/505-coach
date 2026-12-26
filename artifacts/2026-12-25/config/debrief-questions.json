@@ -1,0 +1,189 @@
+{
+  "schema_version": "debrief-questions-1",
+  "questions": [
+    {
+      "id": "R1",
+      "question": "Result: place and time behind winner, then place and gap at each mark"
+    },
+    {
+      "id": "R2",
+      "question": "Start"
+    },
+    {
+      "id": "R3",
+      "question": "First two minutes"
+    },
+    {
+      "id": "R4",
+      "question": "First beat"
+    },
+    {
+      "id": "R5",
+      "question": "Top of the cone"
+    },
+    {
+      "id": "R6",
+      "question": "Mark roundings"
+    },
+    {
+      "id": "R7",
+      "question": "Upwind"
+    },
+    {
+      "id": "R8",
+      "question": "Downwind"
+    },
+    {
+      "id": "R9",
+      "question": "Maneuvers: our tacks and gybes"
+    },
+    {
+      "id": "L1",
+      "question": "Did they gate early or late?"
+    },
+    {
+      "id": "L2",
+      "question": "Which side did they go?"
+    },
+    {
+      "id": "L3",
+      "question": "Where did they make their gains?"
+    },
+    {
+      "id": "L4",
+      "question": "How did they play the top of the cone?"
+    },
+    {
+      "id": "L5",
+      "question": "How many tacks and gybes did they do?"
+    },
+    {
+      "id": "L6",
+      "question": "Which gate did they take?"
+    },
+    {
+      "id": "L7",
+      "question": "Did they go the same way on the second beat as the first?"
+    },
+    {
+      "id": "C1",
+      "question": "How windy was it, and did it build or drop?"
+    },
+    {
+      "id": "C2",
+      "question": "Where was the wind from, and did it shift?"
+    },
+    {
+      "id": "C3",
+      "question": "Which side had more wind?"
+    },
+    {
+      "id": "C4",
+      "question": "What was the tide doing, and which side did it help?"
+    },
+    {
+      "id": "E1",
+      "question": "Were we late, or slow through the gate?"
+    },
+    {
+      "id": "E2",
+      "question": "Did we get rolled?"
+    },
+    {
+      "id": "E3",
+      "question": "Did we have to tack away early?"
+    },
+    {
+      "id": "E4",
+      "question": "Did we sail the headers?"
+    },
+    {
+      "id": "E5",
+      "question": "Did we tack too much?"
+    },
+    {
+      "id": "E6",
+      "question": "Did we bang a corner?"
+    },
+    {
+      "id": "E7",
+      "question": "Were we too low, or pinching?"
+    },
+    {
+      "id": "E8",
+      "question": "Did we overstand?"
+    },
+    {
+      "id": "E9",
+      "question": "Did we come in with extra tacks to do?"
+    },
+    {
+      "id": "E10",
+      "question": "Were we wide in or slow out?"
+    },
+    {
+      "id": "E11",
+      "question": "Did we take the wrong gate?"
+    },
+    {
+      "id": "E12",
+      "question": "Were we too high or too low?"
+    },
+    {
+      "id": "E13",
+      "question": "Did we gybe too much?"
+    },
+    {
+      "id": "E14",
+      "question": "Did we go the wrong way?"
+    },
+    {
+      "id": "E15",
+      "question": "Did we have any slow tacks or gybes?"
+    },
+    {
+      "id": "E16",
+      "question": "Which mistake hurt most?"
+    },
+    {
+      "id": "E17",
+      "question": "How do we fix it?"
+    },
+    {
+      "id": "H1",
+      "question": "Which mistakes keep coming back?"
+    },
+    {
+      "id": "H2",
+      "question": "Which one costs us the most?"
+    },
+    {
+      "id": "H3",
+      "question": "Are we getting better or worse at it?"
+    },
+    {
+      "id": "H4",
+      "question": "What do we do well every time?"
+    },
+    {
+      "id": "H5",
+      "question": "What should we practice next?"
+    },
+    {
+      "id": "P1",
+      "question": "What are the leading fleet's target speed, sailing angle and VMG for the wind, upwind and downwind?"
+    },
+    {
+      "id": "P2",
+      "question": "What speed and VMG change should we expect if we sail 1, 2 or 3 degrees higher or lower?"
+    },
+    {
+      "id": "P3",
+      "question": "How did our steady port and starboard sailing compare with the relevant targets?"
+    },
+    {
+      "id": "P4",
+      "question": "How reliable are these targets, and which wind bands, angles and tacks are unsupported?"
+    }
+  ]
+}

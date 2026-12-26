@@ -1,0 +1,11 @@
+{
+  "schema_version": "legs-config-1",
+  "mark_passage_radius_m": 60,
+  "same_passage_window_s": 60,
+  "line_endpoint_tolerance_m": 15,
+  "minimum_line_length_m": 15,
+  "minimum_crossing_speed_mps": 0.5,
+  "earliest_share": 0.6,
+  "latest_share": 1.75,
+  "minimum_fleet": 10
+}

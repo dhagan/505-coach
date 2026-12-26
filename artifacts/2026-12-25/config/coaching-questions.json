@@ -1,0 +1,262 @@
+{
+ "schema_version": "coaching-questions-1",
+ "groups": [
+  {
+   "id": "result",
+   "title": "How did the race go?",
+   "questions": [
+    {
+     "id": "where-lost",
+     "text": "Which legs cost us the most time against the top boats?",
+     "tasks": [
+      "T13a",
+      "T24"
+     ],
+     "view": "legs"
+    },
+    {
+     "id": "why-lost",
+     "text": "Was it speed, extra distance or turns that cost us?",
+     "tasks": [
+      "T13a",
+      "T23",
+      "T24"
+     ],
+     "view": "legs"
+    },
+    {
+     "id": "places",
+     "text": "Where did we gain and lose places?",
+     "tasks": [
+      "T25"
+     ],
+     "view": "legs"
+    }
+   ]
+  },
+  {
+   "id": "start",
+   "title": "Did we start well?",
+   "questions": [
+    {
+     "id": "start-time-place",
+     "text": "Did we start at the right time and the right place on the gate?",
+     "tasks": [
+      "T26"
+     ],
+     "view": "start"
+    },
+    {
+     "id": "start-speed",
+     "text": "Were we at full speed when we crossed?",
+     "tasks": [
+      "T26"
+     ],
+     "view": "start"
+    },
+    {
+     "id": "start-lane",
+     "text": "One and two minutes later, were we still level with the boats that started near us?",
+     "tasks": [
+      "T26"
+     ],
+     "view": "start"
+    },
+    {
+     "id": "first-tack",
+     "text": "Did our first tack help us or hurt us?",
+     "tasks": [
+      "T26",
+      "T29"
+     ],
+     "view": "start"
+    }
+   ]
+  },
+  {
+   "id": "way",
+   "title": "Did we go the right way upwind?",
+   "questions": [
+    {
+     "id": "side",
+     "text": "Which side of the beat paid, and were we on it?",
+     "tasks": [
+      "T29"
+     ],
+     "view": "tacks"
+    },
+    {
+     "id": "long-tack",
+     "text": "Did we sail the long tack first?",
+     "tasks": [
+      "T29"
+     ],
+     "view": "tacks"
+    },
+    {
+     "id": "headers",
+     "text": "How long did we sail on headers?",
+     "tasks": [
+      "T27"
+     ],
+     "view": "tacks"
+    },
+    {
+     "id": "shift-response",
+     "text": "When the wind shifted, did we tack sooner or later than the top boats?",
+     "tasks": [
+      "T27",
+      "T11c"
+     ],
+     "view": "tacks"
+    },
+    {
+     "id": "tack-count",
+     "text": "Did we tack more often than the top boats?",
+     "tasks": [
+      "T23"
+     ],
+     "view": "tacks"
+    }
+   ]
+  },
+  {
+   "id": "top",
+   "title": "How did we handle the top of the beat?",
+   "questions": [
+    {
+     "id": "overstood",
+     "text": "How many times did we overstand, and for how long?",
+     "tasks": [
+      "T28"
+     ],
+     "view": "tacks"
+    },
+    {
+     "id": "top-approach",
+     "text": "In the last 300 to 400 metres, did we come in from the left or the right, and did it pay?",
+     "tasks": [
+      "T34"
+     ],
+     "view": "tacks"
+    }
+   ]
+  },
+  {
+   "id": "speed",
+   "title": "Were we fast enough upwind?",
+   "questions": [
+    {
+     "id": "up-speed",
+     "text": "Upwind, were we as fast as the top boats?",
+     "tasks": [
+      "T22"
+     ],
+     "view": "tacks"
+    },
+    {
+     "id": "up-angle",
+     "text": "Did we point higher or lower than them, and did it pay?",
+     "tasks": [
+      "T22"
+     ],
+     "view": "tacks"
+    },
+    {
+     "id": "weak-tack",
+     "text": "Are we weaker on one tack?",
+     "tasks": [
+      "T22",
+      "T33"
+     ],
+     "view": "tacks"
+    },
+    {
+     "id": "steady-speed",
+     "text": "Did we hold our speed, or fade through the leg?",
+     "tasks": [
+      "T31"
+     ],
+     "view": "legs"
+    }
+   ]
+  },
+  {
+   "id": "down",
+   "title": "How did we do downwind?",
+   "questions": [
+    {
+     "id": "down-angle",
+     "text": "Did we sail the right angle downwind: too high, or too low?",
+     "tasks": [
+      "T22"
+     ],
+     "view": "tacks"
+    },
+    {
+     "id": "down-way",
+     "text": "Did we gybe at the right times and pick the side that paid?",
+     "tasks": [
+      "T27",
+      "T29"
+     ],
+     "view": "legs"
+    },
+    {
+     "id": "gate-mark",
+     "text": "Which gate mark did we choose, and was it the better one?",
+     "tasks": [
+      "T34"
+     ],
+     "view": "legs"
+    }
+   ]
+  },
+  {
+   "id": "turns",
+   "title": "What did our turns and roundings cost?",
+   "questions": [
+    {
+     "id": "tack-cost",
+     "text": "What did each tack cost us, and which was the worst?",
+     "tasks": [
+      "T23"
+     ],
+     "view": "maneuvers"
+    },
+    {
+     "id": "gybe-cost",
+     "text": "What did each gybe cost us?",
+     "tasks": [
+      "T23"
+     ],
+     "view": "maneuvers"
+    },
+    {
+     "id": "rounding",
+     "text": "Did we go into and come out of each mark well?",
+     "tasks": [
+      "T23",
+      "T34"
+     ],
+     "view": "maneuvers"
+    }
+   ]
+  },
+  {
+   "id": "next",
+   "title": "What do we work on next?",
+   "questions": [
+    {
+     "id": "practise",
+     "text": "What one or two things should we practise, and do they show up in every race?",
+     "tasks": [
+      "T14a",
+      "T33"
+     ],
+     "view": null
+    }
+   ]
+  }
+ ]
+}

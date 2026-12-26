@@ -1,0 +1,10 @@
+{
+  "schema_version": "conditions-config-1",
+  "maximum_report_gap_s": 180,
+  "steady_change_kn": 2,
+  "station_fleet_difference_deg": 30,
+  "maximum_mark_gap_s": 300,
+  "side_offset_share": 0.25,
+  "side_gap_kn": 0.1,
+  "grid_reach_diagonals": 0.75
+}

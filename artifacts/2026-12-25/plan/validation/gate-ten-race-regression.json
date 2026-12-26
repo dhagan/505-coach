@@ -1,0 +1,365 @@
+{
+  "schema_version": "gate-regression-1",
+  "config_sha256": "fe34e4abbf69636c1f25016a3a90ef0144030a7b8f96f3ddd60fc630df0f2e48",
+  "results": [
+    {
+      "race": "Race 1",
+      "viewer_signal_utc": "2026-07-06T12:13:00.000Z",
+      "source": {
+        "repo": "dhagan/hayling-vpp",
+        "commit": "dd70f52e3bc7a1ba9e2ed90172dd7fdf267b859c",
+        "path": "tractrac/data/WC-Hayling-2026/race1-course-with-splits/course.json",
+        "git_blob_sha1": "7a5b48a3126236da836046b7e14336fbe5d653b4",
+        "capture": "2026-11-25T20:34:09.716546+00:00",
+        "viewer_url": "https://live.tractrac.com/viewer/index.html?target=https://em.liveserver1.tractrac.com/events/2f630e20-fa12-013e-aa84-04421a259aad/races/a656b180-5787-013f-c3b9-04421a259aad.json",
+        "meaning": "normal viewer race JSON and viewer-decoded replay model; not an official export"
+      },
+      "course_window_sha256": "650f1dd429627f5273f2e4c5dd0f3f057a478394afb5ee5aa734ab2a85d9c1a5",
+      "signal_utc_us": 1783339980000000,
+      "status": "estimated_tracked_limit_passage",
+      "utc_us": 1783339922164170,
+      "separation_m": 2.77637857899495,
+      "departure_distance_m": 92.18409268025545,
+      "bracket_us": [
+        1783339921000000,
+        1783339924000000
+      ],
+      "guard_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:09fa14f0-5785-013f-c1a8-04421a259aad",
+      "limit_source_id": "7a5b48a3126236da836046b7e14336fbe5d653b4:d8e228b0-5783-013f-bffd-04421a259aad",
+      "guard_ordinals": [
+        123,
+        124
+      ],
+      "limit_ordinals": [
+        109,
+        110
+      ],
+      "supported_fraction": 1.0,
+      "opening_offset_s": -57.83583
+    },
+    {
+      "race": "Race 2",
+      "viewer_signal_utc": "2026-07-06T13:47:00.000Z",
+      "source": {
+        "repo": "dhagan/hayling-vpp",
+        "commit": "dd70f52e3bc7a1ba9e2ed90172dd7fdf267b859c",
+        "path": "tractrac/data/WC-Hayling-2026/race2-course/course.json",
+        "git_blob_sha1": "0b25835eef53afb55f1c9627cb913bcbe7f49509",
+        "capture": "2026-11-26T16:24:05.852053+00:00",
+        "viewer_url": "https://live.tractrac.com/viewer/index.html?target=https://em.liveserver1.tractrac.com/events/2f630e20-fa12-013e-aa84-04421a259aad/races/42f4ed00-5b57-013f-149e-04421a259aad.json",
+        "meaning": "normal viewer race JSON and viewer-decoded replay model; not an official export"
+      },
+      "course_window_sha256": "ead990b959cd5d8112669aec0699d30e58765fdea299e1afc150debb25a18e44",
+      "signal_utc_us": 1783345620000000,
+      "status": "estimated_tracked_limit_passage",
+      "utc_us": 1783345627561844,
+      "separation_m": 7.440667684880232,
+      "departure_distance_m": 157.6238483690966,
+      "bracket_us": [
+        1783345627000000,
+        1783345630000000
+      ],
+      "guard_source_id": "0b25835eef53afb55f1c9627cb913bcbe7f49509:09fa14f0-5785-013f-c1a8-04421a259aad",
+      "limit_source_id": "0b25835eef53afb55f1c9627cb913bcbe7f49509:d8e228b0-5783-013f-bffd-04421a259aad",
+      "guard_ordinals": [
+        105,
+        106
+      ],
+      "limit_ordinals": [
+        92,
+        93
+      ],
+      "supported_fraction": 1.0,
+      "opening_offset_s": 7.561844
+    },
+    {
+      "race": "Race 3",
+      "viewer_signal_utc": "2026-07-07T12:00:00.000Z",
+      "source": {
+        "repo": "dhagan/hayling-vpp",
+        "commit": "dd70f52e3bc7a1ba9e2ed90172dd7fdf267b859c",
+        "path": "tractrac/data/WC-Hayling-2026/race3-course/course.json",
+        "git_blob_sha1": "9d1ec8b171dde1c5fb9c92821b7bb51ce707db7b",
+        "capture": "2026-11-26T16:24:40.842097+00:00",
+        "viewer_url": "https://live.tractrac.com/viewer/index.html?target=https://em.liveserver1.tractrac.com/events/2f630e20-fa12-013e-aa84-04421a259aad/races/86c7daf0-5c18-013f-1fc2-04421a259aad.json",
+        "meaning": "normal viewer race JSON and viewer-decoded replay model; not an official export"
+      },
+      "course_window_sha256": "df9ef4ce3852d54a959a49ab7c9f9dc8a44279094e6abf71df398110f9011f5b",
+      "signal_utc_us": 1783425600000000,
+      "status": "estimated_tracked_limit_passage",
+      "utc_us": 1783425604477466,
+      "separation_m": 4.30287852197775,
+      "departure_distance_m": 97.90000274690935,
+      "bracket_us": [
+        1783425603000000,
+        1783425605000000
+      ],
+      "guard_source_id": "9d1ec8b171dde1c5fb9c92821b7bb51ce707db7b:09fa14f0-5785-013f-c1a8-04421a259aad",
+      "limit_source_id": "9d1ec8b171dde1c5fb9c92821b7bb51ce707db7b:d8e228b0-5783-013f-bffd-04421a259aad",
+      "guard_ordinals": [
+        291,
+        292
+      ],
+      "limit_ordinals": [
+        290,
+        291
+      ],
+      "supported_fraction": 1.0,
+      "opening_offset_s": 4.477466
+    },
+    {
+      "race": "Race 4",
+      "viewer_signal_utc": "2026-07-07T13:35:00.000Z",
+      "source": {
+        "repo": "dhagan/hayling-vpp",
+        "commit": "dd70f52e3bc7a1ba9e2ed90172dd7fdf267b859c",
+        "path": "tractrac/data/WC-Hayling-2026/race4-course/course.json",
+        "git_blob_sha1": "2569b238892c07b7054314ceb7872d5cdda1878f",
+        "capture": "2026-11-26T16:27:19.755192+00:00",
+        "viewer_url": "https://live.tractrac.com/viewer/index.html?target=https://em.liveserver1.tractrac.com/events/2f630e20-fa12-013e-aa84-04421a259aad/races/5caeccf0-5c1d-013f-2416-04421a259aad.json",
+        "meaning": "normal viewer race JSON and viewer-decoded replay model; not an official export"
+      },
+      "course_window_sha256": "f0660c7312938b90a9333dc5c7a561b0537859f27304fefa4f3b81657bc3d266",
+      "signal_utc_us": 1783431300000000,
+      "status": "estimated_tracked_limit_passage",
+      "utc_us": 1783431304936722,
+      "separation_m": 4.583871835536842,
+      "departure_distance_m": 106.49886514184186,
+      "bracket_us": [
+        1783431303000000,
+        1783431305000000
+      ],
+      "guard_source_id": "2569b238892c07b7054314ceb7872d5cdda1878f:09fa14f0-5785-013f-c1a8-04421a259aad",
+      "limit_source_id": "2569b238892c07b7054314ceb7872d5cdda1878f:d8e228b0-5783-013f-bffd-04421a259aad",
+      "guard_ordinals": [
+        152,
+        153
+      ],
+      "limit_ordinals": [
+        165,
+        166
+      ],
+      "supported_fraction": 1.0,
+      "opening_offset_s": 4.936722
+    },
+    {
+      "race": "Race 5",
+      "viewer_signal_utc": "2026-07-08T12:51:00.000Z",
+      "source": {
+        "repo": "dhagan/hayling-vpp",
+        "commit": "dd70f52e3bc7a1ba9e2ed90172dd7fdf267b859c",
+        "path": "tractrac/data/WC-Hayling-2026/race5-course/course.json",
+        "git_blob_sha1": "95bc904d3985a9fc9ec236fce49b9ea119c4c969",
+        "capture": "2026-11-26T16:27:45.916315+00:00",
+        "viewer_url": "https://live.tractrac.com/viewer/index.html?target=https://em.liveserver1.tractrac.com/events/2f630e20-fa12-013e-aa84-04421a259aad/races/8a535110-5cd5-013f-6466-04421a259aad.json",
+        "meaning": "normal viewer race JSON and viewer-decoded replay model; not an official export"
+      },
+      "course_window_sha256": "aee0e4f42768feaee54125d953dc034b9225b3cae8ccd56c928d1342c1cc3c46",
+      "signal_utc_us": 1783515060000000,
+      "status": "estimated_tracked_limit_passage",
+      "utc_us": 1783515066588608,
+      "separation_m": 4.852523194771332,
+      "departure_distance_m": 74.09433442277839,
+      "bracket_us": [
+        1783515065000000,
+        1783515067000000
+      ],
+      "guard_source_id": "95bc904d3985a9fc9ec236fce49b9ea119c4c969:09fa14f0-5785-013f-c1a8-04421a259aad",
+      "limit_source_id": "95bc904d3985a9fc9ec236fce49b9ea119c4c969:d8e228b0-5783-013f-bffd-04421a259aad",
+      "guard_ordinals": [
+        86,
+        87
+      ],
+      "limit_ordinals": [
+        94,
+        95
+      ],
+      "supported_fraction": 1.0,
+      "opening_offset_s": 6.588608
+    },
+    {
+      "race": "Race 6",
+      "viewer_signal_utc": "2026-07-10T12:23:00.000Z",
+      "source": {
+        "repo": "dhagan/hayling-vpp",
+        "commit": "dd70f52e3bc7a1ba9e2ed90172dd7fdf267b859c",
+        "path": "tractrac/data/WC-Hayling-2026/race6-course/course.json",
+        "git_blob_sha1": "522e21a8292aaffaf43b883ca3e59c9ad365e13e",
+        "capture": "2026-11-26T16:28:13.396163+00:00",
+        "viewer_url": "https://live.tractrac.com/viewer/index.html?target=https://em.liveserver1.tractrac.com/events/2f630e20-fa12-013e-aa84-04421a259aad/races/8bc6c570-5cd5-013f-6522-04421a259aad.json",
+        "meaning": "normal viewer race JSON and viewer-decoded replay model; not an official export"
+      },
+      "course_window_sha256": "9ac620da73fae40c4681118d70d35310965ddce71af7602e292a7992b4aa0b3a",
+      "status": "signal_outside_tracking_interval",
+      "signal_utc_us": 1783686180000000,
+      "recovery": {
+        "status": "track_only_recovery_candidate",
+        "tracking_start_utc": "2026-07-08T14:17:37.000Z",
+        "search_s": 900,
+        "course_window_sha256": "960e241fa4c4c8ccc3971776e65e03c2a2308674314de47ecb92c4279daa7b2d",
+        "passage": {
+          "status": "estimated_tracked_limit_passage",
+          "utc_us": 1783520581681724,
+          "separation_m": 3.6984878392094482,
+          "departure_distance_m": 96.32791230102217,
+          "bracket_us": [
+            1783520581000000,
+            1783520582000000
+          ],
+          "guard_source_id": "522e21a8292aaffaf43b883ca3e59c9ad365e13e:09fa14f0-5785-013f-c1a8-04421a259aad",
+          "limit_source_id": "522e21a8292aaffaf43b883ca3e59c9ad365e13e:d8e228b0-5783-013f-bffd-04421a259aad",
+          "guard_ordinals": [
+            109,
+            110
+          ],
+          "limit_ordinals": [
+            118,
+            119
+          ],
+          "supported_fraction": 0.9988888888888889
+        },
+        "warning": "Contradictory original viewer timestamp retained; recovered time is geometric, not official."
+      }
+    },
+    {
+      "race": "Race 7",
+      "viewer_signal_utc": "2026-07-10T12:12:00.000Z",
+      "source": {
+        "repo": "dhagan/hayling-vpp",
+        "commit": "dd70f52e3bc7a1ba9e2ed90172dd7fdf267b859c",
+        "path": "tractrac/data/WC-Hayling-2026/race7-course/course.json",
+        "git_blob_sha1": "02aabee9a31db5c91deefaa687711a09558afd10",
+        "capture": "2026-11-26T16:28:47.954856+00:00",
+        "viewer_url": "https://live.tractrac.com/viewer/index.html?target=https://em.liveserver1.tractrac.com/events/2f630e20-fa12-013e-aa84-04421a259aad/races/fb32e340-5e79-013f-3a64-04421a259aad.json",
+        "meaning": "normal viewer race JSON and viewer-decoded replay model; not an official export"
+      },
+      "course_window_sha256": "1c2fb0eca82a9df2f865e724a75f5ecccd08de4b0d30fd64c0db9b859e633bb2",
+      "signal_utc_us": 1783685520000000,
+      "status": "estimated_tracked_limit_passage",
+      "utc_us": 1783685524381044,
+      "separation_m": 3.336166686419156,
+      "departure_distance_m": 73.15603084444619,
+      "bracket_us": [
+        1783685524000000,
+        1783685525000000
+      ],
+      "guard_source_id": "02aabee9a31db5c91deefaa687711a09558afd10:09fa14f0-5785-013f-c1a8-04421a259aad",
+      "limit_source_id": "02aabee9a31db5c91deefaa687711a09558afd10:d8e228b0-5783-013f-bffd-04421a259aad",
+      "guard_ordinals": [
+        104,
+        105
+      ],
+      "limit_ordinals": [
+        96,
+        97
+      ],
+      "supported_fraction": 1.0,
+      "opening_offset_s": 4.381044
+    },
+    {
+      "race": "Race 8",
+      "viewer_signal_utc": "2026-07-10T14:04:00.000Z",
+      "source": {
+        "repo": "dhagan/hayling-vpp",
+        "commit": "dd70f52e3bc7a1ba9e2ed90172dd7fdf267b859c",
+        "path": "tractrac/data/WC-Hayling-2026/race8-course/course.json",
+        "git_blob_sha1": "6ac36fecb8f326875325a085d3e8958586cd9a14",
+        "capture": "2026-11-26T16:29:26.323173+00:00",
+        "viewer_url": "https://live.tractrac.com/viewer/index.html?target=https://em.liveserver1.tractrac.com/events/2f630e20-fa12-013e-aa84-04421a259aad/races/6f14a810-5e7a-013f-3b32-04421a259aad.json",
+        "meaning": "normal viewer race JSON and viewer-decoded replay model; not an official export"
+      },
+      "course_window_sha256": "6c984d834c776a472e8f3e4ad915458ba5bf571d333ef4d966315966589c8d5f",
+      "signal_utc_us": 1783692240000000,
+      "status": "estimated_tracked_limit_passage",
+      "utc_us": 1783692238217155,
+      "separation_m": 1.7255936047448805,
+      "departure_distance_m": 81.15109828494644,
+      "bracket_us": [
+        1783692237000000,
+        1783692239000000
+      ],
+      "guard_source_id": "6ac36fecb8f326875325a085d3e8958586cd9a14:09fa14f0-5785-013f-c1a8-04421a259aad",
+      "limit_source_id": "6ac36fecb8f326875325a085d3e8958586cd9a14:d8e228b0-5783-013f-bffd-04421a259aad",
+      "guard_ordinals": [
+        76,
+        77
+      ],
+      "limit_ordinals": [
+        69,
+        70
+      ],
+      "supported_fraction": 1.0,
+      "opening_offset_s": -1.782845
+    },
+    {
+      "race": "Race 9",
+      "viewer_signal_utc": "2026-07-11T11:29:00.000Z",
+      "source": {
+        "repo": "dhagan/hayling-vpp",
+        "commit": "dd70f52e3bc7a1ba9e2ed90172dd7fdf267b859c",
+        "path": "tractrac/data/WC-Hayling-2026/race9-course/course.json",
+        "git_blob_sha1": "cde0f7c60bfec4e4f18b765cdf5d9c8def3672b9",
+        "capture": "2026-11-26T16:30:00.771459+00:00",
+        "viewer_url": "https://live.tractrac.com/viewer/index.html?target=https://em.liveserver1.tractrac.com/events/2f630e20-fa12-013e-aa84-04421a259aad/races/ec9019e0-5f3a-013f-4c44-04421a259aad.json",
+        "meaning": "normal viewer race JSON and viewer-decoded replay model; not an official export"
+      },
+      "course_window_sha256": "800712dbfc2c529fd80e21f31611eacb2311b2e1e559693014ed7ecdf009aa34",
+      "signal_utc_us": 1783769340000000,
+      "status": "estimated_tracked_limit_passage",
+      "utc_us": 1783769342633403,
+      "separation_m": 2.8672072709548955,
+      "departure_distance_m": 92.21120092101417,
+      "bracket_us": [
+        1783769341000000,
+        1783769343000000
+      ],
+      "guard_source_id": "cde0f7c60bfec4e4f18b765cdf5d9c8def3672b9:09fa14f0-5785-013f-c1a8-04421a259aad",
+      "limit_source_id": "cde0f7c60bfec4e4f18b765cdf5d9c8def3672b9:d8e228b0-5783-013f-bffd-04421a259aad",
+      "guard_ordinals": [
+        129,
+        130
+      ],
+      "limit_ordinals": [
+        106,
+        107
+      ],
+      "supported_fraction": 1.0,
+      "opening_offset_s": 2.633403
+    },
+    {
+      "race": "Race 10",
+      "viewer_signal_utc": "2026-07-11T13:10:00.000Z",
+      "source": {
+        "repo": "dhagan/hayling-vpp",
+        "commit": "dd70f52e3bc7a1ba9e2ed90172dd7fdf267b859c",
+        "path": "tractrac/data/WC-Hayling-2026/race10-course/course.json",
+        "git_blob_sha1": "fd56a8828d6b738ddce85e62bd3e2f84a3e94fbc",
+        "capture": "2026-11-26T16:30:27.217683+00:00",
+        "viewer_url": "https://live.tractrac.com/viewer/index.html?target=https://em.liveserver1.tractrac.com/events/2f630e20-fa12-013e-aa84-04421a259aad/races/ee3fc440-5f3a-013f-4cff-04421a259aad.json",
+        "meaning": "normal viewer race JSON and viewer-decoded replay model; not an official export"
+      },
+      "course_window_sha256": "8596dbe8ac97e44583d4e832162f4e9226b1ad3f3df0de9a8596ecf372437466",
+      "signal_utc_us": 1783775400000000,
+      "status": "estimated_tracked_limit_passage",
+      "utc_us": 1783775398946756,
+      "separation_m": 0.6588760225028887,
+      "departure_distance_m": 97.3666343853334,
+      "bracket_us": [
+        1783775398000000,
+        1783775399000000
+      ],
+      "guard_source_id": "fd56a8828d6b738ddce85e62bd3e2f84a3e94fbc:09fa14f0-5785-013f-c1a8-04421a259aad",
+      "limit_source_id": "fd56a8828d6b738ddce85e62bd3e2f84a3e94fbc:d8e228b0-5783-013f-bffd-04421a259aad",
+      "guard_ordinals": [
+        135,
+        136
+      ],
+      "limit_ordinals": [
+        130,
+        131
+      ],
+      "supported_fraction": 1.0,
+      "opening_offset_s": -1.053244
+    }
+  ]
+}

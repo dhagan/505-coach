@@ -1,0 +1,104 @@
+{
+  "schema_version": "observation-storage-benchmark-1",
+  "tracks": 91,
+  "fixes": 155842,
+  "edges": 155754,
+  "warm_repetitions": 5,
+  "reopen_repetitions": 3,
+  "parity": "exact logical rows match",
+  "backends": {
+    "parquet_arrow": {
+      "build_seconds": 1.07068541000001,
+      "artifact_bytes": 6828150,
+      "queries": {
+        "fix": {
+          "rows": 1,
+          "warm_median_ms": 5.949192000002768,
+          "reopen_median_ms": 6.289299999934883
+        },
+        "window": {
+          "rows": 3413,
+          "warm_median_ms": 33.117657000047984,
+          "reopen_median_ms": 29.426909999983764
+        },
+        "gaps": {
+          "rows": 210,
+          "warm_median_ms": 13.759817000050134,
+          "reopen_median_ms": 11.47092199994404
+        },
+        "trace": {
+          "rows": 40,
+          "warm_median_ms": 15.331031999949118,
+          "reopen_median_ms": 12.475532000053136
+        }
+      },
+      "memory": {
+        "baseline_rss_kib": 14612,
+        "baseline_peak_rss_kib": 14612,
+        "query_process_peak_rss_kib": 190356
+      }
+    },
+    "indexed_sqlite": {
+      "build_seconds": 1.4241985160000468,
+      "artifact_bytes": 36466688,
+      "queries": {
+        "fix": {
+          "rows": 1,
+          "warm_median_ms": 0.007363999998233339,
+          "reopen_median_ms": 0.1646110000592671
+        },
+        "window": {
+          "rows": 3413,
+          "warm_median_ms": 28.225997999925312,
+          "reopen_median_ms": 25.046617000043625
+        },
+        "gaps": {
+          "rows": 210,
+          "warm_median_ms": 0.6440020000582081,
+          "reopen_median_ms": 0.9544329999471302
+        },
+        "trace": {
+          "rows": 40,
+          "warm_median_ms": 0.2684319999843865,
+          "reopen_median_ms": 0.5998359999921377
+        }
+      },
+      "memory": {
+        "baseline_rss_kib": 14612,
+        "baseline_peak_rss_kib": 14612,
+        "query_process_peak_rss_kib": 18176
+      }
+    },
+    "nested_json": {
+      "build_seconds": 3.8679690579999715,
+      "artifact_bytes": 45930584,
+      "queries": {
+        "fix": {
+          "rows": 1,
+          "warm_median_ms": 0.8508460000484774,
+          "reopen_median_ms": 1703.5669479998887
+        },
+        "window": {
+          "rows": 3413,
+          "warm_median_ms": 164.94207200003075,
+          "reopen_median_ms": 943.4232839998913
+        },
+        "gaps": {
+          "rows": 210,
+          "warm_median_ms": 144.30097099989325,
+          "reopen_median_ms": 1011.0594190000484
+        },
+        "trace": {
+          "rows": 40,
+          "warm_median_ms": 2.8356089999306278,
+          "reopen_median_ms": 890.2084660001037
+        }
+      },
+      "memory": {
+        "baseline_rss_kib": 14608,
+        "baseline_peak_rss_kib": 14608,
+        "query_process_peak_rss_kib": 191160
+      }
+    }
+  }
+}

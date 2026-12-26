@@ -1,0 +1,10 @@
+{
+  "schema_version": "straightline-config-1",
+  "block_s": 60,
+  "block_minimum_support_s": 30,
+  "minimum_peers": 3,
+  "minimum_blocks_per_side": 5,
+  "minimum_tacks_per_side": 3,
+  "minimum_gap_mps": 0.1,
+  "minimum_gap_in_errors": 3.5
+}
