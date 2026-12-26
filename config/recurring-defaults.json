@@ -1,0 +1,7 @@
+{
+  "schema_version": "recurring-config-1",
+  "minimum_days": 2,
+  "minimum_events": 3,
+  "practice_maximum": 2,
+  "rejected_topics": []
+}

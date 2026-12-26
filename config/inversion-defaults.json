@@ -1,0 +1,5 @@
+{
+  "schema_version": "inversion-config-1",
+  "leaders_needed": 5,
+  "places_below_average": 10
+}
