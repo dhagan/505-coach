@@ -149,6 +149,145 @@ def station_wind(raw, *, source, station, date_local, offset_minutes, station_po
             "sampling": "original_station_report_times_only_no_interpolation", "rows": rows}
 
 
+def race_day(folder, start_us, end_us, slack_us):
+    """The wind and tide files with readings during the race. Returns (files, what was left out).
+
+    Files are chosen by the times inside them, never by their names. Each is (path, contents).
+    """
+    found, left_out, stations = [], [], set()
+    for path in sorted(Path(folder).glob("*.json")):
+        try:
+            made = json.loads(path.read_text(encoding="utf-8"))
+            if made.get("schema_version") != SCHEMA_VERSION:
+                raise ValueError
+            during = any(start_us - slack_us <= utc_us(r["utc"]) <= end_us + slack_us for r in made["rows"])
+            station = made.get("station")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            left_out.append(f"{path.name} is not a wind or tide file made by coach.environment_batch")
+            continue
+        if not during:
+            continue
+        if station and station in stations:
+            left_out.append(f"{path.name} is a second {station} file for the same race")
+            continue
+        stations.add(station)
+        found.append((path, made))
+    return found, left_out
+
+
+def utc_us(value):
+    return round(datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1e6)
+
+
+def metres(origin, point):
+    """East and north of `origin`, both (latitude, longitude). Good to a few metres over a race course."""
+    return ((point[1] - origin[1]) * 111195 * math.cos(math.radians(origin[0])), (point[0] - origin[0]) * 111195)
+
+
+def side_wind_reason(stations, beats):
+    """Why wind on the two sides of the course cannot be compared, or None when both sides were measured.
+
+    `stations` maps a name to its (latitude, longitude) or None. A side counts as measured only by
+    an instrument alongside the beat and no further out than half its length.
+    """
+    if not beats:
+        return "The position of the beats is not known."
+    located, sides = {}, set()
+    for name, at in stations.items():
+        if at is None:
+            continue
+        for beat in beats:
+            east, north = metres(beat["start"], at)
+            length = beat["length_m"]
+            up = tuple(x / length for x in metres(beat["start"], beat["mark"]))
+            along, right = east * up[0] + north * up[1], east * up[1] - north * up[0]
+            off = math.hypot(along - length / 2, right)
+            located[name] = min(off, located.get(name, math.inf))
+            if 0 <= along <= length and abs(right) <= length / 2 and right:
+                sides.add((beat["leg"], "right" if right > 0 else "left"))
+    if any({(b["leg"], "left"), (b["leg"], "right")} <= sides for b in beats):
+        return None
+    need = "This needs wind measured on both sides of the course at the same time."
+    if not located:
+        return need + " No wind station with a known position covered this race."
+    near = min(located, key=lambda n: (located[n], n))
+    return f"{need} The nearest station, {near}, is one point {located[near] / 1000:.1f} km from the middle of the beat."
+
+
+def grid(made):
+    """A tide model's cells, each with its vectors by time, and the diagonal of one grid square."""
+    cells = {}
+    for i, r in enumerate(made["rows"]):
+        if r["null_reason"] is None:
+            cells.setdefault((r["latitude_deg"], r["longitude_deg"]), []).append((utc_us(r["utc"]), r["east_mps"], r["north_mps"], i))
+    lats, lons = (sorted({c[k] for c in cells}) for k in (0, 1))
+    if len(lats) < 2 or len(lons) < 2:
+        return cells, None
+    step = lambda xs: min(b - a for a, b in zip(xs, xs[1:]))
+    return cells, math.hypot(*metres((lats[0], lons[0]), (lats[0] + step(lats), lons[0] + step(lons))))
+
+
+def tide_at(cells, diagonal, interval_us, point, start_us, end_us, reach):
+    """Mean model vector in the nearest cell over a time span, or None when the model does not cover it."""
+    if not cells or diagonal is None:
+        return None
+    cell = min(cells, key=lambda c: (math.hypot(*metres(point, c)), c))
+    away = math.hypot(*metres(point, cell))
+    used = [v for v in cells[cell] if start_us - interval_us / 2 <= v[0] <= end_us + interval_us / 2]
+    # Without a sample near both ends, part of the beat would be guessed.
+    if away > reach * diagonal or not used or used[0][0] > start_us + interval_us / 2 or used[-1][0] < end_us - interval_us / 2 or any(
+            b[0] - a[0] > interval_us for a, b in zip(used, used[1:])):
+        return None
+    return dict(cell=list(cell), away_m=away, samples=[v[3] for v in used],
+                east_kn=sum(v[1] for v in used) / len(used) / KNOT_MPS, north_kn=sum(v[2] for v in used) / len(used) / KNOT_MPS)
+
+
+def beat_tide(models, beat, cfg):
+    """What each tide model says over one beat, and whether it favoured a side.
+
+    `up_kn` is the tide straight upwind: plus helps a boat sailing the beat. A side is called only
+    when its gain is bigger than the models' own disagreement in the middle of the course.
+    """
+    up = tuple(f(math.radians(beat["fleet_from_deg"])) for f in (math.sin, math.cos))
+    line = tuple(x / beat["length_m"] for x in metres(beat["start"], beat["mark"]))
+    lat, lon = ((beat["start"][k] + beat["mark"][k]) / 2 for k in (0, 1))
+    out, off = [], cfg["side_offset_share"] * beat["length_m"]
+    for name, made in models:
+        cells, diagonal = grid(made)
+        interval = made["source_metadata"]["interval_minutes"] * 60 * 10 ** 6
+        places = {}
+        for side, right in (("left", -off), ("middle", 0), ("right", off)):
+            point = (lat - line[0] * right / 111195, lon + line[1] * right / (111195 * math.cos(math.radians(lat))))
+            v = tide_at(cells, diagonal, interval, point, beat["start_us"], beat["end_us"], cfg["grid_reach_diagonals"])
+            if v is None:
+                break
+            places[side] = dict(v, speed_kn=math.hypot(v["east_kn"], v["north_kn"]),
+                                to_deg=math.degrees(math.atan2(v["east_kn"], v["north_kn"])) % 360,
+                                up_kn=v["east_kn"] * up[0] + v["north_kn"] * up[1])
+        if len(places) == 3:
+            out.append(dict(file=name, model=made["source_metadata"]["model"], grid_diagonal_m=diagonal, **places,
+                            right_gain_kn=places["right"]["up_kn"] - places["left"]["up_kn"]))
+    if not out:
+        return dict(status="unknown", side=None, reason="no tide model covers this beat's place and time", models=[])
+    out.sort(key=lambda m: (m["grid_diagonal_m"], m["file"]))
+    best, others = out[0], out[1:]
+    gain, limit = best["right_gain_kn"], cfg["side_gap_kn"]
+    apart = max((abs(m["middle"]["up_kn"] - best["middle"]["up_kn"]) for m in others), default=None)
+    if best["left"]["cell"] == best["right"]["cell"]:
+        side, reason = None, "the model has one value for both sides"
+    elif abs(gain) < limit:
+        side, reason = None, "much the same on both sides"
+    elif apart is None:
+        side, reason = None, "only one model covers it, so the difference between the sides cannot be checked"
+    elif abs(gain) <= apart:
+        side, reason = None, "the models differ from each other by more than the sides do"
+    elif any(m["right_gain_kn"] * gain < 0 and abs(m["right_gain_kn"]) >= limit for m in others):
+        side, reason = None, "the models favour opposite sides"
+    else:
+        side, reason = "right" if gain > 0 else "left", None
+    return dict(status="modelled", side=side, reason=reason, models_apart_kn=apart, models=out)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kind", choices=("current", "wind"))

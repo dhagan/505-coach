@@ -98,8 +98,6 @@ class RaceCase(unittest.TestCase):
         self.course = self.base / "race12-course" / "course.json"
         self.course.write_text(json.dumps(course()))
 
-
-class BuildTest(RaceCase):
     def root(self):
         """A copy of the program, so nothing is written into the real private folder."""
         root = self.base / "app"
@@ -107,6 +105,8 @@ class BuildTest(RaceCase):
             shutil.copytree(pipeline.ROOT / d, root / d, ignore=shutil.ignore_patterns("__pycache__"))
         return root
 
+
+class BuildTest(RaceCase):
     def test_whole_race_without_results_splits_or_manifest(self):
         root, said = self.root(), []
         self.assertEqual(race.find_course(self.tracks), self.course)
@@ -149,6 +149,87 @@ class BuildTest(RaceCase):
         race.report(record, shown, said.append)
         self.assertIn("start time is outside the time the boats were tracked", "\n".join(said))
         self.assertFalse((root / ".private/races/testville-open-2030-race-12/results.html").exists())
+
+
+def weather(folder, day="2030-05-04"):
+    """Two made-up wind stations and two tide models for one day."""
+    folder.mkdir(parents=True, exist_ok=True)
+    clock = lambda step: [f"{day}T{9 + m // 60:02d}:{m % 60:02d}:00Z" for m in range(0, 180, step)]
+    base = dict(schema_version="environment-observations-1", source=dict(repo="made up"))
+    for name, east, speed in (("Pier", 2000, 10.0), ("Fort", 9000, 12.0)):
+        lat, lon = place(east, 0)
+        (folder / f"{name}.json").write_text(json.dumps(dict(
+            base, kind="measured_station_wind", station=name, latitude_deg=lat, longitude_deg=lon,
+            rows=[dict(row_number=i, utc=t, speed_kn=speed, direction_from_deg=2.0, null_reason=None)
+                  for i, t in enumerate(clock(5), 2)])))
+    for name in ("tide-a", "tide-b"):
+        (folder / f"{name}.json").write_text(json.dumps(dict(
+            base, kind="modeled_surface_current", source_metadata=dict(model=name, interval_minutes=15),
+            rows=[dict(utc=t, latitude_deg=LAT + i * .005, longitude_deg=LON + j * .005, speed_kn=.5, direction_to_deg=0.0,
+                       east_mps=0.0, north_mps=.2572, null_reason=None)
+                  for i in range(-2, 4) for j in range(-3, 4) for t in clock(15)])))
+
+
+class DebriefWiringTest(RaceCase):
+    """What a normal build hands to the debrief."""
+
+    def test_wind_tide_targets_and_habits_reach_the_debrief_and_stale_ones_never_do(self):
+        root = self.root()
+        folder = root / ".private" / "races" / "testville-open-2030-race-12"
+        read = lambda name: json.loads((folder / name).read_text())
+        rows = lambda: {r["id"]: r for r in read("debrief.json")["rows"]}
+        weather(root / race.WEATHER)
+        with mock.patch.dict(race.debrief.FILES, timesplit="timesplit.json"):       # any current stage gets through
+            record, _ = race.build(self.tracks, self.course, root, lambda line: None)
+        self.assertIn("timesplit", record["debrief_inputs"])
+        self.assertEqual((folder / "habits.json").read_bytes(), (folder.parent / "habits.json").read_bytes())
+        self.assertEqual(record["missing"], [])
+        self.assertLessEqual(set(race.EXTRAS), set(record["debrief_inputs"]))
+        self.assertLessEqual(set(race.EXTRAS), set(read("debrief.json")["artifact_hashes"]))
+        self.assertEqual(read("conditions.json")["station"], "Pier")
+        self.assertTrue(rows()["C1"]["answer"].startswith("Held steady: 10.0 kn"))
+        for row in rows().values():
+            for e in row["evidence"]:
+                value = read(e["artifact"])
+                for key in e["pointer"].strip("/").split("/"):
+                    value = value[int(key)] if isinstance(value, list) else value[key]
+
+        # Same race again with the files gone: the old answers must go too.
+        shutil.rmtree(root / race.WEATHER)
+        record, _ = race.build(self.tracks, self.course, root, lambda line: None)
+        self.assertEqual(record["page"], "results.html")
+        self.assertEqual(record["missing"], [])
+        self.assertTrue(any("no wind or tide files" in n for n in record["notes"]))
+        self.assertEqual({"conditions", "windcheck", "targets"} & set(record["debrief_inputs"]), set())
+        self.assertFalse((folder / "conditions.json").exists())
+        self.assertEqual(rows()["C1"]["how_sure"], "Not enough data")
+
+        # No comparison across races this time: neither the copy here nor the one above may be used.
+        with mock.patch.object(race, "compare_races", return_value=(None, "Across your races: broken")):
+            record, _ = race.build(self.tracks, self.course, root, lambda line: None)
+        self.assertTrue((folder.parent / "habits.json").exists())
+        self.assertFalse((folder / "habits.json").exists())
+        self.assertNotIn("habits", record["debrief_inputs"])
+
+        # Another day's files, then a damaged one, from a folder given by hand.
+        elsewhere = self.base / "weather"
+        weather(elsewhere, "2030-05-05")
+        (elsewhere / "bad.json").write_text("{")
+        record, _ = race.build(self.tracks, self.course, root, lambda line: None, environment=elsewhere)
+        self.assertEqual(record["page"], "results.html")
+        self.assertTrue(any("cover this race" in n for n in record["notes"]))
+        self.assertTrue(any("bad.json" in n for n in record["notes"]))
+        self.assertFalse((folder / "targets.json").exists())
+
+    def test_a_failure_in_one_part_is_named_and_the_rest_is_kept(self):
+        folder = self.base / "race"
+        folder.mkdir()
+        for name in ("conditions", "targets"):
+            (folder / f"{name}.json").write_text("old")
+        made, notes, problems = race.debrief_extras(dict(folder=folder, id="r"), set(), self.base / "none", self.base / "gone.json")
+        self.assertEqual(made, set())
+        self.assertIn("Habits in the debrief", problems[0])
+        self.assertEqual(list(folder.iterdir()), [])
 
 
 class PrepareTest(RaceCase):
