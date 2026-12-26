@@ -104,6 +104,21 @@ class LaylinesTest(unittest.TestCase):
         self.assertTrue(laylines.shift_gave_room(path, mark, 0, 1, turned))
         self.assertFalse(laylines.shift_gave_room(path, mark, 0, 1, lambda t: (315 - 10 * t, 45 - 10 * t)))
 
+    def test_a_swing_never_charges_more_than_was_sailed_past_the_line(self):
+        class Swinging:
+            """The other tack points 40 degrees higher from 106 s, which throws the layline back."""
+            def at(self, t, side):
+                return 45.0 if side == "port" else -45.0 if t < 106 * SEC else -5.0
+        path = track([(45, 3, 120)], start=(-150.0, 0.0))
+        parts = [(a, b, "port", 45.0, 9.0) for a, b in zip(path.times, path.times[1:])]
+        mark = type("M", (), {"at": lambda self, t: ((0.0, 350.0), [0])})()
+        t = laylines.judge_tack(path, mark, parts, False, 0.0, Swinging(), {}, dict(port=2.0, starboard=2.0), False,
+                                laylines.read_config()[0])
+        self.assertEqual(t["status"], "overstood")
+        self.assertLessEqual(t["sailed_past_m"], 3 * t["overstood_s"] + 1e-6)
+        self.assertGreater(t["past_m"], t["sailed_past_m"])            # the line moved, not the boat
+        self.assertAlmostEqual(t["extra_m"], 2 * t["sailed_past_m"])
+
     def test_missing_fleet_courses_are_unknown(self):
         fleet = laylines.FleetCourses([dict(utc_us=t * SEC, port_offset_deg=40.0 + t, starboard_offset_deg=-45.0)
                                        for t in (0, 60, 300)], 60 * SEC)

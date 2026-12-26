@@ -13,14 +13,14 @@ from statistics import median
 
 from .gate import SEC, build_paths, cross, digest, norm, sub
 from .gate import read_config as read_gate_config
-from .legs import StaticMark, full_course, write_private
+from .legs import StaticMark, full_course, sailed, write_private
 from .storage_benchmark import load_observations
 from .tacks import fleet_shift, read_config as read_tacks_config
 from .tacks import sailing, split_tacks, weighted_median
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "laylines-defaults.json"
 SCHEMA = "laylines-1"
-METHOD = "fleet-course-layline-1"
+METHOD = "fleet-course-layline-2"
 OTHER = {"port": "starboard", "starboard": "port"}
 COHORTS = ("race", "overall")
 
@@ -95,7 +95,7 @@ def judge_tack(path, mark, tack, final, axis, fleet, own, spread, supported, cfg
     side = tack[0][2]
     other = OTHER[side]
     out = dict(side=side, start_us=tack[0][0], end_us=tack[-1][1], final=final, status="unknown", reason=None,
-               overstood_s=None, clear_s=None, past_m=None, extra_m=None, layline_us=None, cause=None)
+               overstood_s=None, clear_s=None, past_m=None, sailed_past_m=None, extra_m=None, layline_us=None, cause=None)
     if spread[side] is None or spread[other] is None:
         return dict(out, reason="too few long tacks to know how steady the fleet's courses were")
     # A course further from the wind on the other tack moves the layline out.
@@ -130,7 +130,7 @@ def judge_tack(path, mark, tack, final, axis, fleet, own, spread, supported, cfg
             clear = t
         start = t
     if start is None:
-        return dict(out, status="inside", overstood_s=0.0, clear_s=0.0, past_m=0.0, extra_m=0.0)
+        return dict(out, status="inside", overstood_s=0.0, clear_s=0.0, past_m=0.0, sailed_past_m=0.0, extra_m=0.0)
     end = times[-1]
     to_mark = sub(mark.at(end)[0], path.at(end)[0])
     direct, (past, left), outer = norm(to_mark), known[-1][1], known[-1][2]
@@ -140,9 +140,12 @@ def judge_tack(path, mark, tack, final, axis, fleet, own, spread, supported, cfg
     status = ("possible" if outer[0] <= 0 else "short" if seconds < cfg["short_overstand_s"] else "overstood")
     # The same place, judged with the courses the fleet sailed when this tack began.
     began = past_layline(to_mark, *courses(known[0][0]))[0]
+    # The courses can swing while the boat is past the line, which moves the line back over water sailed before it.
+    # Going out and coming back costs at most twice what was sailed past the line, so nothing more is charged.
+    beyond = sailed(path, start, end)[0] if end > start else 0.0
     return dict(out, status=status, layline_us=start, overstood_s=seconds,
-                clear_s=(end - clear) / SEC if clear is not None else 0.0, past_m=past,
-                extra_m=past + direct - left, distance_to_mark_m=direct,
+                clear_s=(end - clear) / SEC if clear is not None else 0.0, past_m=past, sailed_past_m=beyond,
+                extra_m=min(past + direct - left, 2 * beyond), distance_to_mark_m=direct,
                 ordinals=[path.at(start)[1][0], path.at(end)[1][-1]],
                 cause=None if not supported else "shift" if began <= 0 else "sailed_past")
 
