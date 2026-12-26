@@ -28,6 +28,7 @@ PAGES = [
     ("Tutorial", "Change one setting and see what follows, on a made-up race", ("tutorial.html",)),
 ]
 PLANNED = []
+OWN = dict(card="target-card.html", tracks="tracks.html")      # pages the build record does not name
 STYLE = """:root{color-scheme:light dark}body{font:16px/1.55 system-ui,sans-serif;max-width:60rem;margin:auto;padding:1.5rem}
 a{color:light-dark(#075985,#7dd3fc)}h1{line-height:1.2}code,pre{font:.9em ui-monospace,Consolas,monospace}
 pre{overflow:auto;padding:.8rem;border:1px solid #8886;border-radius:6px}.scroll{overflow-x:auto}
@@ -174,9 +175,9 @@ def built_races(roots):
 def race_list(roots):
     items = []
     for record, i, when in built_races(roots):
-        links = [f'<a href="{url(i, relative)}">{label}</a>' for name, label in (("debrief", "Debrief"), ("card", "Target card"), ("page", "Results"), ("replay", "Track replay"))
-                 if (record.get(name) or name == "card") and allowed(
-                     roots[i][0], relative := f".private/races/{record['id']}/{record.get(name) or 'target-card.html'}")]
+        links = [f'<a href="{url(i, relative)}">{label}</a>' for name, label in (("debrief", "Debrief"), ("tracks", "Tracks and hotspots"), ("card", "Target card"), ("page", "Results"), ("replay", "Track replay"))
+                 if (record.get(name) or name in OWN) and allowed(
+                     roots[i][0], relative := f".private/races/{record['id']}/{record.get(name) or OWN[name]}")]
         missing = "".join(f"<br><small>Did not work: {escape(m)}</small>" for m in record["missing"])
         built = datetime.fromtimestamp(when).strftime("%d %b %Y, %H:%M")
         items.append(f"<li><strong>{escape(record['race'])}</strong> <small>{escape(record['event'])}</small><br>"

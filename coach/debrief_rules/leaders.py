@@ -166,7 +166,7 @@ def sides(z):
     z.put("L2", parts, "Average distance from the middle line of the leg, looking at the next mark, so left on a run is "
           f"looking downwind. Within {'/'.join(dict.fromkeys(uses))} m is the middle (proposed). "
           "Which side they sailed, not whether it paid. "
-          "To see their tracks over ours, build the private page with coach.overlay.", evidence)
+          "Their tracks are drawn over ours on the Tracks and hotspots page.", evidence)
 
 
 def step_gain(ours, theirs, k, leg):

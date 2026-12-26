@@ -3,7 +3,8 @@
     python -m coach.overlay .private/races/RACE <folder of boat tracks> .private/overlay.html
 
 Every leg is turned so the next mark is at the top, so left and right read as in the debrief.
-A track is broken wherever GPS is missing. The page holds real tracks and is never committed.
+A track is broken wherever GPS is missing. Hotspots are the tenths of the leg where we gained or lost
+most on that group, in boat lengths. The page holds real tracks and is never committed.
 """
 import argparse
 from html import escape
@@ -18,11 +19,13 @@ from .gate import build_paths, digest, dot, norm, sub
 from .gate import read_config as read_gate_config
 from .gybes import middle
 from .legs import StaticMark, full_course
+from .lengths import rate
 from .results import private_output, write_private
 from .storage_benchmark import load_observations
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = ("race", "overall")
+HOT_LENGTHS, HOT_MOST, HOT_BOATS = 2, 3, 3      # a hotspot is 2 BL or more, the 3 biggest on a leg, against 3 leaders or more (proposed)
 SOURCES = (("courseside", "beat"), ("gybes", "run"))
 
 
@@ -43,7 +46,30 @@ def segments(path, a, b, start, mark):
     return out
 
 
-def build(graph, cohorts, sides, boats, marks):
+def hotspots(places, subject, sails, leg, where):
+    """The tenths of a leg where our gain or loss on a group was biggest, dearest first.
+
+    Our time over each tenth against the group's middle boat, turned into lengths at our own rate on the leg.
+    `where` gives our place on the page at a time, or None where GPS is missing.
+    """
+    rows = {r["sail"]: (i, r["ladder_us"]) for i, r in enumerate((places or {}).get("boat_legs", [])) if r["leg"] == leg and r.get("ladder_us")}
+    pace = rate(places, subject, leg)
+    if subject not in rows or not pace:
+        return []
+    i, ours = rows[subject]
+    theirs, out = [rows[s][1] for s in sorted(sails) if s in rows], []
+    if len(theirs) < HOT_BOATS:
+        return []
+    for k in range(len(ours) - 1):
+        took = (ours[k + 1] - ours[k]) / 1e6
+        gained = (median((t[k + 1] - t[k]) / 1e6 for t in theirs) - took) * pace / BL
+        at = where((ours[k] + ours[k + 1]) // 2)
+        if abs(gained) >= HOT_LENGTHS and at:
+            out.append(dict(step=k + 1, steps=len(ours) - 1, lengths=gained, at=at, boats=len(theirs), evidence=f"places.json#/boat_legs/{i}"))
+    return sorted(out, key=lambda h: (-abs(h["lengths"]), h["step"]))[:HOT_MOST]
+
+
+def build(graph, cohorts, sides, boats, marks, places=None):
     """Everything the page draws. `sides` is {"courseside": ..., "gybes": ...}; no latitude or longitude is kept."""
     nodes = {n["id"]: n for n in graph["nodes"]}
     fleet = {n["sail"]: n["id"] for n in nodes.values() if n["type"] == "boat"}
@@ -76,7 +102,9 @@ def build(graph, cohorts, sides, boats, marks):
                                    pieces=pieces, unknown_s=row["unknown_s"], mean_offset_m=row["mean_offset_m"],
                                    source_id=row["source_id"], start_us=spans[sail][0], end_us=spans[sail][1],
                                    evidence=f"{source}.json#/boat_legs/{i}"))
-            legs.append(dict(leg=leg, kind=kind, length_m=info["line_m"], middle_m=sides[source]["config"]["middle_m"],
+            seat = lambda t: (p := boats[subject].at(t)) and place(p[0])
+            hot = {g: hotspots(places, subject, members[g], leg, seat) for g in GROUPS} if subject in boats else {g: [] for g in GROUPS}
+            legs.append(dict(leg=leg, kind=kind, hotspots=hot, length_m=info["line_m"], middle_m=sides[source]["config"]["middle_m"],
                              marks=[dict(name=n, at=place(p[0])) for n in controls[leg]["marks"] if (p := marks[n].at(when))],
                              tracks=tracks))
     legs.sort(key=lambda x: x["leg"])
@@ -105,10 +133,19 @@ def drawing(leg):
         if d:
             who = "us" if t["us"] else "leader " + " ".join(t["groups"])
             out.append(f'<path class="{who}" d="{d}"><title>{escape(t["sail"])}</title></path>')
+    for g, found in leg["hotspots"].items():
+        for h in found:
+            (x, y), way = h["at"], "gain" if h["lengths"] > 0 else "loss"
+            out.append(f'<g class="leader {g} spot {way}"><circle cx="{x:.1f}" cy="{-y:.1f}" r="{size * .012:.1f}"/>'
+                       f'<text x="{x + size * .02:.1f}" y="{-y + size * .01:.1f}" font-size="{size * .032:.1f}">{signed(h["lengths"])}</text></g>')
     for m in leg["marks"]:
         x, y = m["at"]
         out.append(f'<circle class="mark" cx="{x:.1f}" cy="{-y:.1f}" r="{size * .008:.1f}"><title>{escape(m["name"])}</title></circle>')
     return "".join(out) + "</svg>"
+
+
+def signed(n):
+    return f"{'+' if n > 0 else chr(0x2212)}{abs(n):.0f} BL"
 
 
 def side_text(offset, band):
@@ -117,13 +154,13 @@ def side_text(offset, band):
     return "middle" if abs(offset) < band else f"{abs(offset) / BL:.0f} BL {'right' if offset > 0 else 'left'}"
 
 
-STYLE = """:root{color-scheme:light dark;--ink:#1c2430;--paper:#fff;--soft:#667080;--band:#eef1f5;--leader:#3f7fc1;--us:#d1460f}
-@media(prefers-color-scheme:dark){:root{--ink:#e8ecf2;--paper:#14181f;--soft:#9aa5b4;--band:#222934;--leader:#7fb2e8;--us:#ff8a4c}}
+STYLE = """:root{color-scheme:light dark;--ink:#1c2430;--paper:#fff;--soft:#667080;--band:#eef1f5;--leader:#3f7fc1;--us:#d1460f;--gain:#1a7f37;--loss:#b3261e}
+@media(prefers-color-scheme:dark){:root{--ink:#e8ecf2;--paper:#14181f;--soft:#9aa5b4;--band:#222934;--leader:#7fb2e8;--us:#ff8a4c;--gain:#5fd07a;--loss:#ff8a80}}
 body{font:16px system-ui;margin:16px;max-width:900px;color:var(--ink);background:var(--paper)}
 select{font:inherit;padding:8px;margin:0 12px 8px 4px}svg{width:100%;max-height:75vh;display:block}
 path{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}.leader{stroke:var(--leader);stroke-width:1.5;opacity:.7}
 .us{stroke:var(--us);stroke-width:3.5}.middle{stroke:var(--soft);stroke-width:1;stroke-dasharray:5 5}.band{fill:var(--band)}
-.mark{fill:var(--ink)}.key b{color:var(--leader)}.key b+b{color:var(--us)}
+.mark{fill:var(--ink)}.spot{opacity:1;stroke:none}.gain{fill:var(--gain)}.loss{fill:var(--loss)}.spot text{font-weight:700;stroke:var(--paper);stroke-width:3;paint-order:stroke;vector-effect:non-scaling-stroke}.key b{color:var(--leader)}.key b+b{color:var(--us)}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--band)}
 [data-group=race] .leader:not(.race),[data-group=overall] .leader:not(.overall),section[hidden]{display:none}"""
 SCRIPT = """const leg=document.getElementById("leg"),group=document.getElementById("group");
@@ -143,13 +180,17 @@ def render(page, hashes=None):
            f'<h1>{escape(page["race"])}: their tracks over ours</h1>'
            f'<label>Leg<select id="leg">{options}</select></label><label>Leaders<select id="group">{groups}</select></label>'
            f'<p class="key"><b>Leaders</b>, <b>{escape(page["subject"])}</b>. Next mark at the top. The shaded strip is the middle. '
-           'A break in a line is missing GPS.</p>']
+           'A break in a line is missing GPS. The dots are hotspots: where we gained (+) or lost (\u2212) most on their middle boat.</p>']
     for n, x in enumerate(legs):
         out.append(f'<section data-leg="{x["leg"]}"{" hidden" if n else ""}><h2>{escape(x["name"])}</h2>')
         for g in GROUPS:
             drawn = sum(g in t["groups"] and bool(t["pieces"]) for t in x["tracks"])
             out.append(f'<p class="leader {g}">{g.capitalize()} top {page["sizes"][g]}: {drawn} of '
                        f'{page["others"][g]}{" others" if page["others"][g] < page["sizes"][g] else ""} drawn.</p>')
+        for g in GROUPS:
+            said = "; ".join(f"{100 * (h['step'] - 1) // h['steps']} to {100 * h['step'] // h['steps']}% in, {'gained' if h['lengths'] > 0 else 'lost'} {abs(h['lengths']):.0f} BL"
+                             for h in x["hotspots"][g])
+            out.append(f'<p class="leader {g}">Hotspots: {said or f"none of {HOT_LENGTHS} BL or more"}.</p>')
         if not any(t["us"] and t["pieces"] for t in x["tracks"]):
             out.append("<p>No track for us on this leg.</p>")
         out.append(drawing(x))
@@ -175,6 +216,27 @@ def safe_output(path):
     return out
 
 
+def make(folder, source_dir, course=None, gate_config=None):
+    """The finished page for a built race, or None when no beat or run had a side to draw."""
+    folder = Path(folder)
+    names = ("legs", "cohorts", "courseside", "gybes", "places", "fleet_inventory")
+    files = {n: folder / f"{n}.json" for n in names}
+    hashes = {n: digest(f) for n, f in files.items()}
+    data = {n: json.loads(files[n].read_text(encoding="utf-8")) for n in names[:5]}
+    gate_cfg, gate_hash = read_gate_config(gate_config)
+    for n in ("courseside", "gybes", "places"):
+        made = data[n]["provenance"]
+        if [made[k] for k in ("event_graph_sha256", "cohorts_sha256", "inventory_sha256", "gate_config_sha256")] != [
+                hashes["legs"], hashes["cohorts"], hashes["fleet_inventory"], gate_hash]:
+            raise ValueError(f"{n} was built from different inputs")
+    course, _ = full_course(Path(course or folder / "inputs/course.json").read_bytes())
+    boats, marks = build_paths(load_observations(files["fleet_inventory"], source_dir), course, gate_cfg)
+    static = {m["name"] for m in course["marks"] if m["is_static"]}
+    marks = {n: StaticMark(x) if n in static else x for n, x in marks.items()}
+    page = build(data["legs"], data["cohorts"], data, boats, marks, data["places"])
+    return render(page, hashes) if page["legs"] else None
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("race_folder", help="built race, with legs, cohorts, courseside and gybes")
@@ -184,22 +246,10 @@ def main():
     p.add_argument("--gate-config")
     a = p.parse_args()
     safe_output(a.output)
-    folder = Path(a.race_folder)
-    names = ("legs", "cohorts", "courseside", "gybes", "fleet_inventory")
-    files = {n: folder / f"{n}.json" for n in names}
-    hashes = {n: digest(f) for n, f in files.items()}
-    data = {n: json.loads(files[n].read_text(encoding="utf-8")) for n in names[:4]}
-    gate_cfg, gate_hash = read_gate_config(a.gate_config)
-    for n in ("courseside", "gybes"):
-        made = data[n]["provenance"]
-        if [made[k] for k in ("event_graph_sha256", "cohorts_sha256", "inventory_sha256", "gate_config_sha256")] != [
-                hashes["legs"], hashes["cohorts"], hashes["fleet_inventory"], gate_hash]:
-            raise ValueError(f"{n} was built from different inputs")
-    course, _ = full_course(Path(a.course or folder / "inputs/course.json").read_bytes())
-    boats, marks = build_paths(load_observations(files["fleet_inventory"], a.source_dir), course, gate_cfg)
-    static = {m["name"] for m in course["marks"] if m["is_static"]}
-    marks = {n: StaticMark(x) if n in static else x for n, x in marks.items()}
-    write_private(a.output, render(build(data["legs"], data["cohorts"], data, boats, marks), hashes))
+    page = make(a.race_folder, a.source_dir, a.course, a.gate_config)
+    if page is None:
+        raise SystemExit("No beat or run of this race has a measured side to draw.")
+    write_private(a.output, page)
 
 
 if __name__ == "__main__":

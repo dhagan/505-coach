@@ -22,7 +22,7 @@ import time
 import webbrowser
 import zlib
 
-from . import conditions, debrief, habits, races, target_card, targets, windcheck
+from . import conditions, debrief, habits, overlay, races, target_card, targets, windcheck
 from .environment import race_day
 from .fleet_inventory import MANIFEST_FIELDS, make_manifest
 from .pipeline import CURRENT, ROOT, document, execute, inspect, output_path, race_stages, run, text
@@ -381,11 +381,20 @@ def build(tracks, course=None, root=ROOT, say=print, environment=None):
     page, problem = build_page(race, stages, ready, root, across)
     weather = Path(environment).resolve() if environment else Path(root).resolve() / WEATHER
     made, extra_notes, extra_problems = debrief_extras(race, ready, weather, across)
+    tracks_page = folder / "tracks.html"
+    tracks_page.unlink(missing_ok=True)
+    if {"legs", "cohorts", "courseside", "gybes", "places", "fleet_inventory"} <= ready:
+        try:
+            if drawn := overlay.make(folder, race["tracks"]):
+                debrief.write_private(tracks_page, drawn)
+        except (OSError, ValueError, KeyError, TypeError, IndexError, ArithmeticError) as exc:
+            extra_problems.append(f"Tracks and hotspots: {type(exc).__name__}: {exc}")
     # Read only current artifacts; stale files cannot feed a new debrief.
     data, hashes = debrief.load(folder, ready | made, folder / "habits.json" if "habits" in made else None)
     summary = debrief.build(data, hashes)
     debrief.write_private(folder / "debrief.json", json.dumps(summary, indent=2, allow_nan=False)+"\n")
-    debrief.write_private(folder / "debrief.html", debrief.render(summary, "target-card.html" if (folder / "target-card.html").is_file() else None))
+    debrief.write_private(folder / "debrief.html", debrief.render(summary, "target-card.html" if (folder / "target-card.html").is_file() else None,
+                                                                   "tracks.html" if tracks_page.is_file() else None))
     replay = output_path(folder, next(s for s in stages if s.name == "replay")) if "replay" in ready else None
     missing = [f"{s.title}: {explain(states[s.name])}" for s in stages
                if s.name in states and states[s.name]["manifest"] and s.name not in ready]

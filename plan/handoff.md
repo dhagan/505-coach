@@ -152,6 +152,8 @@ Waiting on the owner: reading the Race 1 debrief line by line (T42.02). Every an
 
 - **Decided on 25 December:** limits are in boat lengths and come from [the regatta's top three](validation/top-three-limits.md). Late is 2 lengths behind the PIN. Overstanding is a loss of 6 lengths. E16 and H2 rank by lengths. Targets come from the top 15. There is a VMG section, V1 to V3, so there are 49 questions. How sure is High, Medium or Low by a fixed rule. The 19 advice lines are approved. Rolled means bad air we had to tack out of.
 - **Race 4:** USA 9252 was the pathfinder, from the published list in `research.md`. That is why its start has no answers.
+- **Tracks and hotspots:** `tracks.html` in each race folder, linked from the debrief.
+- **Wind by side (C3):** tested and does not work, see [wind-by-side](validation/wind-by-side.md).
 - **Dashboard:** `python -m coach.status`. **Tutorial:** [docs/debrief-tutorial.md](../docs/debrief-tutorial.md). **Snapshot of today:** `artifacts/2026-12-25/`.
 
 **Other regattas:** the owner wants to load more events one day (25 December). Keep new work free of anything only true at Hayling. Per event: tracks, course files, results, wind stations and tide, the top three that set the limits, and the start rule. Today the limits in `config/` are Hayling's top three, and Chimet is the first choice of station in `coach/targets.py`. A database is not needed until questions run across events; SQLite is the first to try.

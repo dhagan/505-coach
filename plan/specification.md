@@ -4,7 +4,7 @@
 2. Answers go in a summary table, as shown in the [requirements](requirements.md): **Question, Answer, How we know, How sure**.
 3. **How sure** is High, Medium, Low, or Not enough data. High: counted or measured straight from full tracks, and well past the measuring error. Medium: just as clear, but it leans on an estimated wind or some boats are missing. Low: everything else.
 4. Boat park wording.
-5. Hotspots on the track: the places where we gained or lost. *Maybe*
+5. Hotspots on the track: the places where we gained or lost. On the Tracks and hotspots page: the three biggest on each beat and run, 2 boat lengths or more (*proposed*)
 6. The leaders are the top 15 in each race and the top 15 in the final results. Keep the two apart, and say how many had tracks.
 7. In general, state gains and losses in boat lengths, not time. One boat length is 5.05 m.
 8. These are gate starts.
@@ -47,7 +47,7 @@
 | R8 | Downwind | Speed, angle and progress downwind between gybes | `straightline.py` | Built | Few gybes in one race |
 | R9 | Maneuvers: our tacks and gybes | Number of tacks and gybes, and the usual cost of each | `turncost.py` | Built |  |
 | L1 | Did they gate early or late? | Leaders' start times beside ours and the fleet's | `start.py` | Built |  |
-| L2 | Which side did they go? | Side of the course on each leg, with their tracks drawn over ours as the how we know | `courseside.py`, `gybes.py` | Built | Tracks are drawn on their own page, not in the debrief yet |
+| L2 | Which side did they go? | Side of the course on each leg, with their tracks drawn over ours as the how we know | `courseside.py`, `gybes.py` | Built | Tracks are drawn on the Tracks and hotspots page |
 | L3 | Where did they make their gains? | The tenth of each leg where the leaders gained most on us | `places.py` | Built |  |
 | L4 | How did they play the top of the cone? | Side they came in from, tacks left to make, time and places from 300 m | `topcone.py` | Built |  |
 | L5 | How many tacks and gybes did they do? | Tacks and gybes on each leg | `tacks.py`, `gybes.py` | Built |  |

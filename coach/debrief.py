@@ -235,7 +235,7 @@ def card_html(group, bands):
         out.append(f'<tr><th scope="row">{b["wind_band_kn"]} kn {escape(b["kind"])}, {escape(b["side"])}</th>{cells}<td>{b["boats"]} boats, {b["boat_races"]} boat-races, {b["blocks"]} blocks</td></tr>')
     return "".join(out)+'</tbody></table><p class="soft">What the leaders did, not a proven best. Speed over the ground, wind angle estimated.</p>'
 
-def render(report, card=None):
+def render(report, card=None, tracks=None):
     rows_, name=report["rows"], report.get("race") or "505"
     answered=sum(r["how_sure"]!="Not enough data" for r in rows_)
     lines=[group_line(k,g) for k,g in report["cohorts"].items()]+[finish_line(report["finishes"])]
@@ -257,6 +257,8 @@ def render(report, card=None):
                        f'<td role="cell" class="sure" data-label="{sure}">{escape(row["how_sure"])}</td></tr>')
         out.append("</tbody></table>")
     out += [card_html(g,b) for g,b in report.get("target_card",{}).items() if b]
+    if tracks:
+        out.append(f'<p><a href="{escape(tracks)}">Tracks and hotspots</a>. Their tracks over ours, and where we gained or lost most.</p>')
     if card:
         out.append(f'<p><a href="{escape(card)}">Target card to print</a>. A separate page, and it says what its speeds are measured against.</p>')
     return "".join(out)+"</main></body></html>\n"

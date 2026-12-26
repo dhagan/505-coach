@@ -343,9 +343,10 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner asked for everything to be merged to `main`.
 - Repeat build: all nine races built again from a clean clone and raw tracks, on the rules before these decisions. Every answer and input hash matched, and all nine passed the lineage check.
 - Owner approved the rule for how sure, the V1 to V3 wording, the Race 6 start from the gate boat, a fleet estimate for which side had more wind if it holds up, and hotspots.
-- Rolled is redefined by him: in a boat's wind shadow or back wind, and having to tack away. Off the start: we were rolled in Races 2, 7 and 8, and rolled one boat, in Race 5. Downwind is still to do; he pointed out it happens there too.
+- Rolled is redefined by him: in a boat's wind shadow or back wind, and having to tack away. Off the start: we were rolled in Races 2, 7 and 8, and rolled one boat, in Race 5. He then said it is only useful at the start, so there is no downwind version.
 - He wants a moment named by leg, percentage and metres to the mark.
 - Merged everything to `main` at `73e95c3`, including the ChatGPT backup branch's history. GitHub's page check then failed because it expected six sections; fixed.
 - Weather station files were committed to the build branch by mistake (`99ca9da`) and removed in the next commit. No tracks were involved.
 - A race build now reads the raw tracks once. Race 6 builds for the first time, on the start from the gate boat: 47 of 49 answered, lineage passes.
 - Tested whether the fleet's relative speeds can say which side had more wind. They cannot: port and starboard tack disagree. [Evidence](validation/wind-by-side.md). C3 stays unanswered.
+- Hotspots built: `tracks.html` in every race build shows the leaders' tracks over ours with the three biggest gains and losses on each beat and run.
