@@ -70,6 +70,19 @@ def analyse(tacks, stations, cfg):
                 limitations=["The wind stations are away from the race course. Wind there can turn differently from wind on the course."])
 
 
+def check(tacks, files, config=None):
+    """Compare against race-day wind files, each (path, contents). None when no station has reports."""
+    cfg, config_sha = read_config(config)
+    stations, used = {}, {}
+    for path, made in files:
+        if made.get("station"):
+            stations.setdefault(made["station"], []).extend(made["rows"])
+            used[Path(path).name] = digest(path)
+    if not stations:
+        return None
+    return dict(analyse(tacks, stations, cfg), provenance=dict(config_sha256=config_sha, station_files_sha256=used))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("tacks", "environment", "output"):

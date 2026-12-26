@@ -47,6 +47,18 @@ class WindCheckTest(unittest.TestCase):
     def test_unsupported_beats_are_left_out(self):
         self.assertEqual(windcheck.analyse(tacks(4, 0, status="unsupported"), {}, self.cfg)["legs"], [])
 
+    def test_check_reads_race_day_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            files = []
+            for name in "ABC":
+                p = Path(d) / f"{name}.json"
+                p.write_text("{}")
+                files.append((p, dict(station=name, rows=rows(3, 1, 359, 357, 355))))
+            made = windcheck.check(self.left, files)
+            self.assertEqual(made["legs"][0]["verdict"], "backed")
+            self.assertEqual(sorted(made["provenance"]["station_files_sha256"]), ["A.json", "B.json", "C.json"])
+            self.assertIsNone(windcheck.check(self.left, [(p, dict(rows=[]))]))
+
     def test_config_is_checked(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "c.json"
