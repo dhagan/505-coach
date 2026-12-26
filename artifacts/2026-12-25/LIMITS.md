@@ -1,6 +1,6 @@
 # Limits and settings
 
-Every number that shapes an answer, copied from `config/`. The owner has not approved these, apart from what the specification states. Where the debrief says "proposed", it means one of these.
+Every number that shapes an answer, copied from `config/`. The ones the owner set, or that come from the regatta's top three, are in [top-three-limits.md](plan/validation/top-three-limits.md). The debrief says "proposed" beside the rest.
 
 ## Analysis
 
@@ -40,21 +40,25 @@ Every number that shapes an answer, copied from `config/`. The owner has not app
 | Setting | Value |
 |---|---|
 | `minimum_group` | 3 |
-| `late_s` | 15 |
+| `top_boats` | 10 |
+| `late_behind_pin_lengths` | 2 |
 | `slow_share` | 0.1 |
-| `rolled_ahead_m` | 5.05 |
-| `early_tack_s` | 30 |
+| `early_tack_lengths` | 20 |
 | `extra_turns` | 1 |
+| `extra_tacks` | 3 |
+| `extra_gybes` | 1 |
 | `corner_share` | 0.25 |
 | `angle_deg` | 2 |
 | `progress_mps` | 0.1 |
 | `errors` | 2 |
 | `minimum_blocks` | 5 |
 | `after_mark_s` | 60 |
-| `wide_m` | 10.1 |
+| `wide_in_lengths` | 3 |
+| `wide_out_lengths` | 2 |
 | `slow_out_share` | 0.1 |
 | `rounding_s` | 2 |
-| `slow_turn_noise` | 2 |
+| `slow_tack_lengths` | 1.2 |
+| `slow_gybe_lengths` | 3 |
 | `tack_noise_m` | 4 |
 | `gybe_noise_m` | 10 |
 | `minimum_other_turns` | 3 |
@@ -170,7 +174,7 @@ Every number that shapes an answer, copied from `config/`. The owner has not app
 
 | Setting | Value |
 |---|---|
-| `short_overstand_s` | 10 |
+| `short_overstand_lengths` | 6 |
 | `minimum_tack_residual_s` | 60 |
 | `minimum_layline_spread_deg` | 2 |
 | `shift_minimum_distance_m` | 100 |
@@ -212,7 +216,7 @@ Every number that shapes an answer, copied from `config/`. The owner has not app
 | `minimum_side_deg` | 15 |
 | `maximum_side_deg` | 90 |
 | `full_limits_separation_deg` | 75 |
-| `narrow_hold_s` | 24 |
+| `narrow_hold_lengths` | 10 |
 | `narrow_held_share` | 0.8 |
 | `narrow_weaker_side_deg` | 5 |
 | `loop_rotation_deg` | 270 |
@@ -292,6 +296,15 @@ Every number that shapes an answer, copied from `config/`. The owner has not app
 | `settle_s` | 15 |
 | `speed_window_s` | 10 |
 | `minimum_group` | 3 |
+| `shadow_lengths` | 6 |
+| `shadow_side_lengths` | 1 |
+| `shadow_spread` | 0.15 |
+| `shadow_tilt_deg` | 15 |
+| `backwind_lengths` | 3 |
+| `bad_air_lengths` | 5 |
+| `bad_air_from_s` | 120 |
+| `bad_air_look_s` | 300 |
+| `tack_away_lengths` | 10 |
 
 ## Straightline
 
@@ -326,7 +339,7 @@ Every number that shapes an answer, copied from `config/`. The owner has not app
 
 | Setting | Value |
 |---|---|
-| `leaders` | 10 |
+| `leaders` | 15 |
 | `quantile` | 0.9 |
 | `wind_bands_kn` | [6, 9, 12, 15, 18] |
 | `wind_band_half_width_kn` | 1.5 |
