@@ -58,6 +58,21 @@ class StartTest(unittest.TestCase):
         self.assertAlmostEqual(start.gain(fast, slow, 0, 60 * SEC, (0, 1)), 60 * .5 ** .5)
         self.assertIsNone(start.gain(fast, track([(45, 3, 120)], drop=(5,)), 0, 60 * SEC, (0, 1)))
 
+    def test_boats_beside_us_are_listed_with_supported_gps_only(self):
+        first = self.rows["USA 1"]["after"][-1]
+        self.assertEqual((first["seconds"], [b["sail"] for b in first["beside"]]), (120, first["neighbours"]))
+        self.assertEqual(first["started_beside"], len(first["neighbours"]))
+        self.assertEqual((self.rows["USA 6"]["after"][-1]["started_beside"], self.rows["USA 6"]["after"][-1]["beside"]), (0, []))
+
+        me, fast, slow = track([(45, 3, 180)]), track([(45, 4, 180)]), track([(45, 2, 180)])
+        gap, short = track([(45, 4, 180)], drop=(5,)), track([(45, 4, 60)])      # a GPS gap, and no fix left at 120 s
+        others = [("fast", fast, 0), ("gap", gap, 0), ("short", short, 0), ("slow", slow, 0)]
+        got = start.beside_at(me, others, 0, 120 * SEC, (0, 1))
+        self.assertEqual([b["sail"] for b in got], ["fast", "slow"])
+        for b, sign in zip(got, (1, -1)):
+            self.assertAlmostEqual(b["ahead_m"], sign * 120 * .5 ** .5)
+            self.assertAlmostEqual(b["gained_on_us_m"], sign * 120 * .5 ** .5)
+
     def test_repeats_exactly_and_config_is_checked(self):
         self.assertEqual(json.dumps(self.result), json.dumps(race({"USA 5": None, "USA 6": 60 * SEC})))
         cfg = start.read_config()[0]

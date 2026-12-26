@@ -43,6 +43,19 @@ def gain(me, other, began, until, ahead):
     return lead(until) - lead(began)
 
 
+def beside_at(me, others, t, until, ahead):
+    """Each boat that started beside `me`: how far upwind of us it is at `until`, and what it gained on us since.
+
+    Kept only where both GPS tracks are supported from the later of the two starts to `until`.
+    """
+    out = []
+    for sail, other, began in others:
+        ours = gain(me, other, max(t, began), until, ahead)
+        if ours is not None:
+            out.append(dict(sail=sail, ahead_m=dot(sub(other.at(until)[0], me.at(until)[0]), ahead), gained_on_us_m=-ours))
+    return out
+
+
 def analyse(event_graph, maneuvers, cohorts, boats, marks, tacks_cfg, cfg):
     refs, work = sailing(event_graph, maneuvers, boats, tacks_cfg)
     ref, guard, opening = refs[1], marks[cfg["guard_track_name"]], event_graph["opening_proxy_utc_us"]
@@ -102,7 +115,10 @@ def analyse(event_graph, maneuvers, cohorts, boats, marks, tacks_cfg, cfg):
             r["after"].append(dict(seconds=wait, neighbours=sorted(s for s, _ in found),
                                    gained_m=median(g for _, g in found) if enough else None,
                                    beaten=sum(g > 0 for _, g in found) if enough else None,
-                                   behind_leader_m=None if lead is None else max(0.0, lead)))
+                                   behind_leader_m=None if lead is None else max(0.0, lead),
+                                   started_beside=len(near),
+                                   beside=beside_at(me, [(s, boats[s], began[s]) for s in sorted(near)], t, until, ahead(until))
+                                   if ref["axis_deg"] is not None else []))
     typical = []
     for name in ("fleet", *COHORTS):
         names = None if name == "fleet" else {m["tracker_sail"] for m in cohorts[name]}
