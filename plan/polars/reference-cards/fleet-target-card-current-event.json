@@ -1,0 +1,2344 @@
+{
+ "schema": {
+  "name": "fleet-target-card",
+  "version": "1.1"
+ },
+ "scope": "event",
+ "race_number": null,
+ "race_numbers": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  7,
+  8,
+  9,
+  10
+ ],
+ "polar": {
+  "schema": {
+   "name": "fleet-target-polar",
+   "version": "1.1"
+  },
+  "method": "top10-p90-fleet-wind-current",
+  "sample_count": 77841
+ },
+ "bands": [
+  {
+   "centre_knots": 9,
+   "wind_speed_knots": [
+    7.5,
+    10.5
+   ],
+   "boat_count": 41,
+   "sample_count": 12995,
+   "fleet_tacking_angle_deg": 90,
+   "fleet_gybing_angle_deg": 42,
+   "notes": [],
+   "caveats": [
+    {
+     "code": "lead_boat_optimum",
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "short": "optimum from lead boats, not curve",
+     "text": "upwind optimum on starboard and port is the lead boats' average angle, not the speed curve's tangent"
+    },
+    {
+     "code": "flat_curve",
+     "slopes": {
+      "starboard": {
+       "measured_knots_per_deg": 0.017340464762792534,
+       "needed_knots_per_deg": 0.10786813350743991,
+       "at_deg": 45
+      },
+      "port": {
+       "measured_knots_per_deg": 0.005356872278902358,
+       "needed_knots_per_deg": 0.10869685462621118,
+       "at_deg": 45
+      }
+     },
+     "short": "curve too flat: +0.01 kn/° footing vs ~0.11 needed at 45°",
+     "text": "speed curve too flat to place the upwind optimum: starboard 0.02 kn/° vs 0.11 needed at 45°; port 0.01 kn/° vs 0.11 needed at 45° (wind-direction noise smears the gain from footing)"
+    },
+    {
+     "code": "station_wind_speed",
+     "short": "wind speed from Chimet shore station",
+     "text": "band chosen by Chimet (shore station) wind speed; on the course it may differ by a few knots"
+    }
+   ],
+   "provisional": false,
+   "races": [
+    2,
+    3,
+    5,
+    7,
+    8
+   ],
+   "upwind": {
+    "sides": {
+     "starboard": {
+      "side": "starboard",
+      "kind": "upwind",
+      "abs_angle_deg": 45,
+      "speed_kn": 6.192286421179466,
+      "vmg_kn": 4.3786077194653785,
+      "search_deg": [
+       45.0,
+       55.0
+      ],
+      "source": "lead-boat average",
+      "flag": "target angle from the lead boats; the speed curve's own VMG maximum is on the edge of the data (40°)",
+      "tangent_abs_angle_deg": null,
+      "lead_boat_abs_angle_deg": 44.66263124244245,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "pinch",
+        "abs_angle_deg": 42,
+        "speed_kn": 6.072637214316198,
+        "vmg_kn": 4.512848922820541,
+        "speed_change_kn": -0.11964920686326774,
+        "vmg_change_kn": 0.13424120335516232,
+        "outside_search": true
+       },
+       {
+        "offset_deg": -2,
+        "change": "pinch",
+        "abs_angle_deg": 43,
+        "speed_kn": 6.115988376223179,
+        "vmg_kn": 4.472950738010641,
+        "speed_change_kn": -0.07629804495628711,
+        "vmg_change_kn": 0.0943430185452625,
+        "outside_search": true
+       },
+       {
+        "offset_deg": -1,
+        "change": "pinch",
+        "abs_angle_deg": 44,
+        "speed_kn": 6.155871445177602,
+        "vmg_kn": 4.42816333628446,
+        "speed_change_kn": -0.03641497600186394,
+        "vmg_change_kn": 0.04955561681908183,
+        "outside_search": true
+       },
+       {
+        "offset_deg": 1,
+        "change": "foot",
+        "abs_angle_deg": 46,
+        "speed_kn": 6.225233304228771,
+        "vmg_kn": 4.324410422842638,
+        "speed_change_kn": 0.0329468830493056,
+        "vmg_change_kn": -0.054197296622740865,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "foot",
+        "abs_angle_deg": 47,
+        "speed_kn": 6.254712094325519,
+        "vmg_kn": 4.265703390993079,
+        "speed_change_kn": 0.06242567314605285,
+        "vmg_change_kn": -0.11290432847229948,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "foot",
+        "abs_angle_deg": 48,
+        "speed_kn": 6.2807227914697075,
+        "vmg_kn": 4.202623849828026,
+        "speed_change_kn": 0.08843637029024176,
+        "vmg_change_kn": -0.1759838696373528,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "hold",
+       "abs_angle_deg": 45,
+       "vmg_kn": 4.3786077194653785,
+       "vmg_change_kn": 0.0,
+       "beyond_search": {
+        "change": "pinch",
+        "abs_angle_deg": 42,
+        "vmg_kn": 4.512848922820541,
+        "search_deg": [
+         45.0,
+         55.0
+        ]
+       }
+      },
+      "verdict": "hold 45°: ±3° loses VMG (outside the 45–55° searched: pinch to 42° reads VMG 4.51 kn, not trusted)"
+     },
+     "port": {
+      "side": "port",
+      "kind": "upwind",
+      "abs_angle_deg": 45,
+      "speed_kn": 6.231613907460396,
+      "vmg_kn": 4.406416451701645,
+      "search_deg": [
+       45.0,
+       55.0
+      ],
+      "source": "lead-boat average",
+      "flag": "target angle from the lead boats; the speed curve's own VMG maximum is on the edge of the data (40°)",
+      "tangent_abs_angle_deg": null,
+      "lead_boat_abs_angle_deg": 44.5769104701787,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "pinch",
+        "abs_angle_deg": 42,
+        "speed_kn": 6.202485914443865,
+        "vmg_kn": 4.609345312415382,
+        "speed_change_kn": -0.02912799301653113,
+        "vmg_change_kn": 0.20292886071373673,
+        "outside_search": true
+       },
+       {
+        "offset_deg": -2,
+        "change": "pinch",
+        "abs_angle_deg": 43,
+        "speed_kn": 6.212864854484238,
+        "vmg_kn": 4.543801708986696,
+        "speed_change_kn": -0.018749052976158254,
+        "vmg_change_kn": 0.13738525728505113,
+        "outside_search": true
+       },
+       {
+        "offset_deg": -1,
+        "change": "pinch",
+        "abs_angle_deg": 44,
+        "speed_kn": 6.222574185489749,
+        "vmg_kn": 4.476145272182641,
+        "speed_change_kn": -0.009039721970647285,
+        "vmg_change_kn": 0.0697288204809956,
+        "outside_search": true
+       },
+       {
+        "offset_deg": 1,
+        "change": "foot",
+        "abs_angle_deg": 46,
+        "speed_kn": 6.2399840203961805,
+        "vmg_kn": 4.334657131298593,
+        "speed_change_kn": 0.00837011293578449,
+        "vmg_change_kn": -0.07175932040305177,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "foot",
+        "abs_angle_deg": 47,
+        "speed_kn": 6.247684524297103,
+        "vmg_kn": 4.260910599758475,
+        "speed_change_kn": 0.016070616836707075,
+        "vmg_change_kn": -0.14550585194317023,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "foot",
+        "abs_angle_deg": 48,
+        "speed_kn": 6.254715419163162,
+        "vmg_kn": 4.1852215210267465,
+        "speed_change_kn": 0.023101511702765976,
+        "vmg_change_kn": -0.2211949306748986,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "hold",
+       "abs_angle_deg": 45,
+       "vmg_kn": 4.406416451701645,
+       "vmg_change_kn": 0.0,
+       "beyond_search": {
+        "change": "pinch",
+        "abs_angle_deg": 42,
+        "vmg_kn": 4.609345312415382,
+        "search_deg": [
+         45.0,
+         55.0
+        ]
+       }
+      },
+      "verdict": "hold 45°: ±3° loses VMG (outside the 45–55° searched: pinch to 42° reads VMG 4.61 kn, not trusted)"
+     }
+    },
+    "both_tacks": {
+     "abs_angle_deg": 45.0,
+     "speed_kn": 6.211950164319931,
+     "vmg_kn": 4.392512085583512,
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "lead_boat_angle": true,
+     "tacking_angle_deg": 90.0,
+     "pinch_2": null,
+     "foot_2": {
+      "speed_change_kn": 0.03924814499137996,
+      "vmg_change_kn": -0.12920509020773485,
+      "sides": 2
+     }
+    }
+   },
+   "downwind": {
+    "sides": {
+     "starboard": {
+      "side": "starboard",
+      "kind": "downwind",
+      "abs_angle_deg": 156,
+      "speed_kn": 7.543878327508506,
+      "vmg_kn": 6.891675779103855,
+      "search_deg": [
+       110,
+       156
+      ],
+      "source": "tangent",
+      "flag": null,
+      "tangent_abs_angle_deg": 156,
+      "lead_boat_abs_angle_deg": null,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "hotter",
+        "abs_angle_deg": 153,
+        "speed_kn": 7.504671979749432,
+        "vmg_kn": 6.686711695850378,
+        "speed_change_kn": -0.039206347759074056,
+        "vmg_change_kn": -0.20496408325347737,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -2,
+        "change": "hotter",
+        "abs_angle_deg": 154,
+        "speed_kn": 7.51774076233579,
+        "vmg_kn": 6.756900638807969,
+        "speed_change_kn": -0.026137565172716037,
+        "vmg_change_kn": -0.13477514029588633,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -1,
+        "change": "hotter",
+        "abs_angle_deg": 155,
+        "speed_kn": 7.530809544922148,
+        "vmg_kn": 6.825231333252873,
+        "speed_change_kn": -0.013068782586358019,
+        "vmg_change_kn": -0.06644444585098253,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "hold",
+       "abs_angle_deg": 156,
+       "vmg_kn": 6.891675779103855,
+       "vmg_change_kn": 0.0
+      },
+      "verdict": "hold 156°: ±3° loses VMG"
+     },
+     "port": {
+      "side": "port",
+      "kind": "downwind",
+      "abs_angle_deg": 162,
+      "speed_kn": 7.534557991490066,
+      "vmg_kn": 7.165790475210351,
+      "search_deg": [
+       120,
+       166
+      ],
+      "source": "tangent",
+      "flag": null,
+      "tangent_abs_angle_deg": 162,
+      "lead_boat_abs_angle_deg": null,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "hotter",
+        "abs_angle_deg": 159,
+        "speed_kn": 7.654009640020233,
+        "vmg_kn": 7.145633584143782,
+        "speed_change_kn": 0.11945164853016621,
+        "vmg_change_kn": -0.020156891066569038,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -2,
+        "change": "hotter",
+        "abs_angle_deg": 160,
+        "speed_kn": 7.615508695452659,
+        "vmg_kn": 7.156237324647783,
+        "speed_change_kn": 0.08095070396259274,
+        "vmg_change_kn": -0.009553150562568113,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -1,
+        "change": "hotter",
+        "abs_angle_deg": 161,
+        "speed_kn": 7.575033343471363,
+        "vmg_kn": 7.162334737036374,
+        "speed_change_kn": 0.04047535198129637,
+        "vmg_change_kn": -0.003455738173977707,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 1,
+        "change": "deeper",
+        "abs_angle_deg": 163,
+        "speed_kn": 7.492108232095049,
+        "vmg_kn": 7.164738734542305,
+        "speed_change_kn": -0.042449759395017495,
+        "vmg_change_kn": -0.0010517406680463637,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "deeper",
+        "abs_angle_deg": 164,
+        "speed_kn": 7.449658472700031,
+        "vmg_kn": 7.161071337628898,
+        "speed_change_kn": -0.08489951879003588,
+        "vmg_change_kn": -0.004719137581453481,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "deeper",
+        "abs_angle_deg": 165,
+        "speed_kn": 7.405234305891291,
+        "vmg_kn": 7.1529070657822,
+        "speed_change_kn": -0.12932368559877538,
+        "vmg_change_kn": -0.01288340942815136,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "hold",
+       "abs_angle_deg": 162,
+       "vmg_kn": 7.165790475210351,
+       "vmg_change_kn": 0.0
+      },
+      "verdict": "hold 162°: ±3° loses VMG"
+     }
+    },
+    "both_tacks": {
+     "abs_angle_deg": 159.0,
+     "speed_kn": 7.539218159499287,
+     "vmg_kn": 7.028733127157103,
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "lead_boat_angle": false,
+     "gybing_angle_deg": 42.0,
+     "hotter_2": {
+      "speed_change_kn": 0.02740656939493835,
+      "vmg_change_kn": -0.07216414542922722,
+      "sides": 2
+     },
+     "deeper_2": {
+      "speed_change_kn": -0.08489951879003588,
+      "vmg_change_kn": -0.004719137581453481,
+      "sides": 1
+     }
+    }
+   },
+   "angle_table": [
+    [
+     45,
+     {
+      "starboard": [
+       6.192286421179466,
+       4.3786077194653785,
+       true
+      ],
+      "port": [
+       6.231613907460396,
+       4.406416451701645,
+       true
+      ]
+     }
+    ],
+    [
+     47,
+     {
+      "starboard": [
+       6.254712094325519,
+       4.265703390993079,
+       false
+      ],
+      "port": [
+       6.247684524297103,
+       4.260910599758475,
+       false
+      ]
+     }
+    ],
+    [
+     49,
+     {
+      "starboard": [
+       6.303265395661338,
+       4.135314174947043,
+       false
+      ],
+      "port": [
+       6.261076704994359,
+       4.107635903513684,
+       false
+      ]
+     }
+    ],
+    [
+     50,
+     {
+      "starboard": [
+       6.322339906900409,
+       4.0639217563823316,
+       false
+      ],
+      "port": [
+       6.266768381790692,
+       4.0282010685904215,
+       false
+      ]
+     }
+    ],
+    [
+     51,
+     {
+      "starboard": [
+       6.337946325186923,
+       3.9885988598195152,
+       false
+      ],
+      "port": [
+       6.271790449552164,
+       3.946965618294804,
+       false
+      ]
+     }
+    ],
+    [
+     53,
+     {
+      "starboard": [
+       6.358754882902274,
+       3.826794217072033,
+       false
+      ],
+      "port": [
+       6.279825757970517,
+       3.7792934839238566,
+       false
+      ]
+     }
+    ],
+    [
+     56,
+     {
+      "starboard": null,
+      "port": [
+       6.286856652836576,
+       3.515565625404066,
+       false
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "centre_knots": 12,
+   "wind_speed_knots": [
+    10.5,
+    13.5
+   ],
+   "boat_count": 79,
+   "sample_count": 39698,
+   "fleet_tacking_angle_deg": 92,
+   "fleet_gybing_angle_deg": 45,
+   "notes": [],
+   "caveats": [
+    {
+     "code": "lead_boat_optimum",
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "short": "optimum from lead boats, not curve",
+     "text": "upwind optimum on starboard and port is the lead boats' average angle, not the speed curve's tangent"
+    },
+    {
+     "code": "flat_curve",
+     "slopes": {
+      "starboard": {
+       "measured_knots_per_deg": 0.03925168001460758,
+       "needed_knots_per_deg": 0.12376703043947075,
+       "at_deg": 46
+      },
+      "port": {
+       "measured_knots_per_deg": 0.026622952881307782,
+       "needed_knots_per_deg": 0.12102719999702048,
+       "at_deg": 46
+      }
+     },
+     "short": "curve too flat: +0.03 kn/° footing vs ~0.12 needed at 46°",
+     "text": "speed curve too flat to place the upwind optimum: starboard 0.04 kn/° vs 0.12 needed at 46°; port 0.03 kn/° vs 0.12 needed at 46° (wind-direction noise smears the gain from footing)"
+    },
+    {
+     "code": "station_wind_speed",
+     "short": "wind speed from Chimet shore station",
+     "text": "band chosen by Chimet (shore station) wind speed; on the course it may differ by a few knots"
+    }
+   ],
+   "provisional": false,
+   "races": [
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    9,
+    10
+   ],
+   "upwind": {
+    "sides": {
+     "starboard": {
+      "side": "starboard",
+      "kind": "upwind",
+      "abs_angle_deg": 46,
+      "speed_kn": 6.869957767548426,
+      "vmg_kn": 4.77227366792732,
+      "search_deg": [
+       45.0,
+       55.0
+      ],
+      "source": "lead-boat average",
+      "flag": "target angle from the lead boats; the speed curve's own VMG maximum is on the edge of the data (40°)",
+      "tangent_abs_angle_deg": null,
+      "lead_boat_abs_angle_deg": 45.563698485202366,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "pinch",
+        "abs_angle_deg": 43,
+        "speed_kn": 6.709025879488535,
+        "vmg_kn": 4.906670911222751,
+        "speed_change_kn": -0.16093188805989112,
+        "vmg_change_kn": 0.1343972432954308,
+        "outside_search": true
+       },
+       {
+        "offset_deg": -2,
+        "change": "pinch",
+        "abs_angle_deg": 44,
+        "speed_kn": 6.765286620842806,
+        "vmg_kn": 4.8665399270708125,
+        "speed_change_kn": -0.10467114670561983,
+        "vmg_change_kn": 0.09426625914349263,
+        "outside_search": true
+       },
+       {
+        "offset_deg": -1,
+        "change": "pinch",
+        "abs_angle_deg": 45,
+        "speed_kn": 6.818930583529436,
+        "vmg_kn": 4.8217120560540065,
+        "speed_change_kn": -0.05102718401898976,
+        "vmg_change_kn": 0.04943838812668666,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 1,
+        "change": "foot",
+        "abs_angle_deg": 47,
+        "speed_kn": 6.9183681728997755,
+        "vmg_kn": 4.718315748226231,
+        "speed_change_kn": 0.04841040535134944,
+        "vmg_change_kn": -0.053957919701089097,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "foot",
+        "abs_angle_deg": 48,
+        "speed_kn": 6.964161799583485,
+        "vmg_kn": 4.659933807736494,
+        "speed_change_kn": 0.09420403203505856,
+        "vmg_change_kn": -0.11233986019082565,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "foot",
+        "abs_angle_deg": 49,
+        "speed_kn": 7.0073386475995525,
+        "vmg_kn": 4.597227788951817,
+        "speed_change_kn": 0.13738088005112647,
+        "vmg_change_kn": -0.17504587897550294,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "pinch",
+       "abs_angle_deg": 45,
+       "vmg_kn": 4.8217120560540065,
+       "vmg_change_kn": 0.04943838812668666,
+       "beyond_search": {
+        "change": "pinch",
+        "abs_angle_deg": 43,
+        "vmg_kn": 4.906670911222751,
+        "search_deg": [
+         45.0,
+         55.0
+        ]
+       }
+      },
+      "verdict": "pinch to 45°: VMG 4.77 → 4.82 kn (outside the 45–55° searched: pinch to 43° reads VMG 4.91 kn, not trusted)"
+     },
+     "port": {
+      "side": "port",
+      "kind": "upwind",
+      "abs_angle_deg": 46,
+      "speed_kn": 6.67864098916364,
+      "vmg_kn": 4.639373866413079,
+      "search_deg": [
+       45.0,
+       55.0
+      ],
+      "source": "lead-boat average",
+      "flag": "target angle from the lead boats; the speed curve's own VMG maximum is on the edge of the data (40°)",
+      "tangent_abs_angle_deg": null,
+      "lead_boat_abs_angle_deg": 46.48984755291945,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "pinch",
+        "abs_angle_deg": 43,
+        "speed_kn": 6.55625657611399,
+        "vmg_kn": 4.794942515705995,
+        "speed_change_kn": -0.12238441304964987,
+        "vmg_change_kn": 0.15556864929291603,
+        "outside_search": true
+       },
+       {
+        "offset_deg": -2,
+        "change": "pinch",
+        "abs_angle_deg": 44,
+        "speed_kn": 6.599628080730887,
+        "vmg_kn": 4.747375145902312,
+        "speed_change_kn": -0.07901290843275266,
+        "vmg_change_kn": 0.10800127948923333,
+        "outside_search": true
+       },
+       {
+        "offset_deg": -1,
+        "change": "pinch",
+        "abs_angle_deg": 45,
+        "speed_kn": 6.64042288508077,
+        "vmg_kn": 4.695488051986951,
+        "speed_change_kn": -0.038218104082869964,
+        "vmg_change_kn": 0.05611418557387182,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 1,
+        "change": "foot",
+        "abs_angle_deg": 47,
+        "speed_kn": 6.714282392979495,
+        "vmg_kn": 4.579129581008524,
+        "speed_change_kn": 0.035641403815855455,
+        "vmg_change_kn": -0.060244285404555065,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "foot",
+        "abs_angle_deg": 48,
+        "speed_kn": 6.747347096528338,
+        "vmg_kn": 4.514856454013688,
+        "speed_change_kn": 0.06870610736469818,
+        "vmg_change_kn": -0.12451741239939107,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "foot",
+        "abs_angle_deg": 49,
+        "speed_kn": 6.777835099810166,
+        "vmg_kn": 4.446659914239236,
+        "speed_change_kn": 0.09919411064652639,
+        "vmg_change_kn": -0.19271395217384324,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "pinch",
+       "abs_angle_deg": 45,
+       "vmg_kn": 4.695488051986951,
+       "vmg_change_kn": 0.05611418557387182,
+       "beyond_search": {
+        "change": "pinch",
+        "abs_angle_deg": 43,
+        "vmg_kn": 4.794942515705995,
+        "search_deg": [
+         45.0,
+         55.0
+        ]
+       }
+      },
+      "verdict": "pinch to 45°: VMG 4.64 → 4.70 kn (outside the 45–55° searched: pinch to 43° reads VMG 4.79 kn, not trusted)"
+     }
+    },
+    "both_tacks": {
+     "abs_angle_deg": 46.0,
+     "speed_kn": 6.774299378356033,
+     "vmg_kn": 4.7058237671702,
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "lead_boat_angle": true,
+     "tacking_angle_deg": 92.0,
+     "pinch_2": null,
+     "foot_2": {
+      "speed_change_kn": 0.08145506969987837,
+      "vmg_change_kn": -0.11842863629510836,
+      "sides": 2
+     }
+    }
+   },
+   "downwind": {
+    "sides": {
+     "starboard": {
+      "side": "starboard",
+      "kind": "downwind",
+      "abs_angle_deg": 156,
+      "speed_kn": 9.351564840294213,
+      "vmg_kn": 8.543079581701031,
+      "search_deg": [
+       115,
+       166
+      ],
+      "source": "tangent",
+      "flag": null,
+      "tangent_abs_angle_deg": 156,
+      "lead_boat_abs_angle_deg": null,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "hotter",
+        "abs_angle_deg": 153,
+        "speed_kn": 9.555270345398693,
+        "vmg_kn": 8.513808218133875,
+        "speed_change_kn": 0.20370550510448027,
+        "vmg_change_kn": -0.029271363567156428,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -2,
+        "change": "hotter",
+        "abs_angle_deg": 154,
+        "speed_kn": 9.489087544162215,
+        "vmg_kn": 8.528735389504583,
+        "speed_change_kn": 0.1375227038680027,
+        "vmg_change_kn": -0.014344192196448446,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -1,
+        "change": "hotter",
+        "abs_angle_deg": 155,
+        "speed_kn": 9.42118570912739,
+        "vmg_kn": 8.538493971300555,
+        "speed_change_kn": 0.06962086883317653,
+        "vmg_change_kn": -0.004585610400475559,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 1,
+        "change": "deeper",
+        "abs_angle_deg": 157,
+        "speed_kn": 9.280224937662686,
+        "vmg_kn": 8.542492096248873,
+        "speed_change_kn": -0.0713399026315269,
+        "vmg_change_kn": -0.0005874854521579209,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "deeper",
+        "abs_angle_deg": 158,
+        "speed_kn": 9.207166001232808,
+        "vmg_kn": 8.536735662659309,
+        "speed_change_kn": -0.14439883906140416,
+        "vmg_change_kn": -0.006343919041722046,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "deeper",
+        "abs_angle_deg": 159,
+        "speed_kn": 9.13238803100458,
+        "vmg_kn": 8.525818712923197,
+        "speed_change_kn": -0.2191768092896318,
+        "vmg_change_kn": -0.01726086877783395,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "hold",
+       "abs_angle_deg": 156,
+       "vmg_kn": 8.543079581701031,
+       "vmg_change_kn": 0.0
+      },
+      "verdict": "hold 156°: ±3° loses VMG"
+     },
+     "port": {
+      "side": "port",
+      "kind": "downwind",
+      "abs_angle_deg": 159,
+      "speed_kn": 8.928202612658175,
+      "vmg_kn": 8.33519520297885,
+      "search_deg": [
+       110,
+       174
+      ],
+      "source": "tangent",
+      "flag": null,
+      "tangent_abs_angle_deg": 159,
+      "lead_boat_abs_angle_deg": null,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "hotter",
+        "abs_angle_deg": 156,
+        "speed_kn": 9.106526828122519,
+        "vmg_kn": 8.319226218731808,
+        "speed_change_kn": 0.17832421546434318,
+        "vmg_change_kn": -0.015968984247042073,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -2,
+        "change": "hotter",
+        "abs_angle_deg": 157,
+        "speed_kn": 9.04791677129158,
+        "vmg_kn": 8.328651301607634,
+        "speed_change_kn": 0.11971415863340518,
+        "vmg_change_kn": -0.006543901371216521,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -1,
+        "change": "hotter",
+        "abs_angle_deg": 158,
+        "speed_kn": 8.989306714460643,
+        "vmg_kn": 8.334740049396721,
+        "speed_change_kn": 0.06110410180246717,
+        "vmg_change_kn": -0.00045515358212888657,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 1,
+        "change": "deeper",
+        "abs_angle_deg": 160,
+        "speed_kn": 8.867098510855708,
+        "vmg_kn": 8.332347038432825,
+        "speed_change_kn": -0.06110410180246717,
+        "vmg_change_kn": -0.0028481645460249894,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "deeper",
+        "abs_angle_deg": 161,
+        "speed_kn": 8.80350036408171,
+        "vmg_kn": 8.323873124534606,
+        "speed_change_kn": -0.12470224857646528,
+        "vmg_change_kn": -0.01132207844424471,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "deeper",
+        "abs_angle_deg": 162,
+        "speed_kn": 8.739902217307714,
+        "vmg_kn": 8.312140955552962,
+        "speed_change_kn": -0.1883003953504616,
+        "vmg_change_kn": -0.023054247425887908,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "hold",
+       "abs_angle_deg": 159,
+       "vmg_kn": 8.33519520297885,
+       "vmg_change_kn": 0.0
+      },
+      "verdict": "hold 159°: ±3° loses VMG"
+     }
+    },
+    "both_tacks": {
+     "abs_angle_deg": 157.5,
+     "speed_kn": 9.139883726476194,
+     "vmg_kn": 8.43913739233994,
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "lead_boat_angle": false,
+     "gybing_angle_deg": 45.0,
+     "hotter_2": {
+      "speed_change_kn": 0.12861843125070394,
+      "vmg_change_kn": -0.010444046783832484,
+      "sides": 2
+     },
+     "deeper_2": {
+      "speed_change_kn": -0.13455054381893472,
+      "vmg_change_kn": -0.008832998742983378,
+      "sides": 2
+     }
+    }
+   },
+   "angle_table": [
+    [
+     45,
+     {
+      "starboard": [
+       6.818930583529436,
+       4.8217120560540065,
+       false
+      ],
+      "port": [
+       6.64042288508077,
+       4.695488051986951,
+       false
+      ]
+     }
+    ],
+    [
+     47,
+     {
+      "starboard": [
+       6.9183681728997755,
+       4.718315748226231,
+       false
+      ],
+      "port": [
+       6.714282392979495,
+       4.579129581008524,
+       false
+      ]
+     }
+    ],
+    [
+     49,
+     {
+      "starboard": [
+       7.0073386475995525,
+       4.597227788951817,
+       false
+      ],
+      "port": [
+       6.777835099810166,
+       4.446659914239236,
+       false
+      ]
+     }
+    ],
+    [
+     50,
+     {
+      "starboard": [
+       7.04789871694798,
+       4.53030196957982,
+       false
+      ],
+      "port": [
+       6.805746402824981,
+       4.374649462404633,
+       false
+      ]
+     }
+    ],
+    [
+     51,
+     {
+      "starboard": [
+       7.085842007628768,
+       4.459264863158302,
+       false
+      ],
+      "port": [
+       6.8310810055727815,
+       4.29893856972018,
+       false
+      ]
+     }
+    ],
+    [
+     53,
+     {
+      "starboard": [
+       7.153878252987421,
+       4.30531140644856,
+       false
+      ],
+      "port": [
+       6.874020110267342,
+       4.1368885718081865,
+       false
+      ]
+     }
+    ],
+    [
+     56,
+     {
+      "starboard": [
+       7.236306781018097,
+       4.046491399282563,
+       false
+      ],
+      "port": [
+       6.91910351530658,
+       3.8691135841389372,
+       false
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "centre_knots": 15,
+   "wind_speed_knots": [
+    13.5,
+    16.5
+   ],
+   "boat_count": 67,
+   "sample_count": 19214,
+   "fleet_tacking_angle_deg": 95,
+   "fleet_gybing_angle_deg": 34,
+   "notes": [
+    "starboard upwind VMG optimum 46° (lead-boat average) differs from the expected 50° ±3° for 15 kn"
+   ],
+   "caveats": [
+    {
+     "code": "lead_boat_optimum",
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "short": "optimum from lead boats, not curve",
+     "text": "upwind optimum on starboard and port is the lead boats' average angle, not the speed curve's tangent"
+    },
+    {
+     "code": "flat_curve",
+     "slopes": {
+      "starboard": {
+       "measured_knots_per_deg": 0.02218668865124629,
+       "needed_knots_per_deg": 0.1269282443526014,
+       "at_deg": 46
+      },
+      "port": {
+       "measured_knots_per_deg": 0.026048476701986963,
+       "needed_knots_per_deg": 0.14471847391241002,
+       "at_deg": 49
+      }
+     },
+     "short": "curve too flat: +0.02 kn/° footing vs ~0.13 needed at 46°",
+     "text": "speed curve too flat to place the upwind optimum: starboard 0.02 kn/° vs 0.13 needed at 46°; port 0.03 kn/° vs 0.14 needed at 49° (wind-direction noise smears the gain from footing)"
+    },
+    {
+     "code": "station_wind_speed",
+     "short": "wind speed from Chimet shore station",
+     "text": "band chosen by Chimet (shore station) wind speed; on the course it may differ by a few knots"
+    }
+   ],
+   "provisional": false,
+   "races": [
+    1,
+    2,
+    3,
+    4,
+    8,
+    9,
+    10
+   ],
+   "upwind": {
+    "sides": {
+     "starboard": {
+      "side": "starboard",
+      "kind": "upwind",
+      "abs_angle_deg": 46,
+      "speed_kn": 7.017840379777753,
+      "vmg_kn": 4.875001562357764,
+      "search_deg": [
+       45.0,
+       55.0
+      ],
+      "source": "lead-boat average",
+      "flag": "target angle from the lead boats; the speed curve's own VMG maximum is on the edge of the data (40°)",
+      "tangent_abs_angle_deg": null,
+      "lead_boat_abs_angle_deg": 46.15966905278685,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "pinch",
+        "abs_angle_deg": 43,
+        "speed_kn": 6.910604717963396,
+        "vmg_kn": 5.054096340909433,
+        "speed_change_kn": -0.10723566181435729,
+        "vmg_change_kn": 0.17909477855166855,
+        "outside_search": true
+       },
+       {
+        "offset_deg": -2,
+        "change": "pinch",
+        "abs_angle_deg": 44,
+        "speed_kn": 6.948815126196098,
+        "vmg_kn": 4.9985592854681,
+        "speed_change_kn": -0.06902525358165512,
+        "vmg_change_kn": 0.12355772311033597,
+        "outside_search": true
+       },
+       {
+        "offset_deg": -1,
+        "change": "pinch",
+        "abs_angle_deg": 45,
+        "speed_kn": 6.984560346800883,
+        "vmg_kn": 4.938829984829569,
+        "speed_change_kn": -0.033280032976869656,
+        "vmg_change_kn": 0.06382842247180509,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 1,
+        "change": "foot",
+        "abs_angle_deg": 47,
+        "speed_kn": 7.048655225126706,
+        "vmg_kn": 4.807171304182375,
+        "speed_change_kn": 0.030814845348952957,
+        "vmg_change_kn": -0.06783025817538935,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "foot",
+        "abs_angle_deg": 48,
+        "speed_kn": 7.077004882847743,
+        "vmg_kn": 4.735440568464511,
+        "speed_change_kn": 0.059164503069990104,
+        "vmg_change_kn": -0.13956099389325338,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "foot",
+        "abs_angle_deg": 49,
+        "speed_kn": 7.102889352940863,
+        "vmg_kn": 4.659914691917395,
+        "speed_change_kn": 0.08504897316311055,
+        "vmg_change_kn": -0.215086870440369,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "pinch",
+       "abs_angle_deg": 45,
+       "vmg_kn": 4.938829984829569,
+       "vmg_change_kn": 0.06382842247180509,
+       "beyond_search": {
+        "change": "pinch",
+        "abs_angle_deg": 43,
+        "vmg_kn": 5.054096340909433,
+        "search_deg": [
+         45.0,
+         55.0
+        ]
+       }
+      },
+      "verdict": "pinch to 45°: VMG 4.88 → 4.94 kn (outside the 45–55° searched: pinch to 43° reads VMG 5.05 kn, not trusted)"
+     },
+     "port": {
+      "side": "port",
+      "kind": "upwind",
+      "abs_angle_deg": 49,
+      "speed_kn": 7.216319787743667,
+      "vmg_kn": 4.734331752832094,
+      "search_deg": [
+       45.0,
+       55.0
+      ],
+      "source": "lead-boat average",
+      "flag": "target angle from the lead boats; the speed curve's own VMG maximum is on the edge of the data (40°)",
+      "tangent_abs_angle_deg": null,
+      "lead_boat_abs_angle_deg": 48.71048541763978,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "pinch",
+        "abs_angle_deg": 46,
+        "speed_kn": 7.118638000111216,
+        "vmg_kn": 4.945021473044752,
+        "speed_change_kn": -0.09768178763245139,
+        "vmg_change_kn": 0.21068972021265875,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -2,
+        "change": "pinch",
+        "abs_angle_deg": 47,
+        "speed_kn": 7.153803443658898,
+        "vmg_kn": 4.878882216784823,
+        "speed_change_kn": -0.06251634408476914,
+        "vmg_change_kn": 0.1445504639527293,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -1,
+        "change": "pinch",
+        "abs_angle_deg": 48,
+        "speed_kn": 7.1863640395363815,
+        "vmg_kn": 4.808616127290473,
+        "speed_change_kn": -0.029955748207285637,
+        "vmg_change_kn": 0.07428437445837943,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 1,
+        "change": "foot",
+        "abs_angle_deg": 50,
+        "speed_kn": 7.243670688280753,
+        "vmg_kn": 4.656141767076434,
+        "speed_change_kn": 0.027350900537085998,
+        "vmg_change_kn": -0.07818998575565939,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "foot",
+        "abs_angle_deg": 51,
+        "speed_kn": 7.26841674114764,
+        "vmg_kn": 4.574162865852219,
+        "speed_change_kn": 0.052096953403973245,
+        "vmg_change_kn": -0.16016888697987497,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "foot",
+        "abs_angle_deg": 52,
+        "speed_kn": 7.29055794634433,
+        "vmg_kn": 4.488515661193552,
+        "speed_change_kn": 0.07423815860066263,
+        "vmg_change_kn": -0.24581609163854168,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "pinch",
+       "abs_angle_deg": 46,
+       "vmg_kn": 4.945021473044752,
+       "vmg_change_kn": 0.21068972021265875
+      },
+      "verdict": "pinch to 46°: VMG 4.73 → 4.95 kn"
+     }
+    },
+    "both_tacks": {
+     "abs_angle_deg": 47.5,
+     "speed_kn": 7.11708008376071,
+     "vmg_kn": 4.804666657594929,
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "lead_boat_angle": true,
+     "tacking_angle_deg": 95.0,
+     "pinch_2": {
+      "speed_change_kn": -0.06251634408476914,
+      "vmg_change_kn": 0.1445504639527293,
+      "sides": 1
+     },
+     "foot_2": {
+      "speed_change_kn": 0.055630728236981675,
+      "vmg_change_kn": -0.14986494043656418,
+      "sides": 2
+     }
+    }
+   },
+   "downwind": {
+    "sides": {
+     "starboard": {
+      "side": "starboard",
+      "kind": "downwind",
+      "abs_angle_deg": 170,
+      "speed_kn": 11.130615203487904,
+      "vmg_kn": 10.961516148190444,
+      "search_deg": [
+       125,
+       170
+      ],
+      "source": "tangent",
+      "flag": null,
+      "tangent_abs_angle_deg": 170,
+      "lead_boat_abs_angle_deg": null,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "hotter",
+        "abs_angle_deg": 167,
+        "speed_kn": 11.217212088012824,
+        "vmg_kn": 10.929715668906777,
+        "speed_change_kn": 0.0865968845249192,
+        "vmg_change_kn": -0.03180047928366747,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -2,
+        "change": "hotter",
+        "abs_angle_deg": 168,
+        "speed_kn": 11.189010037497045,
+        "vmg_kn": 10.944503322764204,
+        "speed_change_kn": 0.058394834009140695,
+        "vmg_change_kn": -0.017012825426240497,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -1,
+        "change": "hotter",
+        "abs_angle_deg": 169,
+        "speed_kn": 11.160144409322072,
+        "vmg_kn": 10.95510112339202,
+        "speed_change_kn": 0.029529205834167627,
+        "vmg_change_kn": -0.006415024798425151,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "hold",
+       "abs_angle_deg": 170,
+       "vmg_kn": 10.961516148190444,
+       "vmg_change_kn": 0.0
+      },
+      "verdict": "hold 170°: ±3° loses VMG"
+     },
+     "port": {
+      "side": "port",
+      "kind": "downwind",
+      "abs_angle_deg": 156,
+      "speed_kn": 10.901049356290793,
+      "vmg_kn": 9.95860412297725,
+      "search_deg": [
+       110,
+       170
+      ],
+      "source": "tangent",
+      "flag": null,
+      "tangent_abs_angle_deg": 156,
+      "lead_boat_abs_angle_deg": null,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "hotter",
+        "abs_angle_deg": 153,
+        "speed_kn": 11.146315852283973,
+        "vmg_kn": 9.931440145049248,
+        "speed_change_kn": 0.24526649599317984,
+        "vmg_change_kn": -0.02716397792800329,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -2,
+        "change": "hotter",
+        "abs_angle_deg": 154,
+        "speed_kn": 11.067019165609485,
+        "vmg_kn": 9.946970936328581,
+        "speed_change_kn": 0.16596980931869254,
+        "vmg_change_kn": -0.011633186648669636,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -1,
+        "change": "hotter",
+        "abs_angle_deg": 155,
+        "speed_kn": 10.98403426095014,
+        "vmg_kn": 9.954915783776466,
+        "speed_change_kn": 0.08298490465934627,
+        "vmg_change_kn": -0.003688339200785151,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 1,
+        "change": "deeper",
+        "abs_angle_deg": 157,
+        "speed_kn": 10.814376233646588,
+        "vmg_kn": 9.954685810132407,
+        "speed_change_kn": -0.08667312264420524,
+        "vmg_change_kn": -0.003918312844843896,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "deeper",
+        "abs_angle_deg": 158,
+        "speed_kn": 10.72770311100238,
+        "vmg_kn": 9.946553121107303,
+        "speed_change_kn": -0.17334624528841225,
+        "vmg_change_kn": -0.012051001869947342,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "deeper",
+        "abs_angle_deg": 159,
+        "speed_kn": 10.637341770373315,
+        "vmg_kn": 9.930814066781618,
+        "speed_change_kn": -0.2637075859174782,
+        "vmg_change_kn": -0.027790056195632573,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "hold",
+       "abs_angle_deg": 156,
+       "vmg_kn": 9.95860412297725,
+       "vmg_change_kn": 0.0
+      },
+      "verdict": "hold 156°: ±3° loses VMG"
+     }
+    },
+    "both_tacks": {
+     "abs_angle_deg": 163.0,
+     "speed_kn": 11.015832279889349,
+     "vmg_kn": 10.460060135583849,
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "lead_boat_angle": false,
+     "gybing_angle_deg": 34.0,
+     "hotter_2": {
+      "speed_change_kn": 0.11218232166391662,
+      "vmg_change_kn": -0.014323006037455066,
+      "sides": 2
+     },
+     "deeper_2": {
+      "speed_change_kn": -0.17334624528841225,
+      "vmg_change_kn": -0.012051001869947342,
+      "sides": 1
+     }
+    }
+   },
+   "angle_table": [
+    [
+     45,
+     {
+      "starboard": [
+       6.984560346800883,
+       4.938829984829569,
+       false
+      ],
+      "port": [
+       7.080867708893335,
+       5.00692957364333,
+       false
+      ]
+     }
+    ],
+    [
+     47,
+     {
+      "starboard": [
+       7.048655225126706,
+       4.807171304182375,
+       false
+      ],
+      "port": [
+       7.153803443658898,
+       4.878882216784823,
+       false
+      ]
+     }
+    ],
+    [
+     49,
+     {
+      "starboard": [
+       7.102889352940863,
+       4.659914691917395,
+       false
+      ],
+      "port": [
+       7.216319787743667,
+       4.734331752832094,
+       true
+      ]
+     }
+    ],
+    [
+     50,
+     {
+      "starboard": [
+       7.126308635406068,
+       4.58070289364121,
+       false
+      ],
+      "port": [
+       7.243670688280753,
+       4.656141767076434,
+       false
+      ]
+     }
+    ],
+    [
+     51,
+     {
+      "starboard": [
+       7.147262730243356,
+       4.497918176332678,
+       false
+      ],
+      "port": [
+       7.26841674114764,
+       4.574162865852219,
+       false
+      ]
+     }
+    ],
+    [
+     53,
+     {
+      "starboard": [
+       7.181775357034184,
+       4.322100302766338,
+       false
+      ],
+      "port": [
+       7.3100943038708195,
+       4.399324572727674,
+       false
+      ]
+     }
+    ],
+    [
+     56,
+     {
+      "starboard": [
+       7.215055390011053,
+       4.034607772242542,
+       false
+      ],
+      "port": [
+       7.353074290429098,
+       4.1117869619011485,
+       false
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "centre_knots": 18,
+   "wind_speed_knots": [
+    16.5,
+    19.5
+   ],
+   "boat_count": 19,
+   "sample_count": 5700,
+   "fleet_tacking_angle_deg": 97,
+   "fleet_gybing_angle_deg": 66,
+   "notes": [],
+   "caveats": [
+    {
+     "code": "few_races",
+     "provisional": true,
+     "races": [
+      1,
+      2
+     ],
+     "short": "provisional, 2 races only (R1, R2)",
+     "text": "provisional: 2 races only – race 1 (10 boats, 114 boat-min), race 2 (9 boats, 171 boat-min); one day's tide and sea state set the band"
+    },
+    {
+     "code": "lead_boat_optimum",
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "short": "optimum from lead boats, not curve",
+     "text": "upwind optimum on starboard and port is the lead boats' average angle, not the speed curve's tangent"
+    },
+    {
+     "code": "flat_curve",
+     "slopes": {
+      "starboard": {
+       "measured_knots_per_deg": 0.051808881935467184,
+       "needed_knots_per_deg": 0.15321632457693116,
+       "at_deg": 49
+      },
+      "port": {
+       "measured_knots_per_deg": 0.04306527651136299,
+       "needed_knots_per_deg": 0.15873388890274456,
+       "at_deg": 48
+      }
+     },
+     "short": "curve too flat: +0.04 kn/° footing vs ~0.16 needed at 48°",
+     "text": "speed curve too flat to place the upwind optimum: starboard 0.05 kn/° vs 0.15 needed at 49°; port 0.04 kn/° vs 0.16 needed at 48° (wind-direction noise smears the gain from footing)"
+    },
+    {
+     "code": "station_wind_speed",
+     "short": "wind speed from Chimet shore station",
+     "text": "band chosen by Chimet (shore station) wind speed; on the course it may differ by a few knots"
+    }
+   ],
+   "provisional": true,
+   "races": [
+    1,
+    2
+   ],
+   "upwind": {
+    "sides": {
+     "starboard": {
+      "side": "starboard",
+      "kind": "upwind",
+      "abs_angle_deg": 49,
+      "speed_kn": 7.640767013411946,
+      "vmg_kn": 5.012794187561739,
+      "search_deg": [
+       45.0,
+       55.0
+      ],
+      "source": "lead-boat average",
+      "flag": "target angle from the lead boats; the speed curve's own VMG maximum is on the edge of the data (40°)",
+      "tangent_abs_angle_deg": null,
+      "lead_boat_abs_angle_deg": 48.82206946990025,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "pinch",
+        "abs_angle_deg": 46,
+        "speed_kn": 7.470410960102285,
+        "vmg_kn": 5.189383504203686,
+        "speed_change_kn": -0.17035605330966064,
+        "vmg_change_kn": 0.1765893166419472,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -2,
+        "change": "pinch",
+        "abs_angle_deg": 47,
+        "speed_kn": 7.529186898872608,
+        "vmg_kn": 5.134893117635167,
+        "speed_change_kn": -0.11158011453933803,
+        "vmg_change_kn": 0.12209893007342831,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -1,
+        "change": "pinch",
+        "abs_angle_deg": 48,
+        "speed_kn": 7.585972249975827,
+        "vmg_kn": 5.076006211447797,
+        "speed_change_kn": -0.054794763436119,
+        "vmg_change_kn": 0.06321202388605762,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 1,
+        "change": "foot",
+        "abs_angle_deg": 50,
+        "speed_kn": 7.693571189180963,
+        "vmg_kn": 4.945332234646857,
+        "speed_change_kn": 0.05280417576901719,
+        "vmg_change_kn": -0.06746195291488188,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "foot",
+        "abs_angle_deg": 51,
+        "speed_kn": 7.74438477728288,
+        "vmg_kn": 4.873699256480071,
+        "speed_change_kn": 0.10361776387093435,
+        "vmg_change_kn": -0.13909493108166782,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "foot",
+        "abs_angle_deg": 52,
+        "speed_kn": 7.793207777717695,
+        "vmg_kn": 4.797977797949071,
+        "speed_change_kn": 0.1524407643057497,
+        "vmg_change_kn": -0.21481638961266825,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "pinch",
+       "abs_angle_deg": 46,
+       "vmg_kn": 5.189383504203686,
+       "vmg_change_kn": 0.1765893166419472
+      },
+      "verdict": "pinch to 46°: VMG 5.01 → 5.19 kn"
+     },
+     "port": {
+      "side": "port",
+      "kind": "upwind",
+      "abs_angle_deg": 48,
+      "speed_kn": 8.213510005725633,
+      "vmg_kn": 5.495910930465742,
+      "search_deg": [
+       45.0,
+       55.0
+      ],
+      "source": "lead-boat average",
+      "flag": "target angle from the lead boats; the speed curve's own VMG maximum is on the edge of the data (40°)",
+      "tangent_abs_angle_deg": null,
+      "lead_boat_abs_angle_deg": 47.53433707469186,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "pinch",
+        "abs_angle_deg": 45,
+        "speed_kn": 8.039095635854613,
+        "vmg_kn": 5.684499038719977,
+        "speed_change_kn": -0.17441436987101966,
+        "vmg_change_kn": 0.1885881082542351,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -2,
+        "change": "pinch",
+        "abs_angle_deg": 46,
+        "speed_kn": 8.101540286796089,
+        "vmg_kn": 5.627802773833689,
+        "speed_change_kn": -0.11196971892954366,
+        "vmg_change_kn": 0.13189184336794657,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -1,
+        "change": "pinch",
+        "abs_angle_deg": 47,
+        "speed_kn": 8.15967841008643,
+        "vmg_kn": 5.56488729431632,
+        "speed_change_kn": -0.05383159563920259,
+        "vmg_change_kn": 0.06897636385057826,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 1,
+        "change": "foot",
+        "abs_angle_deg": 49,
+        "speed_kn": 8.2630350737137,
+        "vmg_kn": 5.421038766975115,
+        "speed_change_kn": 0.04952506798806766,
+        "vmg_change_kn": -0.07487216349062731,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 2,
+        "change": "foot",
+        "abs_angle_deg": 50,
+        "speed_kn": 8.308253614050631,
+        "vmg_kn": 5.340442481245157,
+        "speed_change_kn": 0.09474360832499862,
+        "vmg_change_kn": -0.15546844922058511,
+        "outside_search": false
+       },
+       {
+        "offset_deg": 3,
+        "change": "foot",
+        "abs_angle_deg": 51,
+        "speed_kn": 8.349165626736427,
+        "vmg_kn": 5.25430017715763,
+        "speed_change_kn": 0.13565562101079465,
+        "vmg_change_kn": -0.24161075330811244,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "pinch",
+       "abs_angle_deg": 45,
+       "vmg_kn": 5.684499038719977,
+       "vmg_change_kn": 0.1885881082542351
+      },
+      "verdict": "pinch to 45°: VMG 5.50 → 5.68 kn"
+     }
+    },
+    "both_tacks": {
+     "abs_angle_deg": 48.5,
+     "speed_kn": 7.927138509568789,
+     "vmg_kn": 5.254352559013741,
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "lead_boat_angle": true,
+     "tacking_angle_deg": 97.0,
+     "pinch_2": {
+      "speed_change_kn": -0.11177491673444084,
+      "vmg_change_kn": 0.12699538672068744,
+      "sides": 2
+     },
+     "foot_2": {
+      "speed_change_kn": 0.09918068609796649,
+      "vmg_change_kn": -0.14728169015112647,
+      "sides": 2
+     }
+    }
+   },
+   "downwind": {
+    "sides": {
+     "starboard": {
+      "side": "starboard",
+      "kind": "downwind",
+      "abs_angle_deg": 140,
+      "speed_kn": 13.063872508750302,
+      "vmg_kn": 10.00750694094295,
+      "search_deg": [
+       120,
+       140
+      ],
+      "source": "tangent",
+      "flag": null,
+      "tangent_abs_angle_deg": 140,
+      "lead_boat_abs_angle_deg": null,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "hotter",
+        "abs_angle_deg": 137,
+        "speed_kn": 12.863245114279291,
+        "vmg_kn": 9.407581929162868,
+        "speed_change_kn": -0.2006273944710113,
+        "vmg_change_kn": -0.5999250117800816,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -2,
+        "change": "hotter",
+        "abs_angle_deg": 138,
+        "speed_kn": 12.930120912436294,
+        "vmg_kn": 9.608952448874074,
+        "speed_change_kn": -0.13375159631400813,
+        "vmg_change_kn": -0.3985544920688753,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -1,
+        "change": "hotter",
+        "abs_angle_deg": 139,
+        "speed_kn": 12.996996710593297,
+        "vmg_kn": 9.808957931608616,
+        "speed_change_kn": -0.06687579815700495,
+        "vmg_change_kn": -0.19854900933433406,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "hold",
+       "abs_angle_deg": 140,
+       "vmg_kn": 10.00750694094295,
+       "vmg_change_kn": 0.0
+      },
+      "verdict": "hold 140°: ±3° loses VMG"
+     },
+     "port": {
+      "side": "port",
+      "kind": "downwind",
+      "abs_angle_deg": 154,
+      "speed_kn": 15.102497688147345,
+      "vmg_kn": 13.574035006353768,
+      "search_deg": [
+       144,
+       154
+      ],
+      "source": "tangent",
+      "flag": null,
+      "tangent_abs_angle_deg": 154,
+      "lead_boat_abs_angle_deg": null,
+      "trade_offs": [
+       {
+        "offset_deg": -3,
+        "change": "hotter",
+        "abs_angle_deg": 151,
+        "speed_kn": 14.767129224872527,
+        "vmg_kn": 12.915622237947622,
+        "speed_change_kn": -0.3353684632748184,
+        "vmg_change_kn": -0.658412768406146,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -2,
+        "change": "hotter",
+        "abs_angle_deg": 152,
+        "speed_kn": 14.8789187126308,
+        "vmg_kn": 13.13730546166101,
+        "speed_change_kn": -0.2235789755165456,
+        "vmg_change_kn": -0.43672954469275815,
+        "outside_search": false
+       },
+       {
+        "offset_deg": -1,
+        "change": "hotter",
+        "abs_angle_deg": 153,
+        "speed_kn": 14.990708200389072,
+        "vmg_kn": 13.35681880875073,
+        "speed_change_kn": -0.1117894877582728,
+        "vmg_change_kn": -0.21721619760303845,
+        "outside_search": false
+       }
+      ],
+      "pays": {
+       "change": "hold",
+       "abs_angle_deg": 154,
+       "vmg_kn": 13.574035006353768,
+       "vmg_change_kn": 0.0
+      },
+      "verdict": "hold 154°: ±3° loses VMG"
+     }
+    },
+    "both_tacks": {
+     "abs_angle_deg": 147.0,
+     "speed_kn": 14.083185098448823,
+     "vmg_kn": 11.790770973648359,
+     "sides": [
+      "starboard",
+      "port"
+     ],
+     "lead_boat_angle": false,
+     "gybing_angle_deg": 66.0,
+     "hotter_2": {
+      "speed_change_kn": -0.17866528591527686,
+      "vmg_change_kn": -0.4176420183808167,
+      "sides": 2
+     },
+     "deeper_2": null
+    }
+   },
+   "angle_table": [
+    [
+     45,
+     {
+      "starboard": [
+       7.409644433664863,
+       5.2394098252255805,
+       false
+      ],
+      "port": [
+       8.039095635854613,
+       5.684499038719977,
+       false
+      ]
+     }
+    ],
+    [
+     47,
+     {
+      "starboard": [
+       7.529186898872608,
+       5.134893117635167,
+       false
+      ],
+      "port": [
+       8.15967841008643,
+       5.56488729431632,
+       false
+      ]
+     }
+    ],
+    [
+     49,
+     {
+      "starboard": [
+       7.640767013411946,
+       5.012794187561739,
+       true
+      ],
+      "port": [
+       8.2630350737137,
+       5.421038766975115,
+       false
+      ]
+     }
+    ],
+    [
+     50,
+     {
+      "starboard": [
+       7.693571189180963,
+       4.945332234646857,
+       false
+      ],
+      "port": [
+       8.308253614050631,
+       5.340442481245157,
+       false
+      ]
+     }
+    ],
+    [
+     51,
+     {
+      "starboard": [
+       7.74438477728288,
+       4.873699256480071,
+       false
+      ],
+      "port": [
+       8.349165626736427,
+       5.25430017715763,
+       false
+      ]
+     }
+    ],
+    [
+     53,
+     {
+      "starboard": [
+       7.84004019048541,
+       4.718253968749966,
+       false
+      ],
+      "port": [
+       8.418070069154608,
+       5.066121033563846,
+       false
+      ]
+     }
+    ],
+    [
+     56,
+     {
+      "starboard": [
+       7.968593902785947,
+       4.455981161078164,
+       false
+      ],
+      "port": [
+       8.489127775398357,
+       4.747060008659169,
+       false
+      ]
+     }
+    ]
+   ]
+  }
+ ],
+ "notes": [
+  "Speed and angle are through the water: GPS ground velocity minus the external tidal current at each edge's time and place. Leeway is not removed (course through the water is not heading).",
+  "Wind direction is the fleet tack wind (bisector of the fleet's upwind courses), or Chimet plus the race's median offset where the fleet wind is unavailable; wind speed is the Chimet shore station's.",
+  "The target is the mean of top-10 finishers' 90th-percentile speeds: an observed upper reference, not a proven optimum. Finish positions are the viewer's unofficial ones.",
+  "Edges are correlated in time; sample counts are not independent observations.",
+  "The upwind speed curve is too flat to place the optimum (about 0.07 kn/° where about 0.17 kn/° is needed): wind-direction noise smears the gain from footing, so the upwind angle is the lead boats' average and the ±° trade-offs are indicative only. See plan/polar-notes.md.",
+  "Little or no reaching data on windward–leeward courses; 60–130° is sparse or empty.",
+  "Bands are per-band caveated (``caveats``): few races, port/starboard gap, lead-boat optimum, flat curve.",
+  "Current comes from the external series alone (interpolated in time, and in space when it has sites); its errors go straight into through-water speed and angle.",
+  "Event pooling treats each race's boat as a separate boat.",
+  "See plan/polar-notes.md for the trade-off caveats."
+ ],
+ "settings": {
+  "top_n": 10,
+  "quantile": 0.9,
+  "curve": {
+   "method": "fit",
+   "module": "polar_fit",
+   "upwind_fit_deg": [
+    40.0,
+    75.0
+   ],
+   "downwind_fit_deg": [
+    110.0,
+    175.0
+   ],
+   "band_kn": 0.05,
+   "shape": "weighted quadratic, concave, monotone over the data (upwind rising, downwind falling)",
+   "optimum": "lead boats' average angle (top crews choose the VMG angle; measured angle noise hides the speed-angle trade-off), speed from the fitted curve; the curve's own VMG maximum is reported as curve_max",
+   "dots": "fixed effects: each boat-race compared with itself (unit level + angle shape)"
+  },
+  "angle_range_deg": [
+   25,
+   175
+  ],
+  "angle_zones": [
+   {
+    "from_deg": 40,
+    "to_deg": 60,
+    "step_deg": 1,
+    "kernel_half_width_deg": 2.0
+   },
+   {
+    "from_deg": 130,
+    "to_deg": 175,
+    "step_deg": 2,
+    "kernel_half_width_deg": 2.0
+   }
+  ],
+  "coarse_step_deg": 5,
+  "coarse_half_width_deg": 2.5,
+  "wind_centres_knots": [
+   6,
+   9,
+   12,
+   15,
+   18
+  ],
+  "wind_half_width_knots": 1.5,
+  "min_boat_seconds": 15.0,
+  "wind_direction": {
+   "source": "fleet tack-bisector wind through the water (current-corrected)",
+   "bin_seconds": 120,
+   "fallback": "Chimet direction plus the race's median offset"
+  },
+  "narrow_side": null,
+  "wind_speed_source": "Chimet shore station",
+  "caveat_rules": {
+   "min_races": 3,
+   "side_gap_knots": 0.8
+  },
+  "min_boat_edges": 3,
+  "min_boats": 3,
+  "smooth_sigma_deg": 3.0,
+  "max_gap_deg": 10.0,
+  "upwind_region_deg": [
+   25.0,
+   70.0
+  ],
+  "downwind_region_deg": [
+   110.0,
+   175.0
+  ],
+  "monotone_range_deg": [
+   "upwind VMG angle (else tacking angle or 40)",
+   90.0
+  ],
+  "vmg_search_deg": {
+   "upwind": [
+    45.0,
+    55.0
+   ],
+   "downwind": [
+    100.0,
+    175.0
+   ]
+  },
+  "upwind_optimum_prior": {
+   "lead_boats": "top 10, upwind segments >= 45 s, fleet wind",
+   "agreement_deg": 2.0,
+   "rule": "trust the lead boats when they differ"
+  },
+  "expected_upwind_vmg": {
+   "angle_deg": 50.0,
+   "tolerance_deg": 3.0,
+   "from_centre_knots": 15,
+   "source": "sailor's expectation; check only"
+  },
+  "monotone_method": "weighted isotonic regression (pool-adjacent-violators) on the smoothed target",
+  "wind_order_check": {
+   "tolerance_knots": 0.2,
+   "max_centre_knots": 18,
+   "max_angle_deg": 90.0,
+   "action": "reported, not forced"
+  }
+ },
+ "wind_table": [
+  {
+   "race": 1,
+   "windows": "40/42",
+   "steps": "5,839 / 579 (9%)",
+   "offset": "−9.2°",
+   "fleet_steps": 5839,
+   "fallback_steps": 579,
+   "offset_deg": -9.176483241082536
+  },
+  {
+   "race": 2,
+   "windows": "33/47",
+   "steps": "8,513 / 1,030 (11%)",
+   "offset": "−11.1°",
+   "fleet_steps": 8513,
+   "fallback_steps": 1030,
+   "offset_deg": -11.10223100290699
+  },
+  {
+   "race": 3,
+   "windows": "35/40",
+   "steps": "7,147 / 786 (10%)",
+   "offset": "−10.7°",
+   "fleet_steps": 7147,
+   "fallback_steps": 786,
+   "offset_deg": -10.65162994750645
+  },
+  {
+   "race": 4,
+   "windows": "38/57",
+   "steps": "7,682 / 1,738 (18%)",
+   "offset": "−5.5°",
+   "fleet_steps": 7682,
+   "fallback_steps": 1738,
+   "offset_deg": -5.4719915976473885
+  },
+  {
+   "race": 5,
+   "windows": "29/40",
+   "steps": "7,301 / 2,506 (26%)",
+   "offset": "−8.4°",
+   "fleet_steps": 7301,
+   "fallback_steps": 2506,
+   "offset_deg": -8.439220323480924
+  },
+  {
+   "race": 7,
+   "windows": "29/44",
+   "steps": "7,124 / 2,523 (26%)",
+   "offset": "−7.8°",
+   "fleet_steps": 7124,
+   "fallback_steps": 2523,
+   "offset_deg": -7.8417650882665555
+  },
+  {
+   "race": 8,
+   "windows": "21/57",
+   "steps": "5,779 / 2,987 (34%)",
+   "offset": "−6.7°",
+   "fleet_steps": 5779,
+   "fallback_steps": 2987,
+   "offset_deg": -6.676861488290598
+  },
+  {
+   "race": 9,
+   "windows": "30/45",
+   "steps": "4,917 / 2,704 (35%)",
+   "offset": "+1.7°",
+   "fleet_steps": 4917,
+   "fallback_steps": 2704,
+   "offset_deg": 1.7497596717027761
+  },
+  {
+   "race": 10,
+   "windows": "39/62",
+   "steps": "6,237 / 2,449 (28%)",
+   "offset": "−3.4°",
+   "fleet_steps": 6237,
+   "fallback_steps": 2449,
+   "offset_deg": -3.433370498568763
+  }
+ ],
+ "wind_explanation": "Offset to Chimet = fleet wind direction minus Chimet's direction (negative = fleet wind is left of Chimet). Windows without fleet wind use Chimet + this offset. Wind speed is always Chimet's.",
+ "definitions": {
+  "angle": "true wind angle to the fleet's tack wind; upwind: the lead boats' average angle where it differs from the speed curve's VMG tangent by more than 2°, else the tangent",
+  "speed": "smoothed mean of the top-10 finishers' 90th-percentile GPS speed over ground at that angle (tide included)",
+  "vmg": "speed × cos(angle) toward the wind (upwind) or away from it (downwind)",
+  "trade_offs": "speed and VMG read off the same smoothed curve 1/2/3° either side of the target; foot = wider upwind, pinch = narrower; deeper = wider downwind, hotter = narrower",
+  "tacking_angle": "starboard + port target angles",
+  "gybing_angle": "360° − both downwind angles"
+ }
+}
