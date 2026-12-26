@@ -1,113 +1,170 @@
-"""S6: empirical targets from the leaders' steady sailing, and our sailing beside theirs.
+"""S6: the owner's Hayling v1.1 targets, and our own sailing beside them.
 
-Every boat in every race is compared only with itself to find how speed changes with
-angle, so a faster boat joining a wider angle cannot bend the curve. Speed is over the
-ground, angles are from the estimated wind direction of each leg, and wind strength is a
-named station off the course. The target angle is the one the leaders sailed. A best
-angle is named only when the data has room on both sides of it.
+Speed over the ground against the fleet's own wind (coach.fleet_wind). Wind strength is a
+named shore station. The headline is the top 10 finishers' 90th-percentile speed on one
+fitted curve per tack (coach.polar_curve).
 
-Run: python -m coach.targets ENVIRONMENT OUTPUT.json RACE_FOLDER... --station Chimet
+One switch, `tide`, takes a modeled tide off every track first. It is off for the debrief
+(targets.json) and on only for the separate printable card (targets-water.json). A race with
+no tide file then stays over the ground and says so. The two are never mixed: an event uses
+only races on one basis.
+
+Run: python -m coach.targets ENVIRONMENT EVENT.json RACE_FOLDER... --tracks FOLDER...
+     (one tracks folder for each race folder, in the same order; --tide for the card's version)
 """
 import argparse
-from bisect import bisect_left
+from bisect import bisect_right
 from collections import defaultdict
-from datetime import datetime, timezone
 import hashlib
 import json
-from math import atan2, cos, degrees, hypot, isfinite, radians, sin
+from math import atan2, cos, degrees, fsum, radians, sin
 from pathlib import Path
+import re
 from statistics import mean, median
 
+from . import fleet_wind, polar_curve
+from .polar_curve import KINDS, SIDES
 from .results import write_private
+from .storage_benchmark import load_observations
 from .straightline import mean_and_error
+from .tide import newest, stamp, through_water
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "targets-defaults.json"
 CFG = json.loads(DEFAULTS.read_text())
-SCHEMA = "empirical-targets-2"
-METHOD = "within-boat-race-quadratic-1"
+SCHEMA = "empirical-targets-3"
+METHOD = "hayling-v1.1-top10-p90-fleet-wind"
 KNOT = 1.94384449
 BL = 5.05
 GROUPS = ("race", "overall")
-KINDS = ("beat", "run")
-SIDES = ("port", "starboard")
-DELTAS = (-3, -2, -1, 1, 2, 3)
-MAX_CURRENT_DT_S = 900
+BASIS = dict(water="through the water, tide model removed", ground="over the ground, tide included")
+NAME = {False: "targets.json", True: "targets-water.json"}
+WORDS = dict(upwind=("pinch", "foot"), downwind=("hotter", "deeper"))
+TURN = dict(upwind="tack", downwind="gybe")
+KIND = dict(beat="upwind", run="downwind")
+FILES = ("straightline", "cohorts", "legs", "maneuvers", "tacks", "fleet_inventory")
+NEEDED = ("cohorts", "legs", "maneuvers", "tacks", "fleet_inventory")
 
 
-# ---- inputs -------------------------------------------------------------------------
-
-def stamp(text):
-    return round(datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp() * 1e6)
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def all_reports(folder):
-    """Usable reports of every named station, oldest first."""
-    out = defaultdict(list)
-    for p in sorted(Path(folder).glob("*.json")):
-        d = json.loads(p.read_text())
-        if d.get("kind") != "measured_station_wind":
+# ---- track steps --------------------------------------------------------------------
+
+def course(a, b):
+    p, q, d = radians(a["lat_deg"]), radians(b["lat_deg"]), radians(b["lon_deg"] - a["lon_deg"])
+    return degrees(atan2(sin(d) * cos(q), cos(p) * sin(q) - sin(p) * cos(q) * cos(d))) % 360
+
+
+def track_steps(observations):
+    """Every supported step between two neighbouring GPS points, over the ground."""
+    fixes = {(f["sail"], f["ordinal"]): f for f in observations["fixes"]}
+    source = {t["sail"]: t["source_id"] for t in observations["tracks"]}
+    out = []
+    for e in observations["edges"]:
+        if e["gap"] or not e["metres"] or e["metres"] <= 1e-6:
             continue
-        for row in d["rows"]:
-            if row.get("null_reason") is None and row.get("speed_kn") is not None:
-                out[d["station"]].append(dict(
-                    utc_us=stamp(row["utc"]), speed_kn=row["speed_kn"], direction_from_deg=row.get("direction_from_deg"),
-                    file=p.name, row=row["row_number"], station=d["station"]))
-    return {k: sorted(v, key=lambda r: r["utc_us"]) for k, v in sorted(out.items())}
+        a, b = fixes[e["sail"], e["from_ordinal"]], fixes[e["sail"], e["to_ordinal"]]
+        out.append(dict(sail=e["sail"], source_id=source[e["sail"]], ordinals=[e["from_ordinal"], e["to_ordinal"]],
+                        start_us=e["start_us"], end_us=e["end_us"], seconds=e["seconds"], course_deg=course(a, b),
+                        speed_kn=e["speed_mps"] * KNOT, at=((a["lat_deg"] + b["lat_deg"]) / 2, (a["lon_deg"] + b["lon_deg"]) / 2)))
+    return out
 
 
-def wind_reports(folder, station):
-    return all_reports(folder).get(station, [])
+def on_water(steps, tide):
+    out = []
+    for s in steps:
+        flow = tide.at((s["start_us"] + s["end_us"]) // 2, *s["at"])
+        if flow is not None:
+            to, speed = through_water(s["course_deg"], s["speed_kn"], *flow)
+            out.append(dict(s, course_deg=to, speed_kn=speed))
+    return out
 
 
-def current_rows(folder, provider="Copernicus Marine Service"):
-    """Modeled tide rows from one named provider."""
-    for p in sorted(Path(folder).glob("*.json")):
-        d = json.loads(p.read_text())
-        if d.get("kind") == "modeled_surface_current" and d["source_metadata"]["provider"] == provider:
-            return [dict(r, utc_us=stamp(r["utc"]), file=p.name) for r in d["rows"] if r.get("null_reason") is None]
-    return []
-
-
-def nearest(reports, t):
-    if not reports:
+def step_report(reports, times, s, cfg):
+    """The latest station report, if one report holds for the whole step."""
+    i = bisect_right(times, s["start_us"]) - 1
+    if i < 0 or i + 1 >= len(reports) or s["end_us"] > times[i + 1] or s["end_us"] - times[i] > cfg["maximum_station_age_s"] * 1e6:
         return None
-    i = bisect_left(reports, t, key=lambda r: r["utc_us"])
-    return min(reports[max(0, i - 1):i + 1], key=lambda r: (abs(r["utc_us"] - t), r["utc_us"]))
+    return reports[i]
 
 
-def block_wind(b, reports, cfg=CFG):
-    """The station report for a block and its wind band; the whole block must be near that report."""
-    w = nearest(reports, (b["start_us"] + b["end_us"]) // 2)
-    if w is None or max(abs(w["utc_us"] - b["start_us"]),
-                        abs(w["utc_us"] - b["end_us"])) > cfg["maximum_station_gap_s"] * 1e6:
-        return None, None
-    band = min(cfg["wind_bands_kn"], key=lambda n: (abs(n - w["speed_kn"]), n))
-    return w, band if abs(band - w["speed_kn"]) <= cfg["wind_band_half_width_kn"] else None
+def legs_of(graph, maneuvers, tacks):
+    """{sail: [(leg, kind, start, end, turns)]}. Leg 1 starts at the signal; Mark 1 to 1A is one rounding, not a leg."""
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    kinds, busy, out = {r["leg"]: KIND.get(r["kind"]) for r in tacks["legs"]}, defaultdict(list), defaultdict(list)
+    for m in maneuvers["maneuvers"]:
+        busy[m["sail"]].append((m["start_us"], m["end_us"]))
+    for boat in (n for n in graph["nodes"] if n["type"] == "boat"):
+        n = 1
+        while (leg := nodes.get(f"{boat['id']}/leg/{n}")):
+            a, b = (nodes.get(f"{boat['id']}/event/{k}", {}).get("utc_us") for k in (n - 1, n))
+            a = graph["signal_utc_us"] if n == 1 else a
+            names = [x.strip().lower() for x in leg["name"].split("->")]
+            if a is not None and b is not None and a < b and names != ["mark 1", "mark 1a"]:
+                out[boat["sail"]].append((n, kinds.get(n), a, b, sorted(t for t in busy[boat["sail"]] if t[0] < b and t[1] > a)))
+            n += 1
+    return out
 
 
-def angle_helps(held, cfg=CFG):
-    """On races left out, did the curve beat guessing that angle makes no difference?"""
-    a, b = held["angle_change_mae_kn"], held["no_change_mae_kn"]
-    return a is not None and b > 0 and a <= b * (1 - cfg["minimum_angle_skill"])
+def sailing(steps, legs, cfg):
+    """Steps clear of every turn, each with its leg and the stretch between two turns it belongs to.
+
+    `opening` marks leg 1 before the first turn, when boats are still getting up to speed.
+    """
+    mine, out = defaultdict(list), []
+    for s in steps:
+        mine[s["sail"]].append(s)
+    for sail, rows in mine.items():
+        rows.sort(key=lambda s: s["start_us"])
+        for leg, kind, a, b, turns in legs.get(sail, ()):
+            for s in rows:
+                if s["start_us"] < a or s["end_us"] > b or s["seconds"] > cfg["maximum_step_s"]:
+                    continue
+                if any(x < s["end_us"] and s["start_us"] < y for x, y in turns):
+                    continue
+                n = sum(y <= s["start_us"] for _, y in turns)
+                out.append(dict(s, leg=leg, kind=kind, stretch=n, opening=leg == 1 and n == 0))
+    return out
 
 
-def leg_kinds(straightline):
-    if straightline.get("schema_version") != "straightline-1":
-        raise ValueError("unsupported straightline schema")
-    return {(r["sail"], r["leg"]): r["kind"] for r in straightline["boat_legs"]}
+def place(steps, wind, reports, cfg):
+    """Add wind strength, wind direction and the angle to it. Starboard tack is positive."""
+    times, out = [r["utc_us"] for r in reports], []
+    for s in steps:
+        r = step_report(reports, times, s, cfg)
+        if r is None:
+            continue
+        direction, basis = wind.at((s["start_us"] + s["end_us"]) // 2, r["direction_from_deg"])
+        if basis:
+            out.append(dict(s, wind_kn=r["speed_kn"], report=r, wind_from_deg=direction, wind_basis=basis,
+                            twa_deg=-fleet_wind.relative(s["course_deg"], direction)))
+    return out
 
 
-def usable(b, kinds):
-    return (b.get("ordinals") and b.get("seconds", 0) > 0 and b.get("side") in SIDES
-            and kinds.get((b["sail"], b["leg"])) in KINDS and isfinite(b["angle_deg"])
-            and isfinite(b["speed_mps"]) and b["speed_mps"] > 0)
+def band_of(wind_kn, cfg):
+    half = cfg["wind_band_half_width_kn"]
+    return next((c for c in cfg["wind_bands_kn"] if c - half <= wind_kn < c + half), None)
 
 
-def leaders(cohorts, group):
-    """Sails in one leader group with a track, never our own boat."""
-    subject = cohorts.get("subject", "USA 9252")
-    return {m["tracker_sail"] for m in cohorts.get(group, [])
-            if m.get("tracker_sail") and not m.get("is_subject") and m["tracker_sail"] != subject}
+# ---- who ----------------------------------------------------------------------------
+
+def finish(member):
+    return member.get("race_rank") if member.get("race_rank") is not None else member.get("gps_finish")
+
+
+def groups_of(cohorts, cfg):
+    """{sail: groups}. Top 10 is the headline; the two top-15 groups are kept for comparison."""
+    subject, out = cohorts.get("subject", "USA 9252"), defaultdict(list)
+    for m in cohorts["race"]:
+        if finish(m) is not None and finish(m) <= cfg["leaders"] and m.get("tracker_sail"):
+            out[m["tracker_sail"]].append("top10")
+    for g in GROUPS:
+        for m in cohorts[g]:
+            if m.get("tracker_sail") and m["tracker_sail"] != subject:
+                out[m["tracker_sail"]].append(g)
+    out[subject].append("own")
+    return dict(out)
 
 
 def membership(cohorts, group):
@@ -119,319 +176,290 @@ def membership(cohorts, group):
         source, provisional = "GPS finish order, no published result", True
     else:
         source, provisional = "membership not established", True
-    return dict(source=source, provisional=provisional, members=len(members), leaders_with_tracks=len(leaders(cohorts, group)))
+    return dict(source=source, provisional=provisional, members=len(members))
 
 
-def samples(straightline, cohorts, reports, race, group, subject_only=False, cfg=CFG):
-    kinds = leg_kinds(straightline)
-    sails = {cohorts.get("subject", "USA 9252")} if subject_only else leaders(cohorts, group)
-    step, out = cfg["angle_step_deg"], []
-    for i, b in enumerate(straightline["blocks"]):
-        if b["sail"] not in sails or not usable(b, kinds):
+# ---- samples ------------------------------------------------------------------------
+
+def samples_of(steps, race, who, cfg):
+    """Unbroken pieces of one boat's sailing in one wind reading, with every step's angle, speed and seconds.
+
+    These rows hold all that the targets are made from, so a target can be made again from them.
+    """
+    out, last = [], None
+    for s in steps:
+        if s["opening"] or s["sail"] not in who:
             continue
-        kind = kinds[b["sail"], b["leg"]]
-        lo, hi = cfg[f"{kind}_angle_deg"]
-        wind, band = block_wind(b, reports, cfg)
-        if band is None or not lo <= b["angle_deg"] <= hi:
-            continue
-        out.append(dict(race=race, sail=b["sail"], source_id=b.get("source_id"), leg=b["leg"], tack=b["tack"], side=b["side"], kind=kind,
-                        wind_band_kn=band, angle_deg=b["angle_deg"], bin_deg=round(b["angle_deg"] / step) * step,
-                        speed_kn=b["speed_mps"] * KNOT, seconds=b["seconds"], block=i, ordinals=b["ordinals"],
-                        start_us=b["start_us"], end_us=b["end_us"],
-                        day=datetime.fromtimestamp(b["start_us"] / 1e6, timezone.utc).date().isoformat(),
-                        wind=dict(station=wind["station"], file=wind["file"], row=wind["row"], speed_kn=wind["speed_kn"])))
+        key = s["sail"], s["leg"], s["stretch"], s["report"]["utc_us"], s["wind_from_deg"]
+        if last is None or key != last[0] or s["ordinals"][0] != last[1]:
+            out.append(dict(race=race, sail=s["sail"], source_id=s["source_id"], groups=who[s["sail"]], leg=s["leg"],
+                            stretch=s["stretch"], start_us=s["start_us"], end_us=s["end_us"], ordinals=list(s["ordinals"]),
+                            wind_kn=s["wind_kn"], wind_band_kn=band_of(s["wind_kn"], cfg), wind_from_deg=round(s["wind_from_deg"], 3),
+                            wind_basis=s["wind_basis"], station=dict(file=s["report"]["file"], row=s["report"]["row"]),
+                            twa_deg=[], speed_kn=[], seconds=[]))
+        row = out[-1]
+        row["end_us"], row["ordinals"][1] = s["end_us"], s["ordinals"][1]
+        row["twa_deg"].append(round(s["twa_deg"], 2))
+        row["speed_kn"].append(round(s["speed_kn"], 3))
+        row["seconds"].append(int(s["seconds"]) if s["seconds"] == int(s["seconds"]) else s["seconds"])
+        last = key, s["ordinals"][1]
     return out
 
 
-# ---- the curve ----------------------------------------------------------------------
+def unpack(samples, group, cfg):
+    """{(band, side): (steps, long upwind stretches, sample indexes)}; a step is (angle, speed, seconds, unit)."""
+    limit = cfg["coarse_half_width_deg"]
+    lo, hi = cfg["angle_range_deg"][0] - limit, cfg["angle_range_deg"][1] + limit
+    out = defaultdict(lambda: ([], defaultdict(list), defaultdict(set)))
+    for i, r in enumerate(samples):
+        if group not in r["groups"] or r["wind_band_kn"] is None:
+            continue
+        unit = r["race"], r["sail"]
+        for angle, speed, seconds in zip(r["twa_deg"], r["speed_kn"], r["seconds"]):
+            if lo <= abs(angle) <= hi:
+                steps, stretches, used = out[r["wind_band_kn"], "starboard" if angle > 0 else "port"]
+                steps.append((abs(angle), speed, seconds, unit))
+                stretches[unit, r["leg"], r["stretch"]].append((abs(angle), seconds))
+                for kind in KINDS:
+                    if cfg[f"{kind}_fit_deg"][0] - limit <= abs(angle) <= cfg[f"{kind}_fit_deg"][1] + limit:
+                        used[kind].add(i)
+    return out
 
-def cells_of(samples, cfg=CFG):
-    """{angle: {(race, sail): (mean angle, mean speed)}}; repeated minutes do not multiply a boat."""
-    raw, cells = defaultdict(list), defaultdict(dict)
-    for s in samples:
-        raw[s["bin_deg"], (s["race"], s["sail"])].append(s)
-    for (angle, unit), v in sorted(raw.items()):
-        cells[angle][unit] = mean(x["angle_deg"] for x in v), mean(x["speed_kn"] for x in v)
-    return {a: v for a, v in cells.items() if len({u[1] for u in v}) >= cfg["minimum_boats"]}
 
-
-def linked_angles(cells, cfg=CFG):
-    """Runs of neighbouring angles, each pair sailed by enough of the same boats in the same race."""
+def long_stretches(stretches, cfg):
     out = []
-    for a in sorted(cells):
-        if (out and a - out[-1][-1] == cfg["angle_step_deg"] and
-                len({u[1] for u in set(cells[a]) & set(cells[out[-1][-1]])}) >= cfg["minimum_boats"]):
-            out[-1].append(a)
-        else:
-            out.append([a])
-    return [run for run in out if len(run) >= cfg["minimum_linked_angles"]]
+    for (unit, *_), rows in stretches.items():
+        seconds = fsum(s for _, s in rows)
+        angle = fsum(a * s for a, s in rows) / seconds if seconds else None
+        if seconds >= cfg["lead_minimum_stretch_s"] and cfg["lead_angle_deg"][0] <= angle <= cfg["lead_angle_deg"][1]:
+            out.append((unit, angle, seconds))
+    return out
 
 
-def fit(cells):
-    """speed = level of that boat in that race + b*x + c*x*x, by least squares inside each boat-race."""
-    mid = mean(cells)
-    units = defaultdict(list)
-    for angle in sorted(cells):
-        for u, (a, v) in sorted(cells[angle].items()):
-            units[u].append((a - mid, (a - mid) ** 2, v))
-    centre = {u: [mean(c) for c in zip(*rows)] for u, rows in units.items()}
-    xx = xq = qq = xv = qv = 0.0
-    for u, rows in units.items():
-        for x, q, v in rows:
-            x, q, v = (n - m for n, m in zip((x, q, v), centre[u]))
-            xx, xq, qq, xv, qv = xx + x * x, xq + x * q, qq + q * q, xv + x * v, qv + q * v
-    det = xx * qq - xq * xq
-    if xx <= 1e-9:
-        return None
-    b, c = ((xv * qq - qv * xq) / det, (qv * xx - xv * xq) / det) if det > 1e-6 * xx * qq else (xv / xx, 0.0)
-    level = mean(v - b * x - c * q for x, q, v in centre.values())
-    return lambda angle: level + b * (angle - mid) + c * (angle - mid) ** 2
+# ---- the card's numbers -------------------------------------------------------------
 
-
-def observed(cells):
-    """Each angle's speed with boat-race levels taken out: the dots the curve is drawn through."""
-    units = defaultdict(list)
-    for angle, by in sorted(cells.items()):
-        for u, (_, v) in sorted(by.items()):
-            units[u].append((angle, v))
-    level = {u: mean(v for _, v in vals) for u, vals in units.items()}
-    for _ in range(300):
-        offset = {a: mean(v - level[u] for u, (_, v) in by.items()) for a, by in cells.items()}
-        new = {u: mean(v - offset[a] for a, v in vals) for u, vals in units.items()}
-        moved = max(abs(new[u] - level[u]) for u in level)
-        level = new
-        if moved < 1e-7:
-            break
-    base = mean(level.values())
-    return {a: base + offset[a] for a in cells}
-
-
-def vmg(speed, angle):
+def vmg(angle, speed):
     return abs(speed * cos(radians(angle)))
 
 
-def curve(samples, cfg=CFG, dots=True):
-    cells, out = cells_of(samples, cfg), []
-    for angles in linked_angles(cells, cfg):
-        part = {a: cells[a] for a in angles}
-        speed_at = fit(part)
-        if speed_at is None:
-            continue
-        seen = observed(part) if dots else {}
-        out.append([dict(angle_deg=a, speed_kn=speed_at(a), vmg_kn=vmg(speed_at(a), a), observed_kn=seen.get(a),
-                         boat_races=len(part[a]), boats=len({u[1] for u in part[a]})) for a in angles])
+def side_target(solved, kind, cfg):
+    """One tack's target, what 1 to 3 degrees either side does, and which way pays."""
+    t, points = solved["target"], solved["points"]
+    if not t:
+        return None
+    angle = t["abs_angle_deg"]
+    speed = polar_curve.read(points, angle)
+    speed = t["speed_kn"] if speed is None else speed
+    base, search = vmg(angle, speed), cfg["upwind_search_deg"] if t["source"] != "tangent" else t["search_deg"]
+    trades = []
+    for d in (-3, -2, -1, 1, 2, 3):
+        v = polar_curve.read(points, angle + d)
+        if v is not None:
+            trades.append(dict(offset_deg=d, change=WORDS[kind][d > 0], abs_angle_deg=angle + d, speed_kn=v, vmg_kn=vmg(angle + d, v),
+                               speed_change_kn=v - speed, vmg_change_kn=vmg(angle + d, v) - base,
+                               outside_search=not search[0] <= angle + d <= search[1]))
+    best = max((x for x in trades if not x["outside_search"]), key=lambda x: x["vmg_change_kn"], default=None)
+    if best is None or best["vmg_change_kn"] < cfg["pays_minimum_vmg_kn"]:
+        pays = dict(change="hold", abs_angle_deg=angle, vmg_kn=base, vmg_change_kn=0.0)
+    else:
+        pays = {k: best[k] for k in ("change", "abs_angle_deg", "vmg_kn", "vmg_change_kn")}
+    beyond = max((x for x in trades if x["outside_search"]), key=lambda x: x["vmg_change_kn"], default=None)
+    if beyond and beyond["vmg_change_kn"] >= cfg["pays_minimum_vmg_kn"] and beyond["vmg_change_kn"] > pays["vmg_change_kn"]:
+        pays["beyond_search"] = {k: beyond[k] for k in ("change", "abs_angle_deg", "vmg_kn")}
+    return dict(abs_angle_deg=angle, speed_kn=speed, vmg_kn=base, source=t["source"], search_deg=list(search),
+                lead_boat_abs_angle_deg=t["exact_abs_angle_deg"] if t["source"] != "tangent" else None,
+                curve_best_deg=(t.get("curve_best") or t)["exact_abs_angle_deg"], at_edge=(t.get("curve_best") or t)["at_edge"],
+                trade_offs=trades, pays=pays)
+
+
+def both_tacks(sides, kind):
+    found = [t for t in sides.values() if t]
+    if not found:
+        return None
+    out = {k: mean(t[k] for t in found) for k in ("abs_angle_deg", "speed_kn", "vmg_kn")}
+    total = sum(t["abs_angle_deg"] for t in found) if len(found) == 2 else None
+    out.update(lead_boat_angle=any(t["source"] != "tangent" for t in found), sides=len(found),
+               turn_angle_deg=total if kind == "upwind" or total is None else 360 - total)
+    for word, d in zip(WORDS[kind], (-2, 2)):
+        rows = [x for t in found for x in t["trade_offs"] if x["offset_deg"] == d and not x["outside_search"]]
+        out[word] = dict(speed_change_kn=mean(x["speed_change_kn"] for x in rows), vmg_change_kn=mean(x["vmg_change_kn"] for x in rows),
+                         sides=len(rows)) if rows else None
     return out
 
 
-def interpolate(curves, angle):
-    """Read the curve between supported angles; None anywhere else."""
-    for part in curves:
-        for a, b in zip(part, part[1:]):
-            if a["angle_deg"] <= angle <= b["angle_deg"]:
-                x = (angle - a["angle_deg"]) / (b["angle_deg"] - a["angle_deg"])
-                v = a["speed_kn"] + x * (b["speed_kn"] - a["speed_kn"])
-                return dict(angle_deg=angle, speed_kn=v, vmg_kn=vmg(v, angle))
-    return None
+def caveats(solved, races, basis, pooled, cfg):
+    out = []
+    if pooled and len(races) < cfg["minimum_event_races"]:
+        out.append(dict(code="few_races", text=f"provisional, {len(races)} race{'s' * (len(races) != 1)} only (" + ", ".join(short(r) for r in races) + ")"))
+    points = {s: {a: v for k in KINDS for a, v in solved[s][k]["points"].items()} for s in SIDES if s in solved}
+    gaps = sorted(abs(v - points["port"][a]) for a, v in points.get("starboard", {}).items() if a in points.get("port", {}))
+    if gaps and gaps[len(gaps) // 2] > cfg["side_gap_kn"]:
+        middle, top = gaps[len(gaps) // 2], gaps[-1]
+        out.append(dict(code="side_gap", median_kn=middle, max_kn=top, text=f"port/starboard gap {middle:.1f}–{top:.1f} kn " + (
+            "after the tide was removed" if basis == "water" else "= tide")))
+    flat = {}
+    for s in solved:
+        found = polar_curve.slope(solved[s]["upwind"]["points"], solved[s]["upwind"]["target"], cfg["upwind_search_deg"])
+        if found and found[0] < found[1]:
+            flat[s] = dict(measured_kn_per_deg=found[0], needed_kn_per_deg=found[1])
+    if flat:
+        out.append(dict(code="flat_curve", sides=flat, text="upwind speed curve too flat to place the angle"))
+    return out
 
 
-# ---- how good is it -----------------------------------------------------------------
-
-def unit(s):
-    return s["race"], s["sail"]
-
-
-HOLDOUTS = dict(race=lambda s: (s["race"],), boat=lambda s: (s["sail"],), race_and_boat=unit, day=lambda s: (s["day"],))
+def short(race):
+    found = re.search(r"race-(\d+)$", race)
+    return f"R{found[1]}" if found else race
 
 
-def holdout(ss, name, cfg=CFG):
-    """Build without one race, boat, day, or both a race and a boat; predict the sailing left out."""
-    key, errors, flat, shape, level = HOLDOUTS[name], [], [], [], []
-    folds = []
-    for left in sorted({key(s) for s in ss}):
-        test = [s for s in ss if key(s) == left]
-        train = ([s for s in ss if s["race"] != left[0] and s["sail"] != left[1]] if name == "race_and_boat"
-                 else [s for s in ss if key(s) != left])
-        fitted = curve(train, cfg, dots=False)
-        found = [(s, p["speed_kn"]) for s in test if (p := interpolate(fitted, s["angle_deg"]))]
-        if not found:
+def card(samples, group, basis, cfg=CFG, pooled=False, test=False):
+    """Every wind band with a target. `pooled` marks an event; `test` adds the held-out errors."""
+    split, rows = unpack(samples, group, cfg), []
+    for band in cfg["wind_bands_kn"]:
+        solved, prepared, used = {}, {}, {}
+        for side in SIDES:
+            if (band, side) in split:
+                steps, stretches, used[side] = split[band, side]
+                prepared[side] = polar_curve.unit_speeds(steps, cfg), long_stretches(stretches, cfg)
+                solved[side] = polar_curve.solve(*prepared[side], cfg)
+        if not any(solved[s][k]["target"] for s in solved for k in KINDS):
             continue
-        by_unit = defaultdict(list)
-        for s in train:
-            by_unit[unit(s)].append(s["speed_kn"])
-        usual = mean(mean(v) for v in by_unit.values())
-        errors += [p - s["speed_kn"] for s, p in found]
-        flat += [usual - s["speed_kn"] for s, _ in found]
-        folds.append(dict(left_out=" / ".join(left), blocks=len(found),
-                          mae_kn=mean(abs(p - s["speed_kn"]) for s, p in found),
-                          bias_kn=mean(p - s["speed_kn"] for s, p in found)))
+        steps = [x for s in SIDES if (band, s) in split for x in split[band, s][0]]
+        races = sorted({x[3][0] for x in steps}, key=race_order)
+        minutes = fsum(x[2] for x in steps) / 60
+        notes = caveats(solved, races, basis, pooled, cfg)
+        row = dict(wind_band_kn=band, wind_range_kn=[band - cfg["wind_band_half_width_kn"], band + cfg["wind_band_half_width_kn"]],
+                   boats=len({x[3] for x in steps}), boat_names=len({x[3][1] for x in steps}), steps=len(steps), minutes=minutes, races=races,
+                   provisional=any(c["code"] == "few_races" for c in notes), caveats=notes,
+                   sample_indexes=sorted(set().union(*(v for u in used.values() for v in u.values()))))
+        for kind in KINDS:
+            sides = {s: side_target(solved[s][kind], kind, cfg) if s in solved else None for s in SIDES}
+            for s, t in sides.items():
+                if t:
+                    t.update(curve=[[a, v] for a, v in solved[s][kind]["points"].items()], model=solved[s][kind]["curve"].model,
+                             observed=[[a, v] for a, v in solved[s][kind]["observed"].items()], boat_races=len(solved[s][kind]["units"]),
+                             sample_indexes=sorted(used[s][kind]))
+                    if test:
+                        t["held_out"] = {name: held_out(*prepared[s], kind, name, cfg) for name in ("race", "boat")}
+            row[kind] = dict(sides=sides, both=both_tacks(sides, kind))
+        rows.append(row)
+    return rows
+
+
+def race_order(name):
+    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", name)]
+
+
+def held_out(speeds, stretches, kind, name, cfg):
+    """Make the target again without one race, or one boat, and see how far it misses the speeds left out."""
+    part, units = (0 if name == "race" else 1), sorted({u for _, u in speeds} | {u for u, *_ in stretches})
+    lo, hi = cfg[f"{kind}_fit_deg"]
+    errors, usual, change, still, angles, folds = [], [], [], [], [], 0
+    for left in sorted({u[part] for u in units}):
+        train = {k: v for k, v in speeds.items() if k[1][part] != left}
+        solved = polar_curve.solve(train, [x for x in stretches if x[0][part] != left], cfg)[kind]
+        curve = solved["curve"]
+        if not curve:
+            continue
+        inside = [v for (a, _), v in train.items() if lo <= a <= hi]
+        level = fsum(v * w for v, w in inside) / fsum(w for _, w in inside)
         mine = defaultdict(list)
-        for s, p in found:
-            mine[unit(s)].append((s["speed_kn"], p))
+        for (a, unit), (v, _) in sorted(speeds.items()):
+            if unit[part] == left and curve.lo <= a <= curve.hi:
+                mine[unit].append((v, curve(a)))
         for rows in mine.values():
+            errors.append(mean(abs(p - v) for v, p in rows))
+            usual.append(mean(abs(level - v) for v, _ in rows))
             if len(rows) > 1:
                 v0, p0 = mean(v for v, _ in rows), mean(p for _, p in rows)
-                shape += [abs((v - v0) - (p - p0)) for v, p in rows]
-                level += [abs(v - v0) for v, _ in rows]
-    return dict(folds=folds, blocks=len(errors), share_predicted=len(errors) / len(ss),
-                mae_kn=mean(map(abs, errors)) if errors else None, bias_kn=mean(errors) if errors else None,
-                no_angle_mae_kn=mean(map(abs, flat)) if flat else None,
-                angle_change_mae_kn=mean(shape) if shape else None,
-                no_change_mae_kn=mean(level) if level else None)
-
-
-def peak(curves, cfg=CFG):
-    """Best VMG on the supported curve and every angle within the flat allowance of it."""
-    if len(curves) != 1:
-        return None
-    lo, hi = curves[0][0]["angle_deg"], curves[0][-1]["angle_deg"]
-    grid = [interpolate(curves, a) for a in range(lo, hi + 1)]
-    best = max(grid, key=lambda p: (p["vmg_kn"], -p["angle_deg"]))
-    near = [p["angle_deg"] for p in grid if p["vmg_kn"] >= best["vmg_kn"] - cfg["optimum_flat_kn"]]
-    return dict(best, near_deg=[min(near), max(near)], data_deg=[lo, hi])
-
-
-def optimum(ss, curves, held, cfg=CFG):
-    """A best angle only if it is inside the data, holds up race by race, and angle predicts speed."""
-    p = peak(curves, cfg)
-    if p is None:
-        return dict(status="not_established", reason="no single linked run of angles", peak=None)
-    lo, hi = p["data_deg"]
-    reason = None
-    if p["near_deg"][0] <= lo or p["near_deg"][1] >= hi:
-        reason = "the best reading runs to the edge of the angles sailed"
-    elif len(held["folds"]) < cfg["minimum_holdout_races"]:
-        reason = "fewer than two races could be left out and tested"
-    elif not angle_helps(held, cfg):
-        reason = "angle did not predict speed on races left out"
-    else:
-        for race in sorted({s["race"] for s in ss}):
-            q = peak(curve([s for s in ss if s["race"] != race], cfg, dots=False), cfg)
-            if q is None or abs(q["angle_deg"] - p["angle_deg"]) > cfg["optimum_drift_deg"]:
-                reason = f"the best angle moves or goes when {race} is left out"
-                break
-    # The reading stays for checking, never as a target.
-    return dict(status="not_established" if reason else "provisional", reason=reason, peak=p)
-
-
-def evaluate(samples, cfg=CFG, scope="event", first=0):
-    """first: where these samples start in the group's sample list, so each band can point into it."""
-    bins, indexes = defaultdict(list), defaultdict(list)
-    for i, s in enumerate(samples, first):
-        bins[s["wind_band_kn"], s["kind"], s["side"]].append(s)
-        indexes[s["wind_band_kn"], s["kind"], s["side"]].append(i)
-    out = []
-    for (band, kind, side), ss in sorted(bins.items()):
-        curves = curve(ss, cfg)
-        units = defaultdict(list)
-        for s in ss:
-            units[unit(s)].append(s["angle_deg"])
-        angle = round(median(median(v) for v in units.values()), 1)
-        lead = interpolate(curves, angle)
-        boats, races = len({s["sail"] for s in ss}), sorted({s["race"] for s in ss})
-        held = {name: holdout(ss, name, cfg) for name in HOLDOUTS
-                if (scope == "event" or name == "boat") and (name != "day" or all("day" in s for s in ss))}
-        by_race = held.get("race", dict(folds=[], blocks=0, mae_kn=None, angle_change_mae_kn=None, no_change_mae_kn=None))
-        if lead:
-            reason, status = None, "provisional"
-            if scope == "event" and len(races) < cfg["minimum_event_races"]:
-                status, reason = "thin", f"only {len(races)} race{'s' * (len(races) > 1)}"
-        else:
-            status = "unsupported"
-            reason = (f"only {boats} boat{'s' * (boats > 1)}" if boats < cfg["minimum_boats"] else
-                      "too few boats sailed neighbouring angles" if not curves else
-                      "leaders' usual angle falls outside the linked angles")
-        trade = []
-        for d in DELTAS if lead else ():
-            p = interpolate(curves, angle + d)
-            trade.append(dict(delta_deg=d, point=p, speed_change_kn=p["speed_kn"] - lead["speed_kn"] if p else None,
-                              vmg_change_kn=p["vmg_kn"] - lead["vmg_kn"] if p else None))
-        best = optimum(ss, curves, by_race, cfg)
-        out.append(dict(
-            wind_band_kn=band, kind=kind, side=side, curves=curves, observed_leader_angle_deg=angle, reference=lead,
-            tradeoffs=trade, boats=boats, boat_races=len(units), races=len(races), race_names=races,
-            days=len({s["day"] for s in ss if "day" in s}), blocks=len(ss),
-            minutes=sum(s.get("seconds", 0) for s in ss) / 60, holdouts=held, holdout_blocks=by_race["blocks"],
-            holdout_mae_kn=by_race["mae_kn"], target_status=status, reason=reason, optimum=best,
-            optimum_status=best["status"], sample_indexes=indexes[band, kind, side], angle_helps=angle_helps(by_race, cfg)))
-    return out
-
-
-def summary(bands):
-    """One row per wind band: both sides together, with tacking and gybing angles where both sides have one."""
-    out = []
-    for band in sorted({b["wind_band_kn"] for b in bands}):
-        row = dict(wind_band_kn=band)
-        for kind in KINDS:
-            found = {b["side"]: b["reference"] for b in bands
-                     if b["wind_band_kn"] == band and b["kind"] == kind and b["reference"]}
-            both = None
-            if len(found) == 2:
-                total = sum(p["angle_deg"] for p in found.values())
-                both = dict({k: mean(p[k] for p in found.values()) for k in ("angle_deg", "speed_kn", "vmg_kn")},
-                            turn_angle_deg=total if kind == "beat" else 360 - total)
-            row[kind] = dict(both=both, sides=sorted(found))
-        out.append(row)
+                change.append(mean(abs((v - v0) - (p - p0)) for v, p in rows))
+                still.append(mean(abs(v - v0) for v, _ in rows))
+        lead = polar_curve.lead_angle([x for x in stretches if x[0][part] == left]) if kind == "upwind" else None
+        if lead and solved["target"]:
+            angles.append(abs(lead["abs_angle_deg"] - solved["target"]["exact_abs_angle_deg"]))
+        folds += bool(mine)
+    out = dict(folds=folds, boat_races=len(errors), speed_error_kn=mean(errors) if errors else None,
+               usual_speed_error_kn=mean(usual) if usual else None, change_error_kn=mean(change) if change else None,
+               no_change_error_kn=mean(still) if still else None, angle_error_deg=mean(angles) if angles else None)
+    out["angle_helps"] = folds > 1 and bool(change) and out["change_error_kn"] <= out["no_change_error_kn"] * (1 - cfg["minimum_angle_skill"])
     return out
 
 
 # ---- our boat -----------------------------------------------------------------------
 
-def matches(straightline, cohorts, reports, race, group, cfg=CFG):
-    """Our clear minutes against leaders on the same leg and side in the same minute.
+def minutes_of(steps, cfg):
+    """Each boat's clear sailing cut at fixed minutes, one row for each tack. Never across a gap."""
+    found, run, last = defaultdict(list), 0, None
+    for s in steps:
+        if last and (s["sail"], s["leg"], s["stretch"]) == last[:3] and s["ordinals"][0] != last[3]:
+            run += 1
+        last = s["sail"], s["leg"], s["stretch"], s["ordinals"][1]
+        if s["kind"]:
+            side = "starboard" if s["twa_deg"] > 0 else "port"
+            found[s["sail"], s["leg"], s["stretch"], run, side, (s["start_us"] + s["end_us"]) // 2 // (cfg["block_s"] * 10 ** 6)].append(s)
+    out = []
+    for (sail, leg, stretch, _, side, slot), rows in sorted(found.items()):
+        seconds = fsum(r["seconds"] for r in rows)
+        if seconds < cfg["block_minimum_s"]:
+            continue
+        kind = rows[0]["kind"]
+        along = fsum(r["speed_kn"] * r["seconds"] * cos(radians(r["twa_deg"])) for r in rows) / seconds
+        across = fsum(r["speed_kn"] * r["seconds"] * sin(radians(r["twa_deg"])) for r in rows) / seconds
+        angle = abs(degrees(atan2(across, along)))
+        out.append(dict(sail=sail, source_id=rows[0]["source_id"], leg=leg, kind=kind, side=side, tack=stretch, slot=slot,
+                        start_us=rows[0]["start_us"], end_us=rows[-1]["end_us"], ordinals=[rows[0]["ordinals"][0], rows[-1]["ordinals"][1]],
+                        seconds=seconds, speed_kn=fsum(r["speed_kn"] * r["seconds"] for r in rows) / seconds, angle_deg=angle,
+                        vmg_kn=along if kind == "upwind" else -along, wind_band_kn=band_of(rows[0]["wind_kn"], cfg)))
+    return out
 
-    Each of our minutes is used once. Gain is progress up or down the leg's wind line
-    times our own supported seconds, so gaps and turns are never counted. Minutes when
-    our angle was outside normal upwind or downwind sailing are marked, and summed apart.
+
+def matches(minutes, cohorts, race, group, cfg=CFG):
+    """Our clear minutes against leaders on the same leg and tack in the same minute, on one basis.
+
+    Each of our minutes counts once. A gain is VMG over our own supported seconds, so gaps
+    and turns are never counted. The wind is the same for both, so a wrong direction mostly cancels.
     """
-    kinds, peers, mine = leg_kinds(straightline), defaultdict(lambda: defaultdict(list)), []
-    names, subject = leaders(cohorts, group), cohorts.get("subject", "USA 9252")
-    for i, b in enumerate(straightline["blocks"]):
-        if not usable(b, kinds):
-            continue
-        if b["sail"] == subject:
-            mine.append((i, b))
-        elif b["sail"] in names:
-            peers[b["leg"], b["side"], b["slot"]][b["sail"]].append((i, b))
-    out, overlapping, own_seconds, last = [], 0, 0.0, None
-    for i, b in sorted(mine, key=lambda x: (x[1]["start_us"], x[1]["end_us"])):
+    subject = cohorts.get("subject", "USA 9252")
+    names = {m["tracker_sail"] for m in cohorts[group] if m.get("tracker_sail")} - {subject}
+    peers, out, last = defaultdict(lambda: defaultdict(list)), [], None
+    for b in minutes:
+        if b["sail"] in names:
+            peers[b["leg"], b["side"], b["slot"]][b["sail"]].append(b)
+    mine = sorted((b for b in minutes if b["sail"] == subject), key=lambda b: b["start_us"])
+    for b in mine:
         if last is not None and b["start_us"] < last:
-            overlapping += 1
             continue
-        last, own_seconds = b["end_us"], own_seconds + b["seconds"]
-        rivals = peers.get((b["leg"], b["side"], b["slot"]), {})
+        last, rivals = b["end_us"], peers.get((b["leg"], b["side"], b["slot"]), {})
         if len(rivals) < cfg["minimum_peers"]:
             continue
 
         def usual(key):
-            return median(sum(x["seconds"] * x[key] for _, x in v) / sum(x["seconds"] for _, x in v)
-                          for v in rivals.values())
-        progress, kind = b["progress_mps"] - usual("progress_mps"), kinds[subject, b["leg"]]
-        lo, hi = cfg[f"{kind}_angle_deg"]
-        out.append(dict(race=race, sail=b["sail"], source_id=b.get("source_id"), leg=b["leg"], kind=kind, side=b["side"], steady=lo <= b["angle_deg"] <= hi, tack=b["tack"],
-                        slot=b["slot"], start_us=b["start_us"], end_us=b["end_us"], seconds=b["seconds"], block=i,
-                        ordinals=b["ordinals"], wind_band_kn=block_wind(b, reports, cfg)[1], boats=sorted(rivals),
-                        leader_blocks=sorted(j for v in rivals.values() for j, _ in v),
-                        speed_delta_kn=(b["speed_mps"] - usual("speed_mps")) * KNOT,
-                        angle_delta_deg=b["angle_deg"] - usual("angle_deg"),
-                        vmg_delta_kn=progress * KNOT, gained_bl=progress * b["seconds"] / BL))
-    return out, dict(own_seconds=own_seconds, overlapping_left_out=overlapping)
+            return median(fsum(x["seconds"] * x[key] for x in v) / fsum(x["seconds"] for x in v) for v in rivals.values())
+        lo, hi = cfg[f"{b['kind']}_sailing_deg"]
+        gain = b["vmg_kn"] - usual("vmg_kn")
+        out.append(dict({k: b[k] for k in ("sail", "source_id", "start_us", "end_us", "ordinals", "leg", "kind", "side", "tack", "slot",
+                                           "seconds", "wind_band_kn")}, race=race, steady=lo <= b["angle_deg"] <= hi,
+                        leaders=[{k: x[k] for k in ("sail", "source_id", "start_us", "end_us", "ordinals")}
+                                 for v in rivals.values() for x in v],
+                        speed_delta_kn=b["speed_kn"] - usual("speed_kn"), angle_delta_deg=b["angle_deg"] - usual("angle_deg"),
+                        vmg_delta_kn=gain, gained_bl=gain / KNOT * b["seconds"] / BL))
+    return out, fsum(b["seconds"] for b in mine)
 
 
 def match_summary(found, cfg=CFG):
     out = []
     for kind in KINDS:
-        for side in SIDES:
+        for side in ("port", "starboard"):
             rows = [m for m in found if m["kind"] == kind and m["side"] == side and m["steady"]]
             if not rows:
                 continue
-            seconds = sum(m["seconds"] for m in rows)
-            row = dict(kind=kind, side=side, blocks=len(rows), tacks=len({(m["leg"], m["tack"]) for m in rows}),
-                       seconds=seconds, boats=sorted({b for m in rows for b in m["boats"]}))
+            seconds = fsum(m["seconds"] for m in rows)
+            row = dict(kind=kind, side=side, blocks=len(rows), tacks=len({(m["leg"], m["tack"]) for m in rows}), seconds=seconds,
+                       boats=sorted({x["sail"] for m in rows for x in m["leaders"]}))
             for key in ("speed_delta_kn", "angle_delta_deg", "vmg_delta_kn"):
                 row[key], error = mean_and_error(rows, key)
-                if key == "vmg_delta_kn":
-                    row["error_bl"] = None if error is None else error / KNOT * seconds / BL
-            row["gained_bl"] = sum(m["gained_bl"] for m in rows)
+            row["error_bl"] = None if error is None else error / KNOT * seconds / BL
+            row["gained_bl"] = fsum(m["gained_bl"] for m in rows)
             row["enough_tacks"] = row["tacks"] >= cfg["minimum_tacks"]
             row["clear"] = row["enough_tacks"] and abs(row["gained_bl"]) > cfg["minimum_gap_in_errors"] * row["error_bl"]
             out.append(row)
@@ -440,206 +468,211 @@ def match_summary(found, cfg=CFG):
 
 def off_angle(found):
     rows = [m for m in found if not m["steady"]]
-    return dict(blocks=len(rows), seconds=sum(m["seconds"] for m in rows), gained_bl=sum(m["gained_bl"] for m in rows))
+    return dict(blocks=len(rows), seconds=fsum(m["seconds"] for m in rows), gained_bl=fsum(m["gained_bl"] for m in rows))
 
 
-def own_against(own, bands):
-    """Our usual sailing in each band beside that band's target."""
+def against_target(samples, race, bands, cfg):
+    """Average steady VMG short of the target, in lengths a minute, for us and for the top 10 themselves.
+
+    The target is the leaders' best tenth, so the leaders are under it too. Only the difference is about us.
+    """
     out = []
     for i, b in enumerate(bands):
-        rows = [s for s in own if (s["wind_band_kn"], s["kind"], s["side"]) == (b["wind_band_kn"], b["kind"], b["side"])]
-        if not rows or not b["reference"]:
-            continue
-        seconds = sum(s["seconds"] for s in rows)
-        def usual(value):
-            return sum(value(s) * s["seconds"] for s in rows) / seconds
-        same = [(s, p) for s in rows if (p := interpolate(b["curves"], s["angle_deg"]))]
-        out.append(dict(band=i, wind_band_kn=b["wind_band_kn"], kind=b["kind"], side=b["side"], blocks=len(rows),
-                        races=len({s["race"] for s in rows}), seconds=seconds, angle_deg=usual(lambda s: s["angle_deg"]),
-                        speed_kn=usual(lambda s: s["speed_kn"]), vmg_kn=usual(lambda s: vmg(s["speed_kn"], s["angle_deg"])),
-                        same_angle_blocks=len(same), same_angle_speed_delta_kn=(
-                            sum((s["speed_kn"] - p["speed_kn"]) * s["seconds"] for s, p in same) /
-                            sum(s["seconds"] for s, _ in same)) if same else None))
+        for kind in KINDS:
+            lo, hi = cfg[f"{kind}_sailing_deg"]
+            for side, t in b[kind]["sides"].items():
+                if not t:
+                    continue
+                row = dict(band=i, wind_band_kn=b["wind_band_kn"], kind=kind, side=side)
+                for who in ("own", "top10"):
+                    steps = [(abs(a), v, s) for r in samples if r["race"] == race and who in r["groups"] and r["wind_band_kn"] == b["wind_band_kn"]
+                             for a, v, s in zip(r["twa_deg"], r["speed_kn"], r["seconds"]) if (a > 0) == (side == "starboard") and lo <= abs(a) <= hi]
+                    seconds = fsum(s for *_, s in steps)
+                    usual = (lambda f: fsum(f(a, v) * s for a, v, s in steps) / seconds) if seconds else None
+                    row[who] = dict(seconds=seconds, angle_deg=usual(lambda a, v: a), speed_kn=usual(lambda a, v: v), vmg_kn=usual(vmg),
+                                    short_bl_per_minute=(t["vmg_kn"] - usual(vmg)) / KNOT * 60 / BL) if seconds else None
+                if row["own"]:
+                    out.append(row)
     return out
 
 
-# ---- wind and tide context ----------------------------------------------------------
+# ---- one race -----------------------------------------------------------------------
 
-def race_wind(straightline, cohorts, reports, stations, extra, cfg=CFG):
-    """Station wind while the race was sailed, the bands our own minutes fell in, and what other stations read."""
-    kinds, subject = leg_kinds(straightline), cohorts.get("subject", "USA 9252")
-    good = [b for b in straightline["blocks"] if usable(b, kinds)]
-    if not good:
-        return None
-    a, z = min(b["start_us"] for b in good), max(b["end_us"] for b in good)
-    during = [r for r in reports if a <= r["utc_us"] <= z]
-    mine = [b for b in good if b["sail"] == subject] or good
+def read_environment(folder, a, b, tide):
+    """Named station reports by station and, only if asked for, the newest tide model that covers the race."""
+    stations, tides, hashes = defaultdict(list), [], {}
+    for p in sorted(Path(folder).glob("*.json")):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        if d.get("kind") == "measured_station_wind":
+            rows = [dict(utc_us=stamp(r["utc"]), speed_kn=r["speed_kn"], direction_from_deg=r["direction_from_deg"], file=p.name, row=r["row_number"])
+                    for r in d["rows"] if r.get("null_reason") is None and None not in (r.get("speed_kn"), r.get("direction_from_deg"))]
+            if any(a <= r["utc_us"] <= b for r in rows):
+                stations[d["station"]] += rows
+                hashes[p.name] = digest(p)
+        elif tide and d.get("kind") == "modeled_surface_current":
+            tides.append((p, d))
+    model = newest(tides, a, b)
+    if model:
+        hashes[model.name] = digest(Path(folder) / model.name)
+    return {k: sorted(v, key=lambda r: r["utc_us"]) for k, v in stations.items()}, model, hashes
+
+
+def race_wind(samples, wind, station, stations, cfg):
+    """Station strength, the bands we sailed in, how the fleet wind compares, and what other stations read."""
+    own = [r for r in samples if "own" in r["groups"]]
+    a, b = min(r["start_us"] for r in samples), max(r["end_us"] for r in samples)
+    during = [r["speed_kn"] for r in stations[station] if a <= r["utc_us"] <= b]
     bands = {}
     for kind in KINDS:
-        seconds = defaultdict(float)
-        for b in mine:
-            band = block_wind(b, reports, cfg)[1]
-            if kinds[b["sail"], b["leg"]] == kind and band is not None:
-                seconds[band] += b["seconds"]
-        bands[kind] = [dict(wind_band_kn=k, minutes=v / 60) for k, v in sorted(seconds.items(), key=lambda x: (-x[1], x[0]))]
+        seconds, (lo, hi) = defaultdict(float), cfg[f"{kind}_sailing_deg"]
+        for r in own or samples:
+            if r["wind_band_kn"] is not None:
+                seconds[r["wind_band_kn"]] += fsum(s for angle, s in zip(r["twa_deg"], r["seconds"]) if lo <= abs(angle) <= hi)
+        bands[kind] = [dict(wind_band_kn=k, minutes=v / 60) for k, v in sorted(seconds.items(), key=lambda x: (-x[1], x[0])) if v]
     others = []
     for name, rows in sorted(stations.items()):
-        pairs = [(block_wind(b, reports, cfg)[1], block_wind(b, rows, cfg)) for b in mine]
-        pairs = [(x, w, y) for x, (w, y) in pairs if x is not None and w is not None]
-        if name != (reports[0]["station"] if reports else None) and pairs:
-            others.append(dict(station=name, median_kn=median(w["speed_kn"] for _, w, _ in pairs),
-                               share_in_another_band=mean(x != y for x, _, y in pairs)))
-    axis = [v for k, v in sorted((extra or {}).get("axes", {}).items()) if kinds.get((mine[0]["sail"], k)) == "beat"]
-    offset = None
-    turns = [r["direction_from_deg"] for r in during if r["direction_from_deg"] is not None]
-    if axis and turns:
-        mid = mean_direction(turns)
-        offset = (mean_direction(axis) - mid + 180) % 360 - 180
-    return dict(station=reports[0]["station"] if reports else None, start_us=a, end_us=z, reports=len(during),
-                low_kn=min((r["speed_kn"] for r in during), default=None),
-                median_kn=median(r["speed_kn"] for r in during) if during else None,
-                high_kn=max((r["speed_kn"] for r in during), default=None),
-                direction_from_deg=mean_direction(turns) if turns else None,
-                leg_axis_offset_deg=offset, bands=bands, other_stations=others)
+        if name != station and own:
+            reports = [(r, min(rows, key=lambda q: (abs(q["utc_us"] - r["start_us"]), q["utc_us"]))) for r in own]
+            others.append(dict(station=name, share_in_another_band=mean(band_of(q["speed_kn"], cfg) != r["wind_band_kn"] for r, q in reports)))
+    counts = {k: sum(len(r["seconds"]) for r in samples if r["wind_basis"] == k and "top10" in r["groups"]) for k in ("fleet", "station+offset")}
+    return dict(wind.summary(), station=station, low_kn=min(during, default=None), high_kn=max(during, default=None),
+                median_kn=median(during) if during else None, bands=bands, other_stations=others, steps=counts)
 
 
-def mean_direction(values):
-    return degrees(atan2(mean(sin(radians(v)) for v in values), mean(cos(radians(v)) for v in values))) % 360
+def used_files(hashes, tide, rows):
+    """Only the weather files this race's numbers rest on."""
+    names = {r["station"]["file"] for r in rows} | ({tide.name} if tide else set())
+    return {k: v for k, v in sorted(hashes.items()) if k in names}
 
 
-def tide_check(found, extras, currents):
-    """Sensitivity only: the same minutes with a modeled tide taken off the ground speed."""
-    if not currents or not found:
-        return []
-    cells = {(r["latitude_deg"], r["longitude_deg"]) for r in currents}
-    series = defaultdict(list)
-    for r in currents:
-        series[r["latitude_deg"], r["longitude_deg"]].append(r)
-    for rows in series.values():
-        rows.sort(key=lambda r: r["utc_us"])
-    out = defaultdict(lambda: defaultdict(list))
-    for s in found:
-        extra = extras.get(s["race"]) or {}
-        axis, place = extra.get("axes", {}).get(s["leg"]), extra.get("position")
-        if axis is None or place is None:
-            continue
-        cell = min(cells, key=lambda c: (hypot(c[0] - place[0], (c[1] - place[1]) * cos(radians(place[0]))), c))
-        tide = nearest(series[cell], (s["start_us"] + s["end_us"]) // 2)
-        if abs(tide["utc_us"] - s["start_us"]) > MAX_CURRENT_DT_S * 1e6:
-            continue
-        beat = s["kind"] == "beat"
-        off = s["angle_deg"] if beat else 180 - s["angle_deg"]
-        course = radians(axis + (-off if (s["side"] == "starboard") == beat else off))
-        east = s["speed_kn"] * sin(course) - tide["east_mps"] * KNOT
-        north = s["speed_kn"] * cos(course) - tide["north_mps"] * KNOT
-        line = radians(axis)
-        out[s["wind_band_kn"], s["kind"], s["side"]][unit(s)].append(
-            (s["speed_kn"], hypot(east, north), vmg(s["speed_kn"], s["angle_deg"]), east * sin(line) + north * cos(line)))
-    rows = []
-    for (band, kind, side), units in sorted(out.items()):
-        ground, water, vg, vw = (mean(mean(r[i] for r in v) for v in units.values()) for i in range(4))
-        rows.append(dict(wind_band_kn=band, kind=kind, side=side, boat_races=len(units), ground_speed_kn=ground,
-                         tide_removed_speed_kn=water, ground_vmg_kn=vg, tide_removed_vmg_kn=vw))
-    return rows
-
-
-# ---- everything ---------------------------------------------------------------------
-
-def build(events, reports, stations=None, currents=None, cfg=CFG):
-    """events: (race, straightline, cohorts[, dict(axes, position)]) for each race."""
-    events = [(*e, None)[:4] for e in events]
-    extras = {race: extra or {} for race, _, _, extra in events}
-    out = {}
-    for group in GROUPS:
-        by_race = {race: samples(s, c, reports, race, group, cfg=cfg) for race, s, c, _ in events}
-        data = [x for race, *_ in events for x in by_race[race]]
-        own = {race: samples(s, c, reports, race, group, True, cfg) for race, s, c, _ in events}
-        bands, races, every, first = evaluate(data, cfg), {}, [], 0
-        for race, s, c, _ in events:
-            found, info = matches(s, c, reports, race, group, cfg)
-            local = evaluate(by_race[race], cfg, "race", first)
-            first += len(by_race[race])
-            races[race] = dict(membership=membership(c, group), bands=local, summary=summary(local),
-                               own=own_against(own[race], bands), matches=[len(every), len(every) + len(found)],
-                               match_summary=match_summary(found, cfg), off_angle=off_angle(found), **info)
-            every += found
-        out[group] = dict(samples=data, bands=bands, summary=summary(bands),
-                          own=own_against([x for r in own.values() for x in r], bands), races=races, matches=every,
-                          tide_check=tide_check(data, extras, currents))
-    return dict(schema_version=SCHEMA, method=METHOD, config=cfg, races=[e[0] for e in events],
-                race=events[0][0] if len(events) == 1 else None,
-                station=reports[0]["station"] if reports else None, groups=out,
-                race_wind={race: race_wind(s, c, reports, stations or {}, extra, cfg) for race, s, c, extra in events},
-                limitations=[
-                    "Speed is over the ground, so tide is in every figure and port and starboard differ with it.",
-                    "Angles are from one estimated wind direction per leg, not measured wind, so a shift blurs them.",
-                    "Wind strength is a named station off the course.",
-                    "The target angle is what the leaders sailed. It is not shown to be the best angle.",
-                    "Nothing is filled in between or beyond the angles sailed."])
-
-
-def for_race(result, race):
-    """The event's targets with one race's own detail: what a race folder needs.
-
-    Every sample stays, because the event bands point at samples from all the races.
-    """
-    if race not in result["races"]:
-        raise ValueError(f"{race} is not in these targets")
-    groups = {}
-    for name, g in result["groups"].items():
-        one = dict(g["races"][race])
-        a, b = one["matches"]
-        one["matches"] = [0, b - a]
-        groups[name] = dict({k: g[k] for k in ("bands", "summary", "own", "tide_check")}, races={race: one},
-                            membership={r: v["membership"] for r, v in g["races"].items()},
-                            matches=g["matches"][a:b], samples=g["samples"])
-    return dict(result, race=race, groups=groups, race_wind={race: result["race_wind"][race]})
-
-
-def read_race(folder):
+def read_race(folder, tracks, environment, station=None, tide=False, cfg=CFG):
+    """One built race: its samples, wind and our matched minutes. `tide` takes the tide model off every track first."""
     folder = Path(folder)
-    def load(name):
-        return json.loads((folder / name).read_text())
-    extra = {}
-    if (folder / "tacks.json").is_file():
-        extra["axes"] = {r["leg"]: r["axis_deg"] for r in load("tacks.json")["legs"] if r.get("axis_deg") is not None}
-    if (folder / "course-window.json").is_file():
-        fixes = [m["samples"][0] for m in load("course-window.json")["marks"] if m.get("samples")]
-        if fixes:
-            extra["position"] = [median(f[1] for f in fixes), median(f[2] for f in fixes)]
-    return folder.name, load("straightline.json"), load("cohorts.json"), extra
+    lost = [n for n in NEEDED if not (folder / f"{n}.json").is_file()]
+    if lost:
+        raise ValueError(f"{folder.name} has no " + ", ".join(lost))
+    read = {n: json.loads((folder / f"{n}.json").read_text(encoding="utf-8")) for n in NEEDED}
+    steps = track_steps(load_observations(folder / "fleet_inventory.json", tracks))
+    legs, signal = legs_of(read["legs"], read["maneuvers"], read["tacks"]), read["legs"]["signal_utc_us"]
+    end = max((b for rows in legs.values() for _, _, _, b, _ in rows), default=signal)
+    stations, model, hashes = read_environment(environment, signal, end, tide)
+    station = station or ("Chimet" if "Chimet" in stations else next(iter(sorted(stations)), None))
+    if station not in stations:
+        raise ValueError(f"no wind station reports for {folder.name}")
+    # The tide file must cover the whole race, or it is not used at all.
+    basis = "water" if tide and model else "ground"
+    steps = [s for s in steps if signal <= s["start_us"]]
+    steps = on_water(steps, model) if basis == "water" else steps
+    wind = fleet_wind.FleetWind(steps, stations[station], signal)
+    who = groups_of(read["cohorts"], cfg)
+    placed = place(sailing([s for s in steps if s["sail"] in who], legs, cfg), wind, stations[station], cfg)
+    rows = samples_of(placed, folder.name, who, cfg)
+    if not rows:
+        raise ValueError(f"no clear sailing with wind in {folder.name}")
+    minutes, compared = minutes_of(placed, cfg), {}
+    for group in GROUPS:
+        found, own = matches(minutes, read["cohorts"], folder.name, group, cfg)
+        compared[group] = dict(membership=membership(read["cohorts"], group), own_seconds=own, matches=found,
+                               summary=match_summary(found, cfg), off_angle=off_angle(found))
+    return dict(race=folder.name, basis=basis, tide=model.name if basis == "water" else None, tide_file_missing=tide and not model, samples=rows,
+                wind=race_wind(rows, wind, station, stations, cfg), compared=compared,
+                provenance=dict({f"{n}_sha256": digest(folder / f"{n}.json") for n in FILES if (folder / f"{n}.json").is_file()},
+                                environment_sha256=used_files(hashes, model if basis == "water" else None, rows)))
 
 
-def write(path, value):
-    write_private(path, json.dumps(value, separators=(",", ":"), allow_nan=False) + "\n")
+def kept_race(folder, tide=False):
+    """A race already worked out in its own targets.json, if every file it was made from is unchanged."""
+    folder = Path(folder)
+    path = folder / NAME[tide]
+    if not path.is_file():
+        return None
+    old = json.loads(path.read_text(encoding="utf-8"))
+    part = (old.get("race_parts") or {}).get(folder.name) if (old.get("schema_version"), old.get("tide")) == (SCHEMA, tide) else None
+    made = part and part["provenance"]
+    if not made or old["provenance"]["config_sha256"] != digest(DEFAULTS) or old["provenance"]["fleet_wind_config_sha256"] != digest(
+            fleet_wind.DEFAULTS) or any(not (folder / f"{n}.json").is_file() or made.get(f"{n}_sha256") != digest(folder / f"{n}.json") for n in NEEDED):
+        return None
+    return dict(part, race=folder.name, samples=[s for s in old["samples"] if s["race"] == folder.name])
+
+
+# ---- the document -------------------------------------------------------------------
+
+def assemble(races, race=None, tide=False, cfg=CFG):
+    """The finished document from read races. With `race`, that race's own view: its card, its detail and the event's targets."""
+    races = sorted(races, key=lambda r: race_order(r["race"]))
+    own = next((r for r in races if r["race"] == race), None)
+    if race and own is None:
+        raise ValueError(f"{race} is not among these races")
+    basis = own["basis"] if own else "water" if any(r["basis"] == "water" for r in races) else "ground"
+    pooled = [r for r in races if r["basis"] == basis]
+    shown = [own] if own else races
+    # A race on the other basis is kept for its own page only, never pooled.
+    samples = [s for r in (pooled if own else races) for s in r["samples"]]
+    allowed = {r["race"] for r in pooled}
+    event_rows = [s if s["race"] in allowed else dict(s, groups=[]) for s in samples]
+    bands = card(event_rows, "top10", basis, cfg, pooled=len(pooled) > 1, test=True)
+    parts = {}
+    for r in shown:
+        mine = [s if s["race"] == r["race"] else dict(s, groups=[]) for s in samples]
+        parts[r["race"]] = dict({k: r[k] for k in ("basis", "tide", "tide_file_missing", "wind", "compared", "provenance")}, bands=card(mine, "top10", r["basis"], cfg),
+                                against_target=against_target(samples, r["race"], bands, cfg) if r["race"] in allowed else [])
+    top15 = {g: [dict(wind_band_kn=b["wind_band_kn"], **{k: b[k]["both"] and {x: b[k]["both"][x] for x in ("abs_angle_deg", "speed_kn", "vmg_kn", "turn_angle_deg")}
+                                                         for k in KINDS}) for b in card(event_rows, g, basis, cfg)] for g in GROUPS}
+    made = dict(config_sha256=digest(DEFAULTS), fleet_wind_config_sha256=digest(fleet_wind.DEFAULTS),
+                races={r["race"]: r["provenance"] for r in races})
+    if own:
+        made.update({k: v for k, v in own["provenance"].items() if k.endswith("_sha256") and k != "environment_sha256"})
+    return dict(schema_version=SCHEMA, method=METHOD, tide=tide, basis=basis, basis_text=BASIS[basis], race=race, races=[r["race"] for r in pooled],
+                left_out=[r["race"] for r in races if r["basis"] != basis], station=shown[0]["wind"]["station"], bands=bands, top15=top15,
+                race_parts=parts, samples=samples, config=cfg, provenance=made,
+                limitations=["The tide is a model. Its errors go straight into speed and angle. Leeway is not removed."
+                             if basis == "water" else "Speed is over the ground, so tide is in every figure.",
+                             "Wind direction is halfway between the fleet's two tacks, or the station's shifted to match.",
+                             "Wind strength is a station off the course and may differ by a few knots.",
+                             "The target is the best tenth of what the top 10 sailed. It is not proved to be the fastest way.",
+                             "The upwind curve is too flat to trust the trade-offs.", "There is little or nothing on reaching."])
+
+
+def make(folders, environment, tracks, race=None, station=None, tide=False, cfg=CFG):
+    """Built race folders and the environment folder in, the finished document with provenance out.
+
+    tracks: {race folder name: folder of its original tracks}. A folder not named there is taken
+    from its own targets.json when nothing it was made from has changed, and left out otherwise.
+    One folder gives a single race; several give an event; `race` asks for one race's view of the event.
+    `tide` is the one switch between the debrief's targets (off) and the tide-corrected card's (on).
+    """
+    out = []
+    for f in map(Path, folders):
+        part = read_race(f, tracks[f.name], environment, station, tide, cfg) if f.name in tracks else kept_race(f, tide)
+        if part and station in (None, part["wind"]["station"]):       # one station's wind bands, never a mix
+            out.append(part)
+    if not out:
+        raise ValueError("no race could be read")
+    return assemble(out, race, tide, cfg)
+
+
+def text(value):
+    return json.dumps(value, separators=(",", ":"), allow_nan=False) + "\n"
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("environment", help="folder of normalized station and tide files")
-    p.add_argument("output", help="targets for the whole event")
-    p.add_argument("race_folders", nargs="+", help="built races to learn from")
-    p.add_argument("--station", required=True)
+    p.add_argument("output", help="new file: targets for the whole event")
+    p.add_argument("race_folders", nargs="+", help="built races")
+    p.add_argument("--tracks", nargs="+", required=True, help="the original tracks of each race, in the same order")
+    p.add_argument("--station")
+    p.add_argument("--tide", action="store_true", help="take the tide model off: for the separate target card, never the debrief")
     p.add_argument("--per-race", metavar="FOLDER",
-                   help="also write a new targets.json in the existing FOLDER/<race folder name> of each race")
+                   help="also write a new targets.json (targets-water.json with --tide) in the existing FOLDER/<race folder name> of each race")
     a = p.parse_args()
-    stations = all_reports(a.environment)
-    if a.station not in stations:
-        p.error(f"no usable reports from {a.station}")
-    folders = sorted(map(Path, a.race_folders), key=lambda f: [int(x) if x.isdigit() else x for x in f.name.split("-")])
-    result = build([read_race(f) for f in folders], stations[a.station], stations, current_rows(a.environment))
-    result["provenance"] = dict(config_sha256=hashlib.sha256(DEFAULTS.read_bytes()).hexdigest(), races={
-        f.name: {n: hashlib.sha256((f / n).read_bytes()).hexdigest()
-                 for n in ("straightline.json", "cohorts.json", "tacks.json", "course-window.json") if (f / n).is_file()}
-        for f in folders})
-    write(a.output, result)
+    if len(a.tracks) != len(a.race_folders):
+        p.error("give one tracks folder for each race folder")
+    races = [read_race(f, t, a.environment, a.station, a.tide) for f, t in zip(a.race_folders, a.tracks)]
+    write_private(a.output, text(assemble(races, tide=a.tide)))
     if a.per_race:
-        event = hashlib.sha256(Path(a.output).read_bytes()).hexdigest()
-        for f in folders:
-            own = result["provenance"]["races"][f.name]
-            made = dict(result["provenance"], straightline_sha256=own["straightline.json"], cohorts_sha256=own["cohorts.json"])
-            write(Path(a.per_race) / f.name / "targets.json",
-                  dict(for_race(result, f.name), event_targets_sha256=event, provenance=made))
+        for r in races:
+            write_private(Path(a.per_race) / r["race"] / NAME[a.tide], text(assemble(races, r["race"], a.tide)))
 
 
 if __name__ == "__main__":

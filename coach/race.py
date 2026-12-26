@@ -22,7 +22,7 @@ import time
 import webbrowser
 import zlib
 
-from . import conditions, debrief, habits, races, targets, windcheck
+from . import conditions, debrief, habits, races, target_card, targets, windcheck
 from .environment import race_day
 from .fleet_inventory import MANIFEST_FIELDS, make_manifest
 from .pipeline import CURRENT, ROOT, document, execute, inspect, output_path, race_stages, run, text
@@ -254,9 +254,24 @@ def build_page(race, stages, ready, root=ROOT, across=None):
     return page, None
 
 
-def build_targets(race_id, made, weather, station):
-    """This race's leader speeds and angles against the wind station."""
-    return targets.build([(race_id, made["straightline"], made["cohorts"])], targets.wind_reports(weather, station))
+def build_targets(race, weather, station, tide=False):
+    """This race's targets, with the event's from every built race whose files have not changed.
+
+    Over the ground for the debrief. `tide` is only for the separate card.
+    """
+    folder, others = race["folder"], []
+    for made in sorted(folder.parent.glob("*/race.json")):
+        if made.parent != folder and json.loads(made.read_text(encoding="utf-8")).get("event") == race["event"]:
+            others.append(made.parent)
+    return targets.make([folder, *others], weather, {folder.name: race["tracks"]}, folder.name, station, tide)
+
+
+def build_card(race, weather, station):
+    """The printable tide-corrected target card. It stays out of the debrief, which uses speeds over the ground."""
+    made, page = race["folder"] / targets.NAME[True], race["folder"] / "target-card.html"
+    document = build_targets(race, weather, station, tide=True)
+    debrief.write_private(made, targets.text(document))
+    debrief.write_private(page, target_card.render(document))
 
 
 def debrief_extras(race, ready, weather, across=None):
@@ -267,12 +282,15 @@ def debrief_extras(race, ready, weather, across=None):
     folder, made, notes, problems = race["folder"], set(), [], []
     for name in EXTRAS:
         (folder / debrief.FILES[name]).unlink(missing_ok=True)
+    for name in (targets.NAME[True], "target-card.html"):
+        (folder / name).unlink(missing_ok=True)
 
     def attempt(title, name, work):
         try:
             value = work()
             if value is not None:
-                debrief.write_private(folder / debrief.FILES[name], json.dumps(value, indent=1, allow_nan=False) + "\n")
+                debrief.write_private(folder / debrief.FILES[name], targets.text(value) if name == "targets" else
+                                      json.dumps(value, indent=1, allow_nan=False) + "\n")
                 made.add(name)
             return value
         except (OSError, ValueError, KeyError, TypeError, IndexError, StopIteration, ArithmeticError) as exc:
@@ -318,10 +336,11 @@ def debrief_extras(race, ready, weather, across=None):
         weather, begin, end, beats=beats, start_line=line, start_basis=basis, files=files))
     if "tacks" in read:
         attempt("Do the wind stations agree?", "windcheck", lambda: windcheck.check(read["tacks"], files))
-    if found and found["station"] and "straightline" in read:
-        attempt("Target speeds", "targets", lambda: build_targets(race["id"], read, weather, found["station"]))
+    if found and found["station"] and set(targets.NEEDED) <= ready:
+        attempt("Target speeds", "targets", lambda: build_targets(race, weather, found["station"]))
+        attempt("Target card", None, lambda: build_card(race, weather, found["station"]))
     elif found and found["station"]:
-        notes.append("There are no target speeds: straight-line speed was not worked out.")
+        notes.append("There are no target speeds: the turns or the upwind legs were not worked out.")
     return made, notes, problems
 
 

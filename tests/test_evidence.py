@@ -126,6 +126,36 @@ class EvidenceTest(unittest.TestCase):
         self.made["inventory_sha256"] = "0" * 64
         self.assertIn("made from a different file: inventory_sha256", self.turn()[1])
 
+    def test_a_target_is_followed_through_its_samples(self):
+        row = dict(race="r1", sail="USA 1", source_id=self.ours, start_us=us(10), end_us=us(30), ordinals=[1, 3])
+        far = dict(row, race="r2", sail="FRA 3")
+        races = self.folder.parent
+        (races / "r2").mkdir()
+        (races / "r2" / "legs.json").write_text("{}")
+        legs = dict(provenance=self.made, nodes=[])
+        made = dict(races=dict(r1=dict(legs_sha256=self.digest(legs)), r2=dict(legs_sha256=hashlib.sha256(b"{}").hexdigest())))
+
+        def follow(indexes, samples=(row, far), habits=races / "habits.json"):
+            data = dict(legs=legs, targets=dict(provenance=dict(made, **self.made), samples=list(samples), bands=[dict(sample_indexes=indexes)]))
+            tracer = evidence.Tracer(data, {k: self.digest(v) for k, v in data.items()}, self.inventory, self.digest(self.inventory), self.tracks, habits)
+            out = tracer.trace(dict(artifact="targets.json", pointer="/bands/0"))
+            return out["state"], out.get("reason")
+        self.assertEqual(follow([0]), ("traced", None))
+        self.assertEqual(follow([0, 1]), ("across", None))
+        self.assertEqual(follow([]), ("incomplete", "any sailing behind it"))
+        self.assertEqual(follow([7])[0], "broken")
+        self.assertEqual(follow([1], habits=None)[0], "incomplete")
+        self.assertIn("across a GPS gap", follow([0], [dict(row, start_us=us(30), end_us=us(90), ordinals=[3, 6])])[1])
+        (races / "r2" / "legs.json").write_text("[]")
+        self.assertIn("changed since", follow([0, 1])[1])
+
+    def test_a_model_figure_names_a_file_the_artifact_was_made_from(self):
+        def state(file):
+            made = dict(provenance=dict(files_sha256={"tide.json": "x"}), beats=[dict(tide=dict(models=[dict(file=file, speed_kn=1)]))])
+            return self.follow("conditions", "/beats/0/tide/models/0", conditions=made)[0]
+        self.assertEqual(state("tide.json"), "station")
+        self.assertNotEqual(state("other.json"), "station")
+
     def graph(self, support):
         event = lambda n, s, o: dict(id=f"R/USA-1/event/{n}", type="boundary_event", utc_us=us(s), boat_ordinals=o)
         return dict(nodes=[dict(id="R/course/0", type="control_point", index=0), dict(id="R/course/1", type="control_point", index=1),

@@ -1,0 +1,11 @@
+{
+  "schema_version": "fleet-wind-config-1",
+  "window_s": 120,
+  "minimum_steps_per_tack": 30,
+  "minimum_boats_per_tack": 5,
+  "minimum_speed_kn": 2.0,
+  "side_clearance_deg": 15.0,
+  "maximum_upwind_deg": 70.0,
+  "passes": 2,
+  "maximum_station_age_s": 300
+}

@@ -1,30 +1,12 @@
 """S6 P: how fast should we sail, at what angle?
 
-Short answers for this race's wind only. Every band is on the target card.
+Short answers for this race's wind only, and only over the ground, as everything else in
+the debrief is. Targets with the tide taken off belong on the separate card and are refused.
 """
-from ..debrief import GROUPS
-from ..targets import CFG, SCHEMA
+from ..targets import BL, CFG, KNOT, SCHEMA, TURN, WORDS
 
 NAMES = dict(race="race leaders", overall="overall leaders")
-POINT = dict(beat="Upwind", run="Downwind")
-WHOSE = ("overall", "race")          # overall first: its members come from published results
-CARD = "Every wind band is on the target card."
-
-
-def signed(n):
-    text = f"{n:+.1f}"
-    return "no change in" if float(text) == 0 else text + " kn"
-
-
-def race_count(n):
-    return f"{n} race{'s' * (n != 1)}"
-
-
-def gps_order(target):
-    """How many of the races behind the race leaders had no published result."""
-    members = list(memberships(target, "race").values())
-    gps = sum(m["provisional"] for m in members)
-    return f"Race leaders are GPS order, no published result, in {gps} of {race_count(len(members))}. " if gps else ""
+CARD = "The separate target card has every wind with the tide model removed, so its numbers differ."
 
 
 def join(parts):
@@ -32,221 +14,181 @@ def join(parts):
     return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
-def main_band(target, kind):
-    """The band we mostly sailed this point in. A well supported band beats a thin one."""
-    race = target.get("race")
-    seen = ((target.get("race_wind", {}).get(race) or {}).get("bands", {})).get(kind, [])
-    total = sum(b["minutes"] for b in seen)
-    rank = dict(provisional=0, thin=1, unsupported=2)
-
-    def status(band):
-        return min((rank[b["target_status"]] for g in GROUPS for b in target["groups"][g]["bands"]
-                    if (b["wind_band_kn"], b["kind"]) == (band, kind)), default=3)
-    busy = [b for b in seen if b["minutes"] >= CFG["minimum_wind_share"] * total]
-    return min(busy, key=lambda b: (status(b["wind_band_kn"]), -b["minutes"]))["wind_band_kn"] if busy else None
+def count(n, what):
+    return f"{n} {what}{'s' * (n != 1)}"
 
 
-def also(target):
-    """Name the other bands we sailed in, so a mixed race does not read as one wind."""
-    wind = (target.get("race_wind", {}).get(target.get("race")) or {}).get("bands", {})
-    more = {f"{b['wind_band_kn']} kn {POINT[k].lower()}" for k in POINT for b in wind.get(k, [])
-            if b["wind_band_kn"] != main_band(target, k)}
-    return f"We also sailed in {join(sorted(more, key=lambda t: (t.split()[2], int(t.split()[0])), reverse=True))}. " if more else ""
+def pace(kn):
+    """VMG in knots as boat lengths a minute."""
+    return kn / KNOT * 60 / BL
 
 
-def sides(target, group, kind, band):
-    return {b["side"]: (i, b) for i, b in enumerate(target["groups"][group]["bands"])
-            if (b["wind_band_kn"], b["kind"]) == (band, kind)}
+def moved(speed, gain):
+    faster = "same speed" if abs(speed) < 0.05 else f"{abs(speed):.1f} kn {'faster' if speed > 0 else 'slower'}"
+    lengths = f"{abs(pace(gain)):.1f}"
+    return faster + ", " + ("level" if float(lengths) == 0 else f"{'gains' if gain > 0 else 'loses'} {lengths} lengths a minute")
 
 
-def pointer(group, i, what="bands"):
-    return dict(artifact="targets.json", pointer=f"/groups/{group}/{what}/{i}")
+def against(short):
+    return f"{abs(short):.1f} lengths a minute {'over' if short < 0 else 'under'}"
 
 
-def held(bands, name):
-    """Blocks-weighted held-out error over a few bands, or None."""
-    rows = [b["holdouts"][name] for b in bands if b["holdouts"].get(name, {}).get("mae_kn") is not None]
-    blocks = sum(r["blocks"] for r in rows)
-    return sum(r["mae_kn"] * r["blocks"] for r in rows) / blocks if blocks else None
+def band_for(target, kind, bands):
+    """The wind we mostly sailed this way in, taking one with firm support over a provisional one."""
+    seen = target["race_parts"][target["race"]]["wind"]["bands"].get(kind, []) if target.get("race") else []
+    total, have = sum(b["minutes"] for b in seen), {b["wind_band_kn"]: (i, b) for i, b in enumerate(bands) if b[kind]["both"]}
+    busy = [b for b in seen if b["wind_band_kn"] in have and b["minutes"] >= CFG["minimum_wind_share"] * total]
+    if not busy:
+        return None
+    return have[min(busy, key=lambda b: (have[b["wind_band_kn"]][1]["provisional"], -b["minutes"]))["wind_band_kn"]]
 
 
-def boats(target, kind, band):
-    return join(f"{max(b['boats'] for _, b in found.values())} {NAMES[g]}"
-                for g in WHOSE if (found := sides(target, g, kind, band)))
+def chosen(target):
+    """{kind: (pointer index, band)} from the event's targets."""
+    return {k: found for k in ("upwind", "downwind") if (found := band_for(target, k, target["bands"]))}
 
 
-def one(p):
-    return f"{p['angle_deg']:.0f}° at {p['speed_kn']:.1f} kn (VMG {p['vmg_kn']:.1f})"
+def pointer(path):
+    return dict(artifact="targets.json", pointer=path)
 
 
-def same(a, b):
-    return (abs(a["angle_deg"] - b["angle_deg"]) <= CFG["groups_agree_deg"] and
-            abs(a["speed_kn"] - b["speed_kn"]) <= CFG["groups_agree_kn"])
+def number(b, kind):
+    both = b[kind]["both"]
+    turn = f", {TURN[kind]} through {both['turn_angle_deg']:.0f}°" if both["turn_angle_deg"] is not None else ""
+    return f"{both['abs_angle_deg']:.0f}° at {both['speed_kn']:.1f} kn, VMG {both['vmg_kn']:.1f}{turn}"
 
 
-def answer_targets(self, target):
-    said, evidence, counts, gaps = [], [], [], []
-    for kind in POINT:
-        band = main_band(target, kind)
-        if band is None:
-            gaps.append(f"no station wind for our {POINT[kind].lower()} sailing")
-            continue
-        found = {g: sides(target, g, kind, band) for g in WHOSE}
-        have = {g: {s: x for s, x in found[g].items() if x[1]["reference"]} for g in WHOSE}
-        lead = next((g for g in WHOSE if have[g]), None)
-        if lead is None:
-            gaps.append(f"{POINT[kind].lower()} in {band} kn: " +
-                        (join(sorted({x[1]["reason"] for g in WHOSE for x in found[g].values()})) or "no leaders sailed it"))
-            continue
-        thin = any(x[1]["target_status"] == "thin" for x in have[lead].values())
-        line = f"{POINT[kind]} in {band} kn: " + ", ".join(
-            f"{s} {one(have[lead][s][1]['reference'])}" for s in ("port", "starboard") if s in have[lead])
-        lost = [s for s in ("port", "starboard") if s not in have[lead]]
-        line += f", no {lost[0]} target" if lost else ""
-        line += f", from {race_count(min(x[1]['races'] for x in have[lead].values()))} only" if thin else ""
-        said.append(line + ".")
-        other = "race" if lead == "overall" else None
-        if other and have[other]:
-            differ = [s for s in ("port", "starboard") if s in have[other] and
-                      not (s in have[lead] and same(have[lead][s][1]["reference"], have[other][s][1]["reference"]))]
-            said.append("Race leaders: " + (", ".join(f"{s} {one(have[other][s][1]['reference'])}" for s in differ)
-                                            if differ else "about the same") + ".")
-        counts.append(f"{POINT[kind].lower()} {boats(target, kind, band)}")
-        evidence += [pointer(g, i) for g in WHOSE for i, _ in have[g].values()]
-    if not said:
-        self.missing("P1", "No target: " + "; ".join(gaps) + ".")
-        return
+def answer_targets(self, target, found):
+    race, said, evidence, alone = target["race"], [], [], []
+    for kind, (i, b) in found.items():
+        said.append(f"{kind.capitalize()} in {b['wind_band_kn']} kn: {number(b, kind)}" + (
+            f" (provisional, {count(len(b['races']), 'race')} only)" if b["provisional"] else "") + ".")
+        evidence.append(pointer(f"/bands/{i}"))
+        own = next(((j, x) for j, x in enumerate(target["race_parts"][race]["bands"]) if x["wind_band_kn"] == b["wind_band_kn"] and x[kind]["both"]), None)
+        if own and len(target["races"]) > 1:
+            both = own[1][kind]["both"]
+            alone.append(f"{both['abs_angle_deg']:.0f}° at {both['speed_kn']:.1f} kn {kind}")
+            evidence.append(pointer(f"/race_parts/{race}/bands/{own[0]}"))
+    if alone:
+        said.append(f"This race alone: {join(alone)}.")
+    boats = max(b["boat_names"] for _, b in found.values())
+    more = join(f"{x['wind_band_kn']} kn {k}" for k in found for x in target["race_parts"][race]["wind"]["bands"][k]
+                if x["wind_band_kn"] != found[k][1]["wind_band_kn"] and x["minutes"] >= 1) if any(
+        x["wind_band_kn"] != found[k][1]["wind_band_kn"] and x["minutes"] >= 1 for k in found for x in target["race_parts"][race]["wind"]["bands"][k]) else ""
     self.put("P1", " ".join(said),
-             f"What the leaders usually sailed, over {race_count(len(target['races']))}: {'; '.join(counts)}. Speed over the "
-             f"ground, angle from estimated wind, wind strength from {target['station']} off the course. Not shown to be the "
-             "best angle. " + gps_order(target) + (f"No target {'; '.join(gaps)}. " if gaps else "") + also(target) + CARD, evidence)
+             f"The top 10 finishers' best tenth of speed over {count(len(target['races']), 'race')}, {boats} boats, over the ground. Upwind angle is the lead "
+             f"boats' average; downwind is best VMG on the curve. Wind direction from the fleet's own tacks, strength from {target['station']} off the course. "
+             + (f"We also sailed in {more}. " if more else "") + CARD, evidence)
 
 
-def answer_change(self, target):
-    said, evidence, proven, whose = [], [], [], []
-    for kind in POINT:
-        band = main_band(target, kind)
-        lead, found = next(((g, f) for g in WHOSE if band is not None and
-                            (f := {s: x for s, x in sides(target, g, kind, band).items() if x[1]["reference"]})),
-                           (None, {}))
-        parts = []
-        for d, word in ((-2, "2° higher"), (2, "2° lower")):
-            seen = [t for _, b in found.values() for t in b["tradeoffs"] if t["delta_deg"] == d and t["point"]]
-            if len(seen) == len(found) and seen:
-                speed, gain = (sum(t[k] for t in seen) / len(seen) for k in ("speed_change_kn", "vmg_change_kn"))
-                parts.append(f"{word}, {signed(speed)} speed and {signed(gain)} VMG")
-        if parts:
-            said.append(f"{POINT[kind]} in {band} kn: {'; '.join(parts)}.")
-            whose.append(NAMES[lead])
-            proven += [b["angle_helps"] for _, b in found.values()]
-            evidence += [pointer(lead, i) for i, _ in found.values()]
-    if not said:
-        self.missing("P2", "Too few leaders sailed the angles either side of the target in this wind.")
-        return
+def answer_change(self, target, found):
+    said, evidence, proven = [], [], []
+    for kind, (i, b) in found.items():
+        both, parts = b[kind]["both"], []
+        for word, name in zip(WORDS[kind], ("higher", "lower")):
+            t = both[word]
+            parts.append(f"2° {name}, {moved(t['speed_change_kn'], t['vmg_change_kn'])}" if t else f"2° {name}, not searched")
+        said.append(f"{kind.capitalize()} in {b['wind_band_kn']} kn: {'; '.join(parts)}.")
+        proven += [t.get("held_out", {}).get("race", {}).get("angle_helps", False) for t in b[kind]["sides"].values() if t]
+        evidence.append(pointer(f"/bands/{i}"))
     sure = bool(proven) and all(proven)
     self.put("P2", ("" if sure else "Not proven. ") + " ".join(said),
              ("On races left out, the curve beat guessing no change. " if sure else
               "On races left out, or with none to leave out, angle did not reliably predict speed. ") +
-             f"From the curve for {join(sorted(set(whose), reverse=True))}, each boat compared only with itself. VMG rises when higher upwind, or lower downwind, partly by geometry, so "
-             "it is not proof that it pays. 1° to 3° for each tack and leader group is on the target card.", evidence)
+             f"Read off the target curve, over the ground, each boat compared only with itself.", evidence)
 
 
-def answer_ours(self, target):
-    race, said, level, evidence, used, thin, off = target.get("race"), [], [], [], [], [], []
-    where = {g: target["groups"][g]["races"].get(race) for g in GROUPS} if race else {}
-    if not any(w and w["match_summary"] for w in where.values()):
+def answer_ours(self, target, found):
+    race, said, level, thin, evidence, used, off = target["race"], [], [], [], [], [], []
+    part = target["race_parts"][race]
+    where = part["compared"]
+    if not any(w["summary"] for w in where.values()):
         self.missing("P3", f"No clear minute of ours had {CFG['minimum_peers']} leaders on the same leg and tack.")
         return
-    for kind in POINT:
+    for kind in ("upwind", "downwind"):
         for side in ("port", "starboard"):
-            rows = {g: r for g in GROUPS for r in where[g]["match_summary"] if (r["kind"], r["side"]) == (kind, side)}
-            name = f"{POINT[kind].lower()} {side}"
-            if not rows:
-                thin.append(name)
-                continue
+            rows = {g: r for g, w in where.items() for r in w["summary"] if (r["kind"], r["side"]) == (kind, side)}
+            name = f"{kind} {side}"
             if not any(r["enough_tacks"] for r in rows.values()):
                 thin.append(name)
                 continue
-            if not any(r["clear"] for r in rows.values()):
+            clear = {g: r for g, r in rows.items() if r["clear"]}
+            if not clear:
                 level.append(name)
                 continue
-            parts = [f"{'gained' if r['gained_bl'] > 0 else 'lost'} {abs(r['gained_bl']):.0f} lengths on {NAMES[g]}"
-                     for g, r in rows.items() if r["clear"]]
-            parts += [f"no clear gap to {NAMES[g]}" for g, r in rows.items() if not r["clear"]]
-            r = next(r for r in rows.values() if r["clear"])
+            parts = [f"{'gained' if r['gained_bl'] > 0 else 'lost'} {abs(r['gained_bl']):.0f} lengths on {NAMES[g]}" for g, r in clear.items()]
+            parts += [f"no clear gap to {NAMES[g]}" for g in rows if g not in clear]
+            r = next(iter(clear.values()))
             angle, speed = r["angle_delta_deg"], r["speed_delta_kn"]
-            how = ([f"{abs(angle):.0f}° {'lower' if (angle > 0) == (kind == 'beat') else 'higher'}"] if abs(angle) >= 1 else []) + (
+            how = ([f"{abs(angle):.0f}° {'lower' if angle > 0 else 'higher'}"] if abs(angle) >= 1 else []) + (
                 [f"{abs(speed):.1f} kn {'faster' if speed > 0 else 'slower'}"] if abs(speed) >= 0.1 else [])
-            if kind == "run":        # a bigger angle downwind is deeper, which is lower as well
-                how = [h.replace("higher", "@").replace("lower", "higher").replace("@", "lower") if "°" in h else h for h in how]
             said.append(f"{name.capitalize()}: {' and '.join(parts)}" + (f" ({', '.join(how)})" if how else "") + ".")
     if level:
         said.append(f"No clear gap: {join(level)}.")
     if thin:
         said.append(f"Too little to call: {join(thin)}.")
-    for g in GROUPS:
-        w = where[g]
-        a, _ = w["matches"]
-        evidence += [pointer(g, a + n, "matches") for n in range(w["matches"][1] - a)]
-        minutes = sum(r["seconds"] for r in w["match_summary"]) / 60
+    for kind, (i, b) in found.items():
+        rows = [a for a in part["against_target"] if (a["band"], a["kind"]) == (i, kind) and a["top10"]]
+        seconds = sum(a["own"]["seconds"] for a in rows)
+        if seconds:
+            us, them = (sum(a[w]["short_bl_per_minute"] * a["own"]["seconds"] for a in rows) / seconds for w in ("own", "top10"))
+            off.append(f"{kind} in {b['wind_band_kn']} kn we averaged {against(us)} it, the top 10 {against(them)}")
+    for g, w in where.items():
+        evidence += [pointer(f"/race_parts/{race}/compared/{g}/matches/{n}") for n in range(len(w["matches"]))]
         label = NAMES[g] + (" (GPS order, provisional)" if w["membership"]["provisional"] else "")
-        used.append(f"{minutes:.0f} of our {w['own_seconds'] / 60:.0f} clear minutes against "
-                    f"{len({b for r in w['match_summary'] for b in r['boats']})} {label}")
-        if w["off_angle"]["blocks"]:
-            off.append(f"{w['off_angle']['seconds'] / 60:.0f} min and {w['off_angle']['gained_bl']:+.0f} lengths against {NAMES[g]}")
+        used.append(f"{sum(r['seconds'] for r in w['summary']) / 60:.0f} of our {w['own_seconds'] / 60:.0f} clear minutes against "
+                    f"{len({b for r in w['summary'] for b in r['boats']})} {label}")
     self.put("P3", " ".join(said),
-             f"Same minute, leg and tack: {'; '.join(used)}. Each minute counts once, turns left out; the two groups are "
-             f"separate and do not add up. A gap is clear past {CFG['minimum_gap_in_errors']} times its own error, over {CFG['minimum_tacks']} or more tacks or gybes "
-             "(proposed). "
-             + (f"Left out, sailing off normal angles: {'; '.join(off)}. " if off else "") +
-             "Tide and wind can differ across the course.", evidence)
+             f"Same minute, leg and tack: {'; '.join(used)}. Both over the ground. Each minute counts once, turns left out; the two groups do not add up. "
+             f"Clear is past {CFG['minimum_gap_in_errors']} times its own error, over {CFG['minimum_tacks']} or more tacks or gybes (proposed). "
+             + (f"The target is the leaders' best: {'; '.join(off)}. " if off else "") + "Tide and wind can differ across the course.", evidence)
 
 
-def answer_trust(self, target):
-    said, evidence, tested, missing = [], [], [], []
-    for kind in POINT:
-        band = main_band(target, kind)
-        found = {g: sides(target, g, kind, band) for g in WHOSE} if band is not None else {}
-        bands = [b for f in found.values() for _, b in f.values()]
-        if not bands:
-            continue
-        evidence += [pointer(g, i) for g in WHOSE for i, _ in found[g].values()]
-        race, boat = held(bands, "race"), held(bands, "boat")
-        if race is not None:
-            tested.append(f"{race:.1f} kn {POINT[kind].lower()} in {band} kn" + (f" ({boat:.1f} on a boat left out)" if boat is not None else ""))
-        if any(b["target_status"] == "thin" for b in bands):
-            missing.append(f"{band} kn {POINT[kind].lower()} (too few races)")
-        missing += sorted({f"{band} kn {POINT[kind].lower()} {b['side']} ({NAMES[g]}: {b['reason']})" for g in WHOSE if g in found
-                           for _, b in found[g].values() if b["target_status"] == "unsupported"})
-    if not evidence:
-        self.missing("P4", "No leaders sailed steadily in this race's wind with a station report near it.")
-        return
-    said.append(f"Rough guide only. Speed on a race left out is off by {' and '.join(tested)}." if tested else
+def answer_trust(self, target, found):
+    tested, weak, evidence, said = [], [], [], []
+    for kind, (i, b) in found.items():
+        rows = [t for t in b[kind]["sides"].values() if t]
+        miss = {n: [t["held_out"][n]["speed_error_kn"] for t in rows if t["held_out"][n]["speed_error_kn"] is not None] for n in ("race", "boat")}
+        if miss["race"]:
+            tested.append(f"{sum(miss['race']) / len(miss['race']):.1f} kn {kind} in {b['wind_band_kn']} kn" + (
+                f" ({sum(miss['boat']) / len(miss['boat']):.1f} on a boat left out)" if miss["boat"] else ""))
+        if b["provisional"]:
+            weak.append(f"{b['wind_band_kn']} kn rests on {count(len(b['races']), 'race')}")
+        weak += [f"no {s} target {kind} in {b['wind_band_kn']} kn" for s, t in b[kind]["sides"].items() if not t]
+        weak += [f"{b['wind_band_kn']} kn has a {c['text']}" for c in b["caveats"] if c["code"] == "side_gap"]
+        evidence.append(pointer(f"/bands/{i}"))
+    race_wind = target["race_parts"][target["race"]]["wind"]
+    have = {b["wind_band_kn"] for b in target["bands"]}
+    weak += [f"no target for the {x['wind_band_kn']} kn we sailed in" for x in race_wind["bands"]["upwind"] if x["wind_band_kn"] not in have]
+    said.append(f"Rough guide only. Leaders' best speed on a race left out is off by {' and '.join(tested)}." if tested else
                 "Rough guide only. No other race to test it on.")
-    if missing:
-        said.append(f"Weak or missing: {'; '.join(missing)}.")
+    said += [f"Weak: {'; '.join(dict.fromkeys(weak))}."] if weak else []
     said.append("No targets for reaching.")
-    race = target.get("race")
-    wind = (target.get("race_wind") or {}).get(race) or {}
-    shares = [o["share_in_another_band"] for o in wind.get("other_stations", [])]
-    how = [f"Built from {race_count(len(target['races']))}"
-           f"{', then rebuilt without each race and each boat in turn' if tested else ''}."]
-    if shares:
-        how.append(f"Wind bands use {target['station']}; another station would move {100 * min(shares):.0f} to "
-                   f"{100 * max(shares):.0f}% of our minutes to another band.")
-    self.put("P4", " ".join(said), " ".join(how) + " " + gps_order(target) + CARD, evidence)
-
-
-def memberships(target, group):
-    g = target["groups"][group]
-    return g.get("membership") or {r: v["membership"] for r, v in g["races"].items()}
+    shares = [o["share_in_another_band"] for o in race_wind["other_stations"]]
+    gps = target["race_parts"][target["race"]]["compared"]["race"]["membership"]["provisional"]
+    self.put("P4", " ".join(said),
+             f"Made from {count(len(target['races']), 'race')}" + (", then made again without each race and each boat in turn" if tested else "") + ". Speeds are over the ground, so tide is in them." +
+             (f" Wind strength is {target['station']}'s; another station would move {100 * min(shares):.0f} to {100 * max(shares):.0f}% of our "
+                              "sailing to another wind band." if shares else "") +
+             (" The top 10 here is GPS finish order, no published result." if gps else "") + " " + CARD, evidence)
 
 
 def answer(self):
     target = self.data.get("targets", {})
-    if target.get("schema_version") != SCHEMA:
+    if target.get("schema_version") != SCHEMA or not target.get("race"):
         for id in ("P1", "P2", "P3", "P4"):
             self.missing(id, "The targets have not been built for this race.")
         return
-    for rule in (answer_targets, answer_change, answer_ours, answer_trust):
-        rule(self, target)
+    if target["basis"] != "ground":
+        for id in ("P1", "P2", "P3", "P4"):
+            self.missing(id, "These targets have the tide removed. The debrief only uses speeds over the ground.")
+        return
+    found = chosen(target)
+    if found:
+        answer_targets(self, target, found)
+        answer_change(self, target, found)
+        answer_trust(self, target, found)
+    else:
+        for id in ("P1", "P2", "P4"):
+            self.missing(id, "Too few leaders sailed steadily in this race's wind for a target.")
+    answer_ours(self, target, found)

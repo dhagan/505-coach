@@ -1,9 +1,12 @@
-"""S6: a printable target card, drawn only from the targets file.
+"""S6: the printable target card, after the owner's Hayling v1.1 cards.
 
-The diagram, the target rows, the trade-off rows and the angle tables all read the same
-supported curve, so they cannot disagree. A cell with too little data shows a dash.
+One page for the event and one for each race: a block for each wind, upwind and downwind.
+Everything else (polar, both tacks, held-out errors, our own sailing) is folded away behind
+the pages and prints only if opened. All numbers come from the targets file.
 
-Run: python -m coach.target_card targets.json card.html [--race hayling-2026-race-1]
+Give it targets made with --tide for the tide-corrected card, which is kept apart from the debrief.
+
+Run: python -m coach.target_card targets-water.json card.html [--race hayling-2026-race-1]
 """
 import argparse
 from html import escape
@@ -12,43 +15,48 @@ from math import cos, radians, sin
 from pathlib import Path
 import re
 
+from .polar_curve import KINDS, SIDES, read
 from .results import write_private
-from .targets import DELTAS, KINDS, SCHEMA, SIDES, interpolate
+from .targets import SCHEMA, TURN, WORDS, vmg
 
-GROUPS = (("overall", "Overall leaders"), ("race", "Race leaders"))
-POINT = dict(beat="upwind", run="downwind")
-COLOURS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2")
-SHAPES = ("circle", "square", "triangle", "diamond")
+COLOURS = {6: "#c0392b", 9: "#e67e22", 12: "#27ae60", 15: "#2e86c1", 18: "#8e44ad"}
+# Darker steps of the same colours, so small text stays readable.
+INKS = {6: "#a93226", 9: "#a8550a", 12: "#1a7a41", 15: "#21618c", 18: "#76358f"}
 DASH = "–"
+ANGLES = (45, 47, 49, 50, 51, 53, 56)
 CSS = """
-@page{size:A4 portrait;margin:11mm}
-*{box-sizing:border-box}body{font:14px/1.4 system-ui,sans-serif;color:#191919;margin:0 auto;padding:16px;max-width:820px;background:#fff}
-section{margin:0 0 36px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:0 0 4px}h3{font-size:14px;margin:14px 0 4px}
-p{margin:4px 0}.note{color:#555;font-size:12px}ul{margin:4px 0;padding-left:18px}
-.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12.5px}
-th,td{padding:4px 6px;border-bottom:1px solid #ccc;text-align:right;white-space:nowrap}
-th{font-weight:600;vertical-align:bottom}thead th{border-bottom:1.5px solid #555}
-th:first-child,td:first-child,.l{text-align:left}.wrap{white-space:normal}
-.key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0;font-size:12.5px}.key svg{vertical-align:-3px;margin-right:4px}
-.polar{display:block;width:100%;max-width:600px;margin:0 auto}.polar.close{max-width:none}.pair{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
-.block{break-inside:avoid}
-@media(max-width:600px){.pair{grid-template-columns:1fr}}
-@media print{body{padding:0;max-width:none;font-size:10pt}section{break-before:page;margin:0}section:first-of-type{break-before:auto}
-table{font-size:8.6pt}th,td{padding:2.2px 5px}.note{font-size:8.4pt}.wide{overflow:visible}h2,h3{break-after:avoid}tr{break-inside:avoid}.polar{max-width:128mm}.polar.close{max-width:none}
-*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@page{size:A4 portrait;margin:12mm}
+*{box-sizing:border-box}body{font:15px/1.4 "Segoe UI",Helvetica,Arial,system-ui,sans-serif;color:#172539;background:#fff;margin:0 auto;max-width:620px;padding:12px}
+h1{font-size:25px;line-height:1.2;margin:4px 0}h3{font-size:14px;margin:16px 0 4px}p{margin:3px 0}.sub,.foot{color:#4d5c6b;font-size:12.5px}
+.page{margin-bottom:28px}.band{display:grid;grid-template-columns:92px 1fr;gap:4px 12px;border:1px solid;border-left-width:7px;border-radius:10px;padding:9px 12px;margin:9px 0;break-inside:avoid}
+.wind{font-size:23px;font-weight:700;line-height:1.1}.small{font-size:12px;color:#4d5c6b}.flag{color:#b03a2e;font-size:11.5px;font-weight:700;margin-top:6px}
+.kind+.kind{margin-top:9px}.label{font-size:11.5px;font-weight:700;color:#4d5c6b;letter-spacing:.03em}
+.main{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}.angle{font-size:28px;font-weight:700;line-height:1.15}.angle sup{font-size:12px;margin-left:1px}
+.speed{font-size:24px;font-weight:700}.vmg{font-size:16px}.turn{margin-left:auto;font-size:14px;color:#4d5c6b}.trade{font-size:13px}.pays{font-size:12.5px;color:#4d5c6b}
+details{margin:10px 0;border-top:1px solid #ccc;padding-top:8px}summary{font-weight:600;cursor:pointer;padding:6px 0}
+.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 6px;border-bottom:1px solid #d5d9dd;text-align:right;white-space:nowrap}th{vertical-align:bottom}th.l,td.l{text-align:left}
+.polar{display:block;width:100%}
+@media print{body{max-width:none;padding:0;font-size:10.5pt;line-height:1.3}p{margin:1.5px 0}.band{margin:6px 0;padding:7px 12px}.kind+.kind{margin-top:6px}.page{margin:0}.page+.page{break-before:page}details:not([open]){display:none}details{break-before:page;border:0}
+.wide{overflow:visible}table{font-size:8.5pt}tr{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 """
 
 
 def race_title(name):
     found = re.search(r"race-(\d+)$", name)
-    return f"Race {found[1]}" if found else name
+    return f"race {found[1]}" if found else name
+
+
+def number(name):
+    found = re.search(r"race-(\d+)$", name)
+    return found[1] if found else name
 
 
 def num(n, digits=1, sign=False):
     if n is None:
         return DASH
     text = f"{n:{'+' if sign else ''}.{digits}f}"
-    return text.lstrip("+-") if float(text) == 0 else text.replace("-", "−")
+    return ("±" if sign else "") + text.lstrip("+-") if float(text) == 0 else text.replace("-", "−")
 
 
 def deg(n):
@@ -62,7 +70,65 @@ def table(head, rows, left=1):
             "".join("<tr>" + "".join(cell("td", i, c) for i, c in enumerate(r)) + "</tr>" for r in rows) + "</tbody></table></div>")
 
 
-# ---- the diagram --------------------------------------------------------------------
+# ---- the front ----------------------------------------------------------------------
+
+def trades(both, kind):
+    return " · ".join(f"{word} {deg(both['abs_angle_deg'] + d)}: " + (
+        f"{num(both[word]['speed_change_kn'], 1, True)} kn, VMG {num(both[word]['vmg_change_kn'], 2, True)}" if both[word] else "not searched")
+        for word, d in zip(WORDS[kind], (-2, 2)))
+
+
+def pays(sides):
+    out = []
+    for side, letter in zip(SIDES, "SP"):
+        t = sides[side]
+        if t:
+            p = t["pays"]
+            out.append(f"{letter} hold {deg(t['abs_angle_deg'])}" if p["change"] == "hold" else
+                       f"{letter} {p['change']} to {deg(p['abs_angle_deg'])} (VMG {num(p['vmg_change_kn'], 2, True)})")
+    return "pays: " + " · ".join(out)
+
+
+def half(row, kind):
+    both, ink = row[kind]["both"], INKS[row["wind_band_kn"]]
+    if not both:
+        return f"<div class=kind><div class=label>{kind.upper()}</div><p class=small>no target in this wind</p></div>"
+    lead = f'<sup style="color:{ink}">L</sup>' if both["lead_boat_angle"] else ""
+    turn = f"<span class=turn>{TURN[kind]} {deg(both['turn_angle_deg'])}</span>" if both["turn_angle_deg"] is not None else ""
+    return (f"<div class=kind><div class=label>{kind.upper()}</div><div class=main><span class=angle>{deg(both['abs_angle_deg'])}{lead}</span>"
+            f'<span class=speed style="color:{ink}">{num(both["speed_kn"])} kn</span><span class=vmg>VMG {num(both["vmg_kn"])} kn</span>{turn}</div>'
+            f"<div class=trade>{escape(trades(both, kind))}</div><div class=pays>{escape(pays(row[kind]['sides']))}</div></div>")
+
+
+def block(row):
+    colour, ink = COLOURS[row["wind_band_kn"]], INKS[row["wind_band_kn"]]
+    lo, hi = row["wind_range_kn"]
+    flag = f"<div class=flag>PROVISIONAL<br>{len(row['races'])} race{'s' * (len(row['races']) != 1)} only</div>" if row["provisional"] else ""
+    return (f'<div class=band style="border-color:{colour}66;border-left-color:{colour};background:{colour}10"><div><div class=wind style="color:{ink}">'
+            f"{row['wind_band_kn']} kn</div><div class=small>{lo:g}–{hi:g} kn</div><div class=small>{row['boats']} boats</div>{flag}</div>"
+            f"<div>{''.join(half(row, k) for k in KINDS)}</div></div>")
+
+
+def page(title, under, bands, basis, station, missing=False):
+    water = basis == "water"
+    notes = [f"{b['wind_band_kn']} kn: {c['text']}" for b in bands for c in b["caveats"] if c["code"] in ("few_races", "side_gap")]
+    if any(c["code"] == "flat_curve" for b in bands for c in b["caveats"]):
+        notes.append("The upwind curve is too flat to trust the trade-offs.")
+    notes += ["L: the lead boats' average angle. The speed curve alone prefers a narrower one.",
+              "foot/pinch: 2° wider/narrower upwind. deeper/hotter: 2° wider/narrower downwind.",
+              "not searched: outside the range the angle was looked for in.",
+              ("Speeds are through the water, tide model removed." if water else
+               ("NO TIDE FILE: s" if missing else "S") + "peeds are over the ground, tide included.") + " VMG = speed × cos(angle).",
+              f"Wind strength is from {station}, off the course. A boat counts once in each race it sailed."]
+    wind = "wind from the fleet's own tacks" + (", tide removed" if water else "")
+    return (f"<section class=page><h1>Fleet targets · {escape(title)}</h1><p class=sub>{escape(under)} · top 10 finishers' best tenth of speed "
+            f"{'through the water, tide model removed' if water else 'over the ground, tide included'} · {wind}</p>"
+            f"<p class=sub>angle · speed · VMG, both tacks averaged · trade-offs 2° either side</p>" +
+            ("".join(map(block, bands)) or "<p>Not enough data for a target in any wind.</p>") +
+            "<div class=foot>" + "".join(f"<p>{escape(n)}</p>" for n in notes) + "</div></section>")
+
+
+# ---- behind it ----------------------------------------------------------------------
 
 def place(angle, speed, side, view):
     """Wind from the top, starboard tack on the right. view: centre x, centre y, pixels per knot."""
@@ -71,266 +137,143 @@ def place(angle, speed, side, view):
     return cx + (x if side == "starboard" else -x), cy - speed * scale * cos(radians(angle))
 
 
-def marker(x, y, i):
-    shape, look = SHAPES[i % 4], f'fill="{COLOURS[i % 7]}" stroke="#fff" stroke-width="1.5"'
-    if shape == "circle":
-        return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" {look}/>'
-    points = dict(square=((-5, -5), (5, -5), (5, 5), (-5, 5)), triangle=((0, -7), (6.5, 5), (-6.5, 5)),
-                  diamond=((0, -7.5), (7.5, 0), (0, 7.5), (-7.5, 0)))[shape]
-    return f'<polygon points="{" ".join(f"{x + a:.1f},{y + b:.1f}" for a, b in points)}" {look}/>'
-
-
-def polar(bands, centres, close=False):
-    """The whole polar, or the same upwind curves drawn larger."""
-    bands = [b for b in bands if b["kind"] == "beat" or not close]
-    top = max((p["speed_kn"] for b in bands for run in b["curves"] for p in run), default=0)
+def polar(bands):
+    """The curves the targets are read from: dashed where provisional, a ring at each target."""
+    top = max((v for b in bands for k in KINDS for t in b[k]["sides"].values() if t for _, v in t["curve"]), default=0)
     if not top:
         return "<p>Not enough data to draw a polar.</p>"
-    outer = max(2, int(top // 2 + 1) * 2)
-    size, widest = (440, 75) if close else (300, 180)
-    view = cx, cy, scale = (450, 470, size / outer) if close else (340, 330, size / outer)
-    out = [f'<svg class="polar{" close" if close else ""}" viewBox="{"0 0 900 400" if close else "0 0 680 640"}" role="img" '
-           f'aria-label="Speed over the ground by angle to the estimated wind{", upwind only" if close else ""}">',
-           '<g font-family="system-ui,sans-serif" font-size="11" fill="#666">']
+    outer = int(top // 2 + 1) * 2
+    view = cx, cy, scale = 320, 320, 290 / outer
+    out = ['<svg class=polar viewBox="0 0 640 640" role="img" aria-label="Target speed by angle to the wind">',
+           '<g font-size="11" fill="#5d6d7e">']
     for speed in range(2, outer + 1, 2):
-        out.append(f'<circle cx="{cx}" cy="{cy}" r="{speed * scale:.1f}" fill="none" stroke="#ddd"/>')
-        if speed * scale > 80 or not close:
-            out.append(f'<text x="{cx + 3}" y="{cy - speed * scale - 2:.1f}">{speed} kn</text>')
-    for angle in range(0, widest + 1, 10 if close else 30):
-        for side in SIDES if angle % 180 else SIDES[:1]:
+        out.append(f'<circle cx="{cx}" cy="{cy}" r="{speed * scale:.1f}" fill="none" stroke="#d8dee4"/>'
+                   f'<text x="{cx + 3}" y="{cy - speed * scale - 2:.1f}">{speed} kn</text>')
+    for angle in range(30, 180, 30):
+        for side in SIDES:
             x, y = place(angle, outer, side, view)
-            out.append(f'<path d="M{cx} {cy}L{x:.1f} {y:.1f}" stroke="#e6e6e6"/>')
-            if angle % 180:
-                x, y = place(angle, outer * 1.03, side, view)
-                out.append(f'<text x="{x:.1f}" y="{y + 4:.1f}" text-anchor="{"start" if side == "starboard" else "end"}">{angle}°</text>')
-    out.append(f'<path d="M{cx} 2v16m-4 -6l4 6l4 -6" fill="none" stroke="#191919" stroke-width="1.5"/>'
-               f'<text x="{cx - 10}" y="12" text-anchor="end" fill="#191919">wind</text>'
-               f'<text x="{cx - 270}" y="20" font-size="14" fill="#191919">Port tack</text>'
-               f'<text x="{cx + 270}" y="20" font-size="14" text-anchor="end" fill="#191919">Starboard tack</text></g>')
-    marks = []
-    for b in bands:
-        i = centres.index(b["wind_band_kn"])
-        dash = ' stroke-dasharray="5 4"' if b["target_status"] != "provisional" else ""
-        for run in b["curves"]:
-            points = " ".join("{:.1f},{:.1f}".format(*place(p["angle_deg"], p["speed_kn"], b["side"], view)) for p in run)
-            out.append(f'<polyline points="{points}" fill="none" stroke="{COLOURS[i % 7]}" stroke-width="2.2"{dash}/>')
-        if b["reference"]:
-            marks.append(marker(*place(b["reference"]["angle_deg"], b["reference"]["speed_kn"], b["side"], view), i))
-    return "".join(out + marks) + "</svg>"
-
-
-def key(centres):
-    return "<div class=key>" + "".join(f'<span><svg width="16" height="16">{marker(8, 8, i)}</svg>{c} kn</span>'
-                                       for i, c in enumerate(centres)) + "<span>Marker = target. Dashed = too few races or no target.</span></div>"
-
-
-# ---- tables -------------------------------------------------------------------------
-
-def targets(summary):
-    rows = []
-    for s in summary:
-        row = [f"{s['wind_band_kn']} kn"]
-        for kind in KINDS:
-            b = s[kind]["both"]
-            row += [deg(b["angle_deg"]), num(b["speed_kn"]), num(b["vmg_kn"]), deg(b["turn_angle_deg"])] if b else [DASH] * 4
-        rows.append(row)
-    return table(("Wind", "Upwind angle", "Speed", "VMG", "Tack through", "Downwind angle", "Speed", "VMG", "Gybe through"), rows)
-
-
-def name(b):
-    return f"{b['wind_band_kn']} kn", f"{POINT[b['kind']]} {b['side']}"
-
-
-def side_targets(bands, own):
-    mine, rows = {o["band"]: o for o in own}, []
+            tx, ty = place(angle, outer * 1.03, side, view)
+            out.append(f'<path d="M{cx} {cy}L{x:.1f} {y:.1f}" stroke="#e8ecef"/><text x="{tx:.1f}" y="{ty + 4:.1f}" '
+                       f'text-anchor="{"start" if side == "starboard" else "end"}">{angle}°</text>')
+    out.append(f'<text x="{cx - 8}" y="14" text-anchor="end">wind ↓</text><text x="60" y="24" font-size="14">Port tack</text>'
+               f'<text x="580" y="24" font-size="14" text-anchor="end">Starboard tack</text>')
     for i, b in enumerate(bands):
-        t, o = b["reference"], mine.get(i)
-        rows.append((*name(b), *((deg(t["angle_deg"]), num(t["speed_kn"]), num(t["vmg_kn"])) if t else [DASH] * 3),
-                     *((deg(o["angle_deg"]), num(o["speed_kn"]), num(o["vmg_kn"])) if o else [DASH] * 3),
-                     b["boats"], b["races"], b["blocks"], b["reason"] or ""))
-    return table(("Wind", "Tack", "Target angle", "Speed", "VMG", "Ours: angle", "Speed", "VMG", "Boats", "Races", "Blocks", "Note"), rows, 2)
+        colour = COLOURS[b["wind_band_kn"]]
+        out.append(f'<circle cx="24" cy="{560 + 18 * i}" r="5" fill="{colour}"/><text x="35" y="{564 + 18 * i}" font-size="12">{b["wind_band_kn"]} kn</text>')
+    out.append("</g>")
+    for b in bands:
+        colour, dash = COLOURS[b["wind_band_kn"]], ' stroke-dasharray="5 4"' if b["provisional"] else ""
+        for kind in KINDS:
+            for side, t in b[kind]["sides"].items():
+                if t:
+                    line = " ".join("{:.1f},{:.1f}".format(*place(a, v, side, view)) for a, v in t["curve"])
+                    x, y = place(t["abs_angle_deg"], t["speed_kn"], side, view)
+                    out.append(f'<polyline points="{line}" fill="none" stroke="{colour}" stroke-width="2.2"{dash}/>'
+                               f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="#fff" stroke="{colour}" stroke-width="2.2"/>')
+    return "".join(out) + "</svg>"
 
 
-def trade(bands):
+def tacks(bands):
     rows = []
     for b in bands:
-        if not b["reference"]:
-            continue
-        t = b["reference"]
-        rows.append((*name(b), f"{deg(t['angle_deg'])} {num(t['speed_kn'])} / {num(t['vmg_kn'], 2)}",
-                     *(f"{num(x['point']['speed_kn'])} / {num(x['point']['vmg_kn'], 2)}" if x["point"] else DASH for x in b["tradeoffs"]),
-                     "held up" if b["angle_helps"] else "not proven"))
-    return table(("Wind", "Tack", "Target", *(f"{'+' if d > 0 else '−'}{abs(d)}°" for d in DELTAS), ""), rows, 2)
+        for kind in KINDS:
+            for side in ("port", "starboard"):
+                t = b[kind]["sides"][side]
+                if t:
+                    by = {x["offset_deg"]: x for x in t["trade_offs"]}
+                    rows.append((f"{b['wind_band_kn']} kn", f"{kind} {side}", f"{deg(t['abs_angle_deg'])} {num(t['speed_kn'])} / {num(t['vmg_kn'], 2)}",
+                                 *(f"{num(by[d]['speed_kn'])} / {num(by[d]['vmg_kn'], 2)}" + ("*" if by[d]["outside_search"] else "") if d in by else DASH
+                                   for d in (-3, -2, -1, 1, 2, 3))))
+    return table(("Wind", "Tack", "Target speed / VMG", "−3°", "−2°", "−1°", "+1°", "+2°", "+3°"), rows, 2) + (
+        "<p class=foot>* outside the range searched. A dash means no curve there; nothing is filled in.</p>")
 
 
-def angles(bands):
-    out, empty = [], []
-    for kind, step in (("beat", 2), ("run", 4)):
-        for band in sorted({b["wind_band_kn"] for b in bands if b["kind"] == kind}):
-            curves = {b["side"]: b["curves"] for b in bands if (b["kind"], b["wind_band_kn"]) == (kind, band)}
-            ends = [a for c in curves.values() for run in c for a in (run[0]["angle_deg"], run[-1]["angle_deg"])]
-            if not ends:
-                empty.append(f"{band} kn {POINT[kind]}")
-                continue
-            rows, last = [], {}
-
-            def cells(a):
-                for side in SIDES:
-                    run = next((n for n, run in enumerate(curves.get(side, [])) if run[0]["angle_deg"] <= a <= run[-1]["angle_deg"]), None)
-                    p = interpolate(curves.get(side, []), a) if run is not None else None
-                    fresh = "*" if p and last.get(side, run) != run else ""
-                    if p:
-                        last[side] = run
-                    yield from (fresh + num(p["speed_kn"]), num(p["vmg_kn"], 2)) if p else (DASH, DASH)
-            for a in range(min(ends), max(ends) + 1, step):
-                rows.append((deg(a), *cells(a)))
-            out.append(f"<div class=block><h3>{band} kn {POINT[kind]}</h3>" +
-                       table(("Angle", "Port speed", "VMG", "Stbd speed", "VMG"), rows) + "</div>")
-    return "<div class=pair>" + "".join(out) + "</div>" + (note(f"Not enough data: {', '.join(empty)}.") if empty else "")
-
-
-def errors(bands):
-    def mae(b, k):
-        return num(b["holdouts"].get(k, {}).get("mae_kn"))
-    rows = [(*name(b), b["boats"], b["boat_races"], b["races"], b["days"], num(b["minutes"], 0),
-             *(mae(b, k) for k in ("race", "boat", "race_and_boat", "day")),
-             num(b["holdouts"].get("race", {}).get("no_angle_mae_kn")), b["holdout_blocks"]) for b in bands]
-    return table(("Wind", "Tack", "Boats", "Boat-races", "Races", "Days", "Min", "Race out", "Boat out", "Both out", "Day out",
-                  "No-angle guess", "Tested"), rows, 2)
-
-
-def ours(races):
+def by_angle(bands):
     rows = []
-    for race, r in races.items():
-        for m in r["match_summary"]:
-            rows.append((race_title(race), f"{POINT[m['kind']]} {m['side']}", num(m["seconds"] / 60, 0), m["tacks"], len(m["boats"]),
-                         num(m["angle_delta_deg"], 1, True), num(m["speed_delta_kn"], 1, True), num(m["vmg_delta_kn"], 2, True),
-                         num(m["gained_bl"], 0, True), num(m["error_bl"], 0),
-                         "clear" if m["clear"] else "not clear" if m["enough_tacks"] else "too few"))
-    return table(("Race", "Tack", "Min", "Tacks", "Leaders", "Angle °", "Speed kn", "VMG kn", "Lengths", "± error", ""), rows, 2)
+    for b in bands:
+        points = {s: dict(map(tuple, t["curve"])) for s, t in b["upwind"]["sides"].items() if t}
+        for a in ANGLES:
+            cells = [read(points[s], a) if s in points else None for s in ("port", "starboard")]
+            if any(v is not None for v in cells):
+                rows.append((f"{b['wind_band_kn']} kn", deg(a), *(x for v in cells for x in ((num(v), num(vmg(a, v), 2)) if v is not None else (DASH, DASH)))))
+    return table(("Wind", "Angle", "Port speed", "VMG", "Starboard speed", "VMG"), rows, 2)
 
 
-def wind(result):
+def support(bands):
     rows = []
-    for race, w in result["race_wind"].items():
-        if not w:
-            rows.append((race_title(race), *[DASH] * 6))
-            continue
-        others = [o["share_in_another_band"] for o in w["other_stations"]]
-        rows.append((race_title(race), f"{num(w['low_kn'])} to {num(w['high_kn'])}", num(w["median_kn"]), deg(w["direction_from_deg"]),
-                     num(w["leg_axis_offset_deg"], 0, True), w["reports"],
-                     f"{100 * min(others):.0f} to {100 * max(others):.0f}%" if others else DASH))
-    return table(("Race", "Station kn", "Middle", "From", "Leg wind minus station °", "Reports", "Other stations: band changes"), rows)
+    for b in bands:
+        for kind in KINDS:
+            for side in ("port", "starboard"):
+                t = b[kind]["sides"][side]
+                if t:
+                    h = t.get("held_out", {})
+                    r, o = h.get("race", {}), h.get("boat", {})
+                    rows.append((f"{b['wind_band_kn']} kn", f"{kind} {side}", t["boat_races"], len(b["races"]), num(r.get("speed_error_kn")), num(o.get("speed_error_kn")),
+                                 num(r.get("usual_speed_error_kn")), num(r.get("angle_error_deg")), num(r.get("change_error_kn"), 2), num(r.get("no_change_error_kn"), 2)))
+    return table(("Wind", "Tack", "Boats in races", "Races", "Race out kn", "Boat out kn", "No angle kn", "Lead angle °", "Change kn", "No change kn"), rows, 2) + (
+        "<p class=foot>Each target was made again without one race, or one boat, then compared with the speeds left out. “No angle” guesses the usual "
+        "speed whatever the angle. “Change” is how well the curve gives the change in one boat's speed with angle; “no change” guesses there is none.</p>")
 
 
-def tide(rows):
-    by = {(r["wind_band_kn"], r["kind"], r["side"]): r for r in rows}
-    out = []
-    for band, kind in sorted({k[:2] for k in by}):
-        p, s = (by.get((band, kind, side)) for side in SIDES)
-        gap = [num(p[k] - s[k], 1, True) if p and s else DASH for k in ("ground_speed_kn", "tide_removed_speed_kn")]
-        out.append((f"{band} kn {POINT[kind]}", *(num(x[k]) if x else DASH for x in (p, s)
-                                               for k in ("ground_speed_kn", "tide_removed_speed_kn")), *gap))
-    return table(("Wind", "Port ground", "Port, tide off", "Stbd ground", "Stbd, tide off", "Port minus stbd ground", "tide off"), out)
+def ours(part, basis_text):
+    names, rows = dict(race="race top 15", overall="overall top 15"), []
+    for g, c in part["compared"].items():
+        for m in c["summary"]:
+            rows.append((f"{m['kind']} {m['side']}", names[g], num(m["seconds"] / 60, 0), m["tacks"], num(m["angle_delta_deg"], 1, True), num(m["speed_delta_kn"], 1, True),
+                         num(m["vmg_delta_kn"], 2, True), num(m["gained_bl"], 0, True), num(m["error_bl"], 0), "clear" if m["clear"] else "not clear" if m["enough_tacks"] else "too few"))
+    out = ["<h3>Us against the leaders, same minute, leg and tack</h3>",
+           table(("Tack", "Leaders", "Min", "Tacks", "Angle °", "Speed kn", "VMG kn", "Lengths", "± error", ""), rows, 2) if rows else "<p>Not enough data.</p>",
+           f"<p class=foot>{escape(basis_text)}. Plus is a gain. The two groups are separate and do not add up.</p>"]
+    rows = [(f"{a['wind_band_kn']} kn", f"{a['kind']} {a['side']}", num(a["own"]["seconds"] / 60, 0), deg(a["own"]["angle_deg"]), num(a["own"]["speed_kn"]),
+             num(a["own"]["vmg_kn"]), num(a["own"]["short_bl_per_minute"]), num(a["top10"] and a["top10"]["short_bl_per_minute"])) for a in part["against_target"]]
+    if rows:
+        out += ["<h3>Us against the target</h3>", table(("Wind", "Tack", "Min", "Our angle", "Speed", "VMG", "Short, lengths a min", "Top 10 short"), rows, 2),
+                "<p class=foot>The target is the top 10's best tenth, so they fall short of it too. Compare the last two columns.</p>"]
+    return "".join(out)
 
 
-# ---- pages --------------------------------------------------------------------------
-
-def group_note(g, title):
-    members = (g.get("membership") or {r: v["membership"] for r, v in g["races"].items()}).values()
-    gps = sum(m["provisional"] for m in members)
-    text = f"{title}: top {max(m['members'] for m in members)} of each race" if title.startswith("Race") else f"{title}: top {max(m['members'] for m in members)} of the final results"
-    return text + (f". Provisional: {gps} of {len(members)} races have no published result here, so GPS finish order is used." if gps else ".")
-
-
-STAR = "* A new run of angles, sailed by other boats or in other races. Do not compare speeds across it. A dash means too few boats."
+def winds(parts):
+    rows = []
+    for race, p in parts.items():
+        w, total = p["wind"], sum(p["wind"]["steps"].values())
+        rows.append((number(race), f"{w['windows_with_fleet_wind']}/{w['windows']}", f"{100 * w['steps']['station+offset'] / total:.0f}%" if total else DASH,
+                     num(w["offset_deg"], 1, True) + "°", f"{num(w['low_kn'])}–{num(w['high_kn'])}", "tide removed" if p["basis"] == "water" else "NO TIDE FILE" if p["tide_file_missing"] else "over the ground"))
+    return table(("Race", "Windows with fleet wind", "Station used", "Fleet minus station", "Station kn", "Basis"), rows) + (
+        "<p class=foot>Fleet wind is halfway between the fleet's two tacks in each two-minute window. Where too few boats were beating, the station's direction is shifted by the usual difference.</p>")
 
 
-def section(title, *parts):
-    return f"<section><h2>{escape(title)}</h2>" + "".join(parts) + "</section>"
-
-
-def note(text):
-    return f"<p class=note>{escape(text)}</p>"
+def groups(result):
+    rows = []
+    own = {b["wind_band_kn"]: {k: b[k]["both"] for k in KINDS} for b in result["bands"]}
+    for band in own:
+        for kind in KINDS:
+            cells = [own[band][kind]] + [next((b[kind] for b in result["top15"][g] if b["wind_band_kn"] == band), None) for g in ("race", "overall")]
+            rows.append((f"{band} kn", kind, *(f"{deg(c['abs_angle_deg'])} {num(c['speed_kn'])} / {num(c['vmg_kn'])}" if c else DASH for c in cells)))
+    return table(("Wind", "", "Top 10 (the card)", "Race top 15", "Overall top 15"), rows, 2)
 
 
 def render(result, races=None):
     if result.get("schema_version") != SCHEMA:
         raise ValueError("unsupported targets schema")
-    groups = result["groups"]
-    held = list(groups["race"]["races"])
-    chosen = held if races is None else list(races)
-    if set(chosen) - set(held):
+    parts = result["race_parts"]
+    chosen = list(parts) if races is None else list(races)
+    if set(chosen) - set(parts):
         raise ValueError("race not in this targets file")
-    centres = sorted({b["wind_band_kn"] for g in groups.values() for b in g["bands"]} |
-                     {b["wind_band_kn"] for g in groups.values() for r in chosen for b in g["races"][r]["bands"]})
-    count, cfg = len(result["races"]), result["config"]
+    pooled = len(result["races"]) > 1
     out = ["<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\">",
-           f"<title>505 target card</title><style>{CSS}</style>",
-           "<section><h1>505 target card</h1>",
-           f"<p>What the leaders sailed over {count} race{'s' * (count != 1)}. Provisional: these are not shown to be the best angles.</p>"]
-    for n, (group, title) in enumerate(GROUPS):
-        g = groups[group]
-        if n:
-            out.append("<section>")
-        out += [f"<h2>{title}</h2>", note(group_note(g, title)), polar(g["bands"], centres), key(centres), targets(g["summary"]),
-                "<h3>The same upwind curves, larger</h3>", polar(g["bands"], centres, True),
-                note(f"Port and starboard averaged. Speed and VMG in knots over the ground. Wind bands are ±{cfg['wind_band_half_width_kn']:g} kn "
-                     f"at {result['station']}, off the course. A dash means not enough data."), "</section>"]
-    for group, title in GROUPS:
-        g = groups[group]
-        out.append(section(
-            f"{title}: each tack, and 1° to 3° either side", side_targets(g["bands"], g["own"]),
-            note("Ours is our own usual steady sailing in the same wind band. It is not matched minute for minute; the race pages are."),
-            "<h3>Speed / VMG if you sail a wider (+) or narrower (−) angle</h3>", trade(g["bands"]),
-            note("Upwind, wider is lower. Downwind, wider is lower too. VMG changes partly by geometry. “Not proven” means angle did "
-                 "not predict speed on races left out, so do not read a best angle from the row.")))
-        out.append(section(f"{title}: speed by angle", note(STAR), angles(g["bands"])))
-    seen = [b["optimum"] for g in groups.values() for b in g["bands"]]
-    found = [f"{b['wind_band_kn']} kn {POINT[b['kind']]} {b['side']} {b['optimum']['peak']['angle_deg']}°" for g in groups.values()
-             for b in g["bands"] if b["optimum"]["status"] == "provisional"]
-    why = {}
-    for o in seen:
-        if o["reason"]:
-            text = re.sub(r"when \S+ is", "when one race is", o["reason"])
-            why[text] = why.get(text, 0) + 1
-    out.append(section(
-        "How far to trust it", "<p>Average miss in speed (kn) on sailing the curve never saw.</p>",
-        *(f"<h3>{t}</h3>" + errors(groups[g]["bands"]) for g, t in GROUPS),
-        note("“No-angle guess” is the usual speed in that wind, whatever the angle, on the same tested blocks. Where it is as good as “Race out”, the curve adds little on a new day."),
-        "<h3>Best angle</h3>", f"<p>{'Provisional: ' + escape('; '.join(found)) if found else 'None can be named.'}</p><ul>",
-        *(f"<li>{n} of {len(seen)} curves: {escape(text)}</li>" for text, n in sorted(why.items(), key=lambda x: (-x[1], x[0]))), "</ul>"))
-    checks = [f"<h3>{t}</h3>" + tide(groups[g]["tide_check"]) for g, t in GROUPS if groups[g]["tide_check"]]
-    out.append(section(
-        "Wind and tide", "<h3>Wind evidence</h3>", wind(result),
-        note("Leg wind is estimated from the fleet's two tacks. “Band changes” is how much of our sailing would move to another wind band if a different station were used."),
-        *(["<h3>Tide check: a sensitivity, not a target</h3>",
-           note("Ground speed of the leaders, then the same minutes with a modeled tide taken off (Copernicus, nearest grid cell to the course). A model, not a measurement."),
-           *checks] if checks else []),
-        "<h3>Read this first</h3><ul>", *(f"<li>{escape(t)}</li>" for t in result["limitations"]),
-        "<li>No targets for reaching.</li></ul>"))
+           f"<title>Fleet targets</title><style>{CSS}</style>"]
+    if pooled:
+        out.append(page("event", "Races " + ", ".join(map(number, result["races"])), result["bands"], result["basis"], result["station"],
+                        any(p["tide_file_missing"] for p in parts.values()) and result["basis"] == "ground"))
     for race in chosen:
-        parts = []
-        for group, title in GROUPS:
-            r = groups[group]["races"][race]
-            m = r["membership"]
-            parts += [f"<h3>{title}</h3>", note(f"{m['leaders_with_tracks']} other leaders with tracks. Membership: {m['source']}" + (" (provisional)." if m["provisional"] else ".")),
-                      targets(r["summary"]) if r["summary"] else "<p>Not enough data.</p>", trade(r["bands"]) if any(b["reference"] for b in r["bands"]) else ""]
-            lacking = [f"{' '.join(name(b))}: {b['reason']}" for b in r["bands"] if not b["reference"]]
-            parts += [note("No target: " + "; ".join(lacking) + ".")] if lacking else []
-        out.append(section(f"{race_title(race)}: what its leaders sailed", *parts,
-                           note("One race only, so there is no other race to test it on.")))
-        parts = []
-        for group, title in GROUPS:
-            r = groups[group]["races"][race]
-            parts += [f"<h3>Us against {title.lower()}, same minute, leg and tack</h3>",
-                      ours({race: r}) if r["match_summary"] else "<p>Not enough data.</p>"]
-            off = r["off_angle"]
-            parts += [note(f"Left out, sailing off normal angles: {num(off['seconds'] / 60, 0)} min, {num(off['gained_bl'], 0, True)} lengths.")] if off["blocks"] else []
-        parts += [note("Lengths are progress up or down the wind line; plus is a gain. Each minute counts once. The two groups are separate and do not add up.")]
-        parts += [note(STAR)]
-        parts += [f"<h3>{t}: speed by angle</h3>" + angles(groups[g]["races"][race]["bands"]) for g, t in GROUPS]
-        out.append(section(f"{race_title(race)}: our sailing and the angle tables", *parts))
+        out.append(page(race_title(race), "one race", parts[race]["bands"], parts[race]["basis"], parts[race]["wind"]["station"], parts[race]["tide_file_missing"]))
+    first = result["bands"]
+    out += ["<details><summary>Polar and each tack</summary>", polar(first), tacks(first), "<h3>Upwind speed and VMG by angle</h3>", by_angle(first), "</details>",
+            "<details><summary>How far to trust it</summary>", support(first), "<h3>Top 10 against the two top-15 groups: angle, speed / VMG</h3>", groups(result),
+            "<h3>Wind and tide</h3>", winds(parts), "<ul class=foot>", *(f"<li>{escape(t)}</li>" for t in result["limitations"]), "</ul></details>"]
+    for race in chosen:
+        out += [f"<details><summary>{escape(race_title(race).capitalize())}: our sailing</summary>",
+                ours(parts[race], "Both " + ("through the water, tide model removed" if parts[race]["basis"] == "water" else "over the ground, tide included")), "</details>"]
     return "".join(out) + "</html>\n"
 
 
@@ -338,9 +281,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("targets")
     p.add_argument("output", help="new HTML file; print it from a browser for a PDF")
-    p.add_argument("--race", action="append", help="only this race's pages after the event pages; repeatable")
+    p.add_argument("--race", action="append", help="only this race's page after the event page; repeatable")
     a = p.parse_args()
-    write_private(a.output, render(json.loads(Path(a.targets).read_text()), a.race))
+    write_private(a.output, render(json.loads(Path(a.targets).read_text(encoding="utf-8")), a.race))
 
 
 if __name__ == "__main__":
