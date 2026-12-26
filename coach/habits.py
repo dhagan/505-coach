@@ -7,13 +7,16 @@ is a pattern in the tracks. It is not a cause, and says nothing about what a cre
 import argparse
 from html import escape
 import json
+from datetime import datetime, timezone
 from math import comb, isfinite
 import os
 from pathlib import Path
 import re
 from statistics import mean, median
 
+from . import inversion, ledger
 from .gate import digest
+from .races import read_registry
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "habits-defaults.json"
 SCHEMA = "habits-1"
@@ -164,14 +167,9 @@ def compare_race(made, subject, cfg):
     return out
 
 
-def analyse(races, subject, cfg):
-    """`races` is [(name, {analysis: output})] in the order sailed."""
-    if not races:
-        raise ValueError("no finished races to compare")
-    groups = {tuple(sorted(m["tracker_sail"] for m in made["cohorts"]["overall"])) for _, made in races}
-    if len(groups) != 1:
-        raise ValueError("the overall top boats are not the same in every race")
-    found, out = [(name, compare_race(made, subject, cfg)) for name, made in races], []
+def measure_rows(found, cfg):
+    """One row for each measure over `found`, [(race, compare_race output)]."""
+    out = []
     for key, name, unit, places, costs, group in MEASURES:
         rows = [dict(race=race, own=v[0], rivals=v[1], difference=v[2]) if (v := values.get(key)) else
                 dict(race=race, own=None, rivals=None, difference=None) for race, values in found]
@@ -184,6 +182,17 @@ def analyse(races, subject, cfg):
         out.append(dict(key=key, name=name, unit=unit, decimals=places, costs=costs, group=group, races=rows, known=len(known),
                         same_way=same, counted=counted, chance=luck, middle=median(known) if known else None,
                         direction=way, effect=None if way is None or costs is None else "worse" if way == costs else "better"))
+    return out
+
+
+def analyse(races, subject, cfg):
+    """`races` is [(name, {analysis: output})] in the order sailed."""
+    if not races:
+        raise ValueError("no finished races to compare")
+    groups = {tuple(sorted(m["tracker_sail"] for m in made["cohorts"]["overall"])) for _, made in races}
+    if len(groups) != 1:
+        raise ValueError("the overall top boats are not the same in every race")
+    out = measure_rows([(name, compare_race(made, subject, cfg)) for name, made in races], cfg)
     by = {m["key"]: m for m in out}
     ranked = sorted((by[k] for k, (_, also) in PRACTICE.items() if by[k]["effect"] == "worse"
                      and (also is None or by[also]["effect"] == "worse")), key=lambda m: -m["middle"])
@@ -199,6 +208,146 @@ def analyse(races, subject, cfg):
                              "What repeats, and what costs most, is the useful part.",
                              "Extra distance and speed trade against each other: sailing low and fast shows as both.",
                              "This is GPS only. It cannot say why, or what the crew meant to do."])
+
+
+RECURRING = Path(__file__).resolve().parents[1] / "config" / "recurring-defaults.json"
+
+# How a measure reads as a mistake and as a strength. Only measures where one side costs are here.
+WORDS = dict(
+    crossing_speed=("slow through the gate", "quick through the gate"),
+    after_two_minutes=("losing ground in the first two minutes", "gaining in the first two minutes"),
+    beat_distance=("extra distance on the beats", "sailing less distance on the beats"),
+    beat_speed=("slow on the beats", "fast on the beats"),
+    beat_sailing=("losing time between tacks", "gaining time between tacks"),
+    beat_turns=("losing time in tacks", "losing less in tacks than they do"),
+    beat_progress=("slower progress upwind", "better progress upwind"),
+    tack_cost=("slow tacks", "good tacks"), overstood=("overstanding", "overstanding less than they do"),
+    last_300=("losing places in the last 300 m of the beat", "gaining places in the last 300 m of the beat"),
+    run_distance=("extra distance on the runs", "sailing less distance on the runs"),
+    run_speed=("slow on the runs", "fast on the runs"),
+    run_sailing=("losing time between gybes", "gaining time between gybes"),
+    run_turns=("losing time in gybes", "losing less in gybes than they do"),
+    run_progress=("slower progress downwind", "better progress downwind"),
+    gybe_cost=("slow gybes", "good gybes"), rounding=("slow mark roundings", "quick mark roundings"),
+    fade=("fading late in the leg", "holding pace late in the leg"))
+# Which part of the ledger prices each mistake. Several measures can share one part, which is then priced once.
+BUCKETS = dict(roundings=("mark roundings", ("rounding",)), overstood=("overstanding", ("overstood",)),
+               tacks=("tacks", ("beat_turns", "tack_cost")), gybes=("gybes", ("run_turns", "gybe_cost")),
+               beats=("sailing between tacks on the beats", ("beat_distance", "beat_speed", "beat_sailing", "beat_progress")),
+               runs=("sailing between gybes on the runs", ("run_distance", "run_speed", "run_sailing", "run_progress")))
+
+
+def read_recurring(path=None):
+    cfg = json.loads(Path(path or RECURRING).read_bytes())
+    if set(cfg) != set(json.loads(RECURRING.read_text())) or cfg["schema_version"] != "recurring-config-1":
+        raise ValueError("invalid recurring configuration schema")
+    if any(type(cfg[k]) is not int or cfg[k] < 1 for k in ("minimum_days", "minimum_events", "practice_maximum")):
+        raise ValueError("recurring limits must be positive whole numbers")
+    if cfg["practice_maximum"] > 2 or cfg["minimum_events"] < 3:
+        raise ValueError("at most two things to practise, and a trend needs three events or more")
+    if type(cfg["rejected_topics"]) is not list or not all(type(t) is str for t in cfg["rejected_topics"]):
+        raise ValueError("rejected topics must be a list of names")
+    return cfg, digest(path or RECURRING)
+
+
+def sailed_on(made):
+    """The day of a race, or None."""
+    t = made["legs"].get("signal_utc_us") or made["legs"].get("opening_proxy_utc_us")
+    return datetime.fromtimestamp(t / 1e6, timezone.utc).date().isoformat() if t else None
+
+
+def repeated(rows, days, effect, rules):
+    """Measures that repeat one way on enough days. Distance and speed count only where the two together do too."""
+    by, out = {m["key"]: m for m in rows}, []
+    for m in rows:
+        also = PRACTICE.get(m["key"], (None, None))[1]
+        if m["effect"] == effect and (also is None or by[also]["effect"] == effect):
+            same = [r["race"] for r in m["races"] if r["difference"] and (r["difference"] > 0) == (m["direction"] == "more")]
+            if len({days[r] for r in same} - {None}) >= rules["minimum_days"]:
+                out.append(m["key"])
+    return [k for k in out if not (k.endswith("_sailing") and {k[:-7] + "distance", k[:-7] + "speed"} & set(out))]
+
+
+def ledger_cost(group, bucket):
+    """Seconds one race's ledger puts on a bucket, or None."""
+    if group is None:
+        return None
+    if bucket in ("beats", "runs"):
+        return group["unexplained_by_kind"][bucket[:-1]]
+    kinds = (bucket,) if bucket in ("roundings", "overstood") else (f"extra_{bucket}", f"slow_{bucket}")
+    found = [r["seconds"] for r in group["ranked"] if r["kind"] in kinds]
+    return sum(found) if found else None
+
+
+def usual_costs(names, ledgers):
+    """What each part of the ledger usually costs against the overall leaders, dearest first. Unknown costs come last."""
+    out = []
+    for bucket, (topic, _) in BUCKETS.items():
+        each = [dict(race=n, seconds=ledger_cost(ledgers[n]["groups"].get("overall"), bucket)) for n in names]
+        known = [r["seconds"] for r in each if r["seconds"] is not None]
+        enough = len(known) * 2 > len(names)
+        out.append(dict(bucket=bucket, topic=topic, races=each, known=len(known), lost_in=sum(v > 0 for v in known),
+                        seconds=median(known) if enough else None))
+    return sorted(out, key=lambda r: (r["seconds"] is None, -(r["seconds"] or 0)))
+
+
+def priced(mistakes, costs):
+    """The repeating mistakes, each part of the ledger once, dearest first and those without a price last."""
+    out = [dict(topic=c["topic"], seconds=c["seconds"], bucket=c["bucket"], measures=mine) for c in costs
+           if (mine := [k for k in mistakes if k in BUCKETS[c["bucket"]][1]])]
+    covered = {k for r in out for k in r["measures"]}
+    # A loss that is not a loss in the usual race does not price the mistake.
+    for r in out:
+        r["seconds"] = r["seconds"] if r["seconds"] is not None and r["seconds"] > 0 else None
+    out += [dict(topic=WORDS[k][0], seconds=None, bucket=None, measures=[k]) for k in mistakes if k not in covered]
+    return sorted(out, key=lambda r: (r["seconds"] is None, -(r["seconds"] or 0)))
+
+
+def trend(history, rules):
+    """`history` is [(event, day, usual cost)]. Races of one event share boat, crew and wind, so each event is one point."""
+    points = sorted((day, event, v) for event, day, v in history if v is not None and day is not None)
+    if len(points) < rules["minimum_events"]:
+        return dict(status="unknown", events=len(points), needed=rules["minimum_events"], slope=None)
+    x, y = range(len(points)), [v for _, _, v in points]
+    mx, my = mean(x), mean(y)
+    return dict(status="measured", events=len(points), needed=rules["minimum_events"],
+                slope=sum((a - mx) * (b - my) for a, b in zip(x, y)) / sum((a - mx) ** 2 for a in x))
+
+
+def recurring(races, subject, cfg, rules, inverted_cfg, ledger_cfg, event=None):
+    """S5: what repeats once inverted races are left out. The table of every race is not touched."""
+    classes = inversion.classify([(name, made["cohorts"]) for name, made in races], inverted_cfg)
+    out_names, unsure = (inversion.names(classes, s) for s in (inversion.INVERTED, inversion.UNRESOLVED))
+    days = {name: sailed_on(made) for name, made in races}
+    ledgers = {name: ledger.analyse(made, subject, ledger_cfg) for name, made in races}
+    found = [(name, compare_race(made, subject, cfg)) for name, made in races]
+
+    def look(skip):
+        kept = [f for f in found if f[0] not in skip]
+        rows = measure_rows(kept, cfg)
+        return [n for n, _ in kept], rows, repeated(rows, days, "worse", rules), repeated(rows, days, "better", rules)
+    names, rows, mistakes, strengths = look(out_names)
+    costs = usual_costs(names, ledgers)
+    ranked = priced(mistakes, costs)
+    chosen = [r for r in ranked if r["topic"] not in rules["rejected_topics"]]
+    top = chosen[:rules["practice_maximum"]]
+    tied = [r["topic"] for r in chosen[len(top):] if top and r["seconds"] is not None and top[-1]["seconds"] is not None
+            and round(r["seconds"]) == round(top[-1]["seconds"])]
+    sure = look(out_names + unsure)
+    tracked = lambda made: sum(m.get("supported_edges", 0) > 0 and m["tracker_sail"] != subject for m in made["cohorts"]["overall"])
+    short = lambda g: {k: g[k] for k in ("gap_s", "explained_s", "unexplained_s", "unexplained_by_kind", "legs_without_total", "ranked")}
+    first = min((d for d in days.values() if d), default=None)
+    return dict(
+        inversion=classes,
+        ledger=[dict(race=n, groups={g: short(r) for g, r in ledgers[n]["groups"].items()}, missing=ledgers[n]["missing"]) for n in days],
+        recurring=dict(config=rules, races=names, left_out=out_names, unresolved=unsure,
+                       days={n: days[n] for n in names}, leaders_with_tracks={n: tracked(m) for n, m in races if n in names},
+                       measures=rows, mistakes=mistakes, strengths=strengths, usual_costs=costs, ranked=ranked, practise=top, tied_with_last=tied,
+                       without_unresolved=dict(races=sure[0], mistakes=sure[2], strengths=sure[3],
+                                               same=(sure[2], sure[3]) == (mistakes, strengths)) if unsure else None,
+                       trends=[dict(topic=r["topic"], **trend([(event, first, r["seconds"])], rules)) for r in ranked],
+                       events=1, days_sailed=len({d for d in days.values() if d})))
+
 
 ELSEWHERE = " See Across your races on the home page."      # said only on a race's own page
 
@@ -245,6 +394,17 @@ def cell(m, r):
     return f'<td{" class=worse" if worse else ""}>{text}{" ▾" if worse else ""}</td>'
 
 
+def page_repeats(result):
+    """What repeats once inverted races are left out, as a block for the page."""
+    r = result["recurring"]
+    words = lambda keys, side: ", ".join(WORDS[k][side] for k in keys) or "nothing yet"
+    left = f"{', '.join(r['left_out'])} left out: inverted, so {result['inversion']['config']['leaders_needed']} or more of the overall leaders finished " \
+           f"more than {result['inversion']['config']['places_below_average']} places below their average. " if r["left_out"] else ""
+    unsure = f"{', '.join(r['unresolved'])} counted, but too many leaders have no finish to be sure it was not inverted." if r["unresolved"] else ""
+    return (f'<h2>What repeats, without inverted races</h2><p id="recurring">Mistakes: {escape(words(r["mistakes"], 0))}. '
+            f'Strengths: {escape(words(r["strengths"], 1))}.</p><p class="muted">{escape(left + unsure)}</p>')
+
+
 def render(result):
     """The page: what repeats first, then every measure in every race."""
     said, missing = answer(result)
@@ -258,7 +418,9 @@ def render(result):
         verdict = "–" if not m["counted"] else f"{m['same_way']} of {m['counted']}" + (" · repeats" if m["direction"] else "")
         rows.append(f'<tr data-measure="{m["key"]}"{" class=repeats" if m["direction"] else ""}><th scope="row">{e(m["name"])}{e(unit)}</th>'
                     f"<td>{verdict}</td><td>{middle}</td>" + "".join(cell(m, r) for r in m["races"]) + "</tr>")
-    heads = "".join(f'<th scope="col">{e(r.replace("Race ", "R"))}</th>' for r in result["races"])
+    out = inversion.names(result["inversion"], inversion.INVERTED) if "inversion" in result else []
+    heads = "".join(f'<th scope="col">{e(r.replace("Race ", "R"))}{" (inverted)" if r in out else ""}</th>' for r in result["races"])
+    again = page_repeats(result) if "recurring" in result else ""
     left = f"<p>Left out, because no results could be built: {e(', '.join(result['left_out']))}.</p>" if result.get("left_out") else ""
     notes = "".join(f"<li>{e(x)}</li>" for x in result["limitations"])
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -269,7 +431,7 @@ table{{border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nu
 th[scope=row],th[scope=rowgroup],thead th:first-child{{text-align:left;white-space:normal;min-width:13rem;font-weight:400}}.group th{{font-weight:700;padding-top:1.2rem}}
 .repeats th,.repeats td{{font-weight:700}}.worse{{color:light-dark(#9a3412,#fdba74)}}.none{{opacity:.5}}.muted{{opacity:.8}}</style></head><body>
 <nav><a href="/">Home</a></nav><h1>Across your races</h1><p class="muted">{e(result["subject"])}, {len(result["races"])} races</p>
-<h2>What repeats</h2><p id="answer">{e(said)}</p><p class="muted">{e(missing.removesuffix(ELSEWHERE))}</p>
+{again}<h2>What repeats{", with every race counted" if again else ""}</h2><p id="answer">{e(said)}</p><p class="muted">{e(missing.removesuffix(ELSEWHERE))}</p>
 <h2>Every measure, race by race</h2>
 <p>Each number is you minus the middle of the other boats in the overall top 15. ▾ marks a race where it cost you. The time lost on beats and runs is against their average.</p>
 <div class="scroll"><table><thead><tr><th scope="col">Measure</th><th scope="col">Same way</th><th scope="col">Middle race</th>{heads}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>
@@ -324,6 +486,12 @@ def update(folder, event=None, current=None, config=None):
     result["left_out"] = left_out
     result["answer"] = dict(zip(("text", "missing"), answer(result)))
     result["provenance"] = dict(config_sha256=config_sha, races=used)
+    event = event or newest_event(folder)
+    (rules, rules_sha), (inv_cfg, inv_sha), (led_cfg, led_sha) = read_recurring(), inversion.read_config(), ledger.read_config()
+    result.update(recurring(races, result["subject"], cfg, rules, inv_cfg, led_cfg, event))
+    known = next((e["races"] for e in read_registry() if e["event"] == event), [])
+    result["not_built"] = [r["race"] for r in known if r["race"] not in result["races"] and r["race"] not in left_out]
+    result["provenance"].update(recurring_config_sha256=rules_sha, inversion_config_sha256=inv_sha, ledger_config_sha256=led_sha)
     for name, content in (("habits.json", json.dumps(result, indent=1, allow_nan=False) + "\n"), ("habits.html", render(result))):
         partial = folder / (name + ".partial")
         partial.write_text(content, encoding="utf-8")
