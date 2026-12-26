@@ -28,13 +28,13 @@ git clone https://github.com/dhagan/hayling-vpp ../hayling-vpp
 python -m unittest discover -s tests
 ```
 
-**3. Get the wind and tide ready.** Put these in one folder, here called `weather`:
+**3. Get the wind and tide ready.** Put these in one folder, `.private/weather`, which Git ignores:
 
 - every CSV under `hayling-vpp/tractrac/data/WC-Hayling-2026/weather/` (36 files)
 - the two `current-*.json` files in `hayling-vpp/analyze-race-v2/data/current/`
 
 ```sh
-python -m coach.environment_batch config/hayling-environment-sources.json weather .private/environment
+python -m coach.environment_batch config/hayling-environment-sources.json .private/weather .private/environment
 ```
 
 It checks each file's fingerprint and stops if one is different.
