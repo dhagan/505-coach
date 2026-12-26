@@ -348,3 +348,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Merged everything to `main` at `73e95c3`, including the ChatGPT backup branch's history. GitHub's page check then failed because it expected six sections; fixed.
 - Weather station files were committed to the build branch by mistake (`99ca9da`) and removed in the next commit. No tracks were involved.
 - A race build now reads the raw tracks once. Race 6 builds for the first time, on the start from the gate boat: 47 of 49 answered, lineage passes.
+- Tested whether the fleet's relative speeds can say which side had more wind. They cannot: port and starboard tack disagree. [Evidence](validation/wind-by-side.md). C3 stays unanswered.
