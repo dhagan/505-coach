@@ -5,5 +5,6 @@
 - [REVIEW.md](REVIEW.md): what we think we are building
 - [Short report (PDF)](USA%209252%20Hayling%20short%20report.pdf): two pages a race, then which side paid, then the regatta summary
 - [The same for Mike Holt and Carl Smit, USA 9266 (PDF)](USA%209266%20Mike%20Holt%20Hayling%20short%20report.pdf)
+- [The other seven American boats](US%20team)
 
 `sh run.sh` makes the report; see the [runbook](../../RUNBOOK.md). The PDFs were added at the owner's request. Keep this repository private.

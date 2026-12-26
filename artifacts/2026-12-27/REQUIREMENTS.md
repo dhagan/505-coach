@@ -19,7 +19,7 @@ From the owner's messages of 27 December 2026 (Tokyo). These are not yet in [pla
 | N11 | Which side was favored, every race, by leg | Built, and in [SIDES.md](SIDES.md) |
 | N12 | Runs without AI, from one sh script with settings, every time | Built: `run.sh`, [runbook](../../RUNBOOK.md) |
 | N13 | The regatta summary comes last | Built |
-| N14 | The report can be made for another boat. For now, only the owner and Mike Holt (USA 9266) | Built: `-b` |
+| N14 | The report can be made for another boat. Made for all nine American boats | Built: `-b` |
 | N15 | Each race page: wind, turns made, gating early or late, VMG, and every mistake (such as overstanding) with its fix | Built |
 | N16 | Regatta page: what keeps coming back, what costs most, what we do well, what to practice | Built |
 | N17 | Leave out "Most of it is not explained" on each line, and the biggest losses and gains on the regatta page | Done. Said once at the end instead |

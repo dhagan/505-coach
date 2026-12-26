@@ -27,6 +27,10 @@ When it ends you have:
 1. Put the day's tracks and course file in the tracks folder, named like the others.
 2. Run `sh run.sh -N`. It finds the races that are not built yet, builds only those, and makes the whole report again. In a test, one new race took about two and a half minutes in all.
 3. For Mike's report too: `sh run.sh -b "USA 9266" report`
+4. For the whole American team, about three minutes:
+   ```sh
+   for b in 9262 9284 9266 9228 9247 9179 9210 8867; do sh run.sh -b "USA $b" report; done
+   ```
 
 The tracks still have to be downloaded by hand. If a race was built from incomplete tracks, build it again with `sh run.sh -r "3" build check report`; the report then covers only that race, so finish with `sh run.sh report`.
 

@@ -368,3 +368,8 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner asked about faster languages. Advice given: stay in Python, build races side by side first, then Go for the slowest stages if needed. Nothing changed.
 - Owner wants reports for himself and Mike Holt only, not the whole American team.
 - Checks: 539 tests, OK, 1 skipped. A real nightly run with Race 10 taken out built it again and gave the same report.
+
+## 2026-12-27 (Tokyo) - American team
+- Owner asked to merge to `main`: done at `b6f9d05`, which had passed both GitHub checks.
+- Owner asked for the short report for every American boat. Made for the other seven; the PDFs are in `artifacts/2026-12-27/US team/`.
+- Four boats stopped the report because of races they did not sail through. Those races now get one short page. Tests added.

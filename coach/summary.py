@@ -429,8 +429,29 @@ def where(race, r):
     return f"{leg['title']}, {100 * r['first'] // r['of']} to {100 * r['end'] // r['of']}%"
 
 
+def finished(race):
+    """The place as words. 999 is how a boat with no published place and no GPS finish is held."""
+    place = race.finish.get(race.me)
+    if place is not None and place != 999:
+        return ordinal(place)
+    code = next((m.get("scoring_code") for m in race.data["cohorts"]["results"] if m.get("tracker_sail") == race.me), None)
+    return code or ("no finish" if race.behind is None else "place not known")
+
+
+def raced(race):
+    return any(l["total"] is not None for l in race.legs)
+
+
+def no_race(race):
+    """One short page for a race the boat did not sail through."""
+    return (f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: {escape(finished(race))}</h1>'
+            '<p class="lead">No debrief for this race. The GPS shows no mark roundings or finish for you.</p></section>')
+
+
 def headline(race):
     big = [l for l in race.legs if l["total"] is not None and l["kind"] != "reach"]
+    if not big:
+        return ""
     worst, best = min(big, key=lambda l: l["total"]), max(big, key=lambda l: l["total"])
     text = "" if race.behind is None else f"You finished {abs(race.behind):.0f} lengths {'behind' if race.behind > 0 else 'ahead of'} the middle of the race's top ten."
     if worst["total"] <= -SHOW:
@@ -466,7 +487,7 @@ def conditions_words(race):
 
 
 def summary(race):
-    out = [f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: {ordinal(race.finish.get(race.me))}</h1><p class="lead">{headline(race)}</p>']
+    out = [f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: {escape(finished(race))}</h1><p class="lead">{headline(race)}</p>']
     b = race.begin()
     if race.pathfinder:
         out.append("<p><b>Start:</b> you were the pathfinder, so there is no start to judge.</p>")
@@ -620,8 +641,9 @@ def event(races):
         start = "Pathfinder" if r.pathfinder else "n/a" if not b or b["behind"] is None else f"{b['behind']:.1f}, {'good' if b['behind'] < GOOD_START else 'late'}"
         cells = {(l["kind"], int(l["title"].split()[-1])): l for l in main}
         legs = [num(cells[x]["total"]) if x in cells else '<td class="n soft">\u2013</td>' for x in (("beat", 1), ("run", 1), ("beat", 2), ("run", 2))]
-        reach = fsum(l["total"] or 0 for l in r.legs if l["kind"] == "reach")
-        rows.append([escape(r.name), ordinal(r.finish.get(r.me)), start, *legs, num(reach), num(None if r.behind is None else -r.behind).replace('class="n', 'class="n big')])
+        reach = [l["total"] for l in r.legs if l["kind"] == "reach" and l["total"] is not None]
+        reach = fsum(reach) if reach else None
+        rows.append([escape(r.name), escape(finished(r)), start, *legs, num(reach), num(None if r.behind is None else -r.behind).replace('class="n', 'class="n big')])
     legs = [l for r in races for l in r.legs if l["kind"] != "reach"]
     add = lambda f: fsum(v for l in legs if (v := f(l)) is not None)
     parts = [("Start", add(lambda l: l["start"])), ("Speed", add(lambda l: l["sailing"] and l["sailing"]["speed_bl"])), ("Angle", add(lambda l: l["sailing"] and l["sailing"]["angle_bl"])),
@@ -634,9 +656,11 @@ def event(races):
                       num(g(lambda l: l["sailing"] and l["sailing"]["speed_bl"])), num(g(lambda l: l["sailing"] and l["sailing"]["angle_bl"])),
                       num(g(lambda l: l["turns"] and l["turns"]["bl"])), num(g(lambda l: l["marks"])), num(g(lambda l: l["rest"]))])
     assert most <= 4
-    known = [parts[0], ("Speed and angle together", parts[1][1] + parts[2][1]), *parts[3:5]]
+    known = [("The start", parts[0][1]), ("Speed and angle together", parts[1][1] + parts[2][1]), *parts[3:5]]
     worst = min(known, key=lambda p: p[1])
-    return (f'<section class="page"><h1>{boat}: {len(races)} races in boat lengths</h1><p class="lead">Of what we can measure, {worst[0].lower()} cost you most: {abs(worst[1]):.0f} lengths over the event.</p>'
+    lead = (f"Of what we can measure, {worst[0].lower()} cost you most: {abs(worst[1]):.0f} lengths over the event." if worst[1] <= -SHOW
+            else "Nothing we can measure cost you lengths over the event.")
+    return (f'<section class="page"><h1>{boat}: {len(races)} races in boat lengths</h1><p class="lead">{lead}</p>'
             "<h2>Every race</h2>" + table(["Race", "Finish", "Start, BL behind PIN", "#Beat 1", "#Run 1", "#Beat 2", "#Run 2", "#Reaches", "#At finish"], rows, "event")
             + '<p class="soft">Against the middle boat of each race\'s top ten. Beat 1 includes the start. Finish is by GPS, except Race 1. Race 5 had a reach to the gate and one run. Each leg is at that leg\'s own speed, so the legs don\'t add up to the gap at the finish.</p>'
             + "<h2>What it was made of</h2>" + table(["Legs", "#Total", "#Start", "#Speed", "#Angle", "#Turns", "#Marks", "#Rest"], split, "event")
@@ -705,7 +729,7 @@ polyline{fill:none;stroke-linejoin:round;stroke-linecap:round}.lead{}polyline.le
 
 
 def render(races):
-    body = "".join(summary(r) + map_page(r) for r in races) + (sides(races) + event(races) if len(races) > 1 else "")
+    body = "".join(summary(r) + map_page(r) if raced(r) else no_race(r) for r in races) + (sides(races) + event(races) if len(races) > 1 else "")
     return ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'
             f"{escape(races[0].me)} race summary</title>"
             f"<style>{CSS}</style>{body}</html>")

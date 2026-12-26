@@ -60,6 +60,17 @@ class SummaryTest(unittest.TestCase):
     def test_every_approved_fix_has_a_name(self):
         self.assertEqual(set(summary.MISTAKES), set(summary.LINES))
 
+    def test_a_race_not_finished_gets_a_short_page(self):
+        r = race([10] * 10, [10] * 10)
+        r.name, r.finish, r.legs = "Race 9", {"US": 999}, [dict(total=None, kind="beat")]
+        r.behind = None
+        r.data = dict(cohorts=dict(results=[dict(tracker_sail="US", scoring_code=None)]))
+        self.assertFalse(summary.raced(r))
+        self.assertIn("Race 9: no finish", summary.no_race(r))
+        r.data["cohorts"]["results"][0]["scoring_code"] = "DNF"
+        self.assertEqual(summary.finished(r), "DNF")
+        self.assertEqual(summary.headline(r), "")
+
     def test_words(self):
         self.assertEqual([summary.ordinal(n) for n in (1, 2, 3, 11, 12, 21, 56)], ["1st", "2nd", "3rd", "11th", "12th", "21st", "56th"])
         self.assertEqual([summary.signed(v) for v in (3.4, -3.6, .2, None)], ["+3", "\u22124", "0", "n/a"])
