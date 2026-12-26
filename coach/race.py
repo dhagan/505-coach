@@ -173,6 +173,8 @@ def prepare(tracks, course, root=ROOT):
             notes.append("There are no split times from the viewer, so our mark times were not cross-checked.")
     else:
         notes.append("There is no course file, so there are no legs, start, tacks or results page: only the track replay.")
+    if raw and races.start_time(meta)[1]:
+        notes.append("The course file's start time is wrong. The start used here is our estimate from the gate boat's track, not official.")
     return dict(id=race_id, event=event_name, race=race_name, title=title, folder=folder, tracks=Path(tracks).resolve(),
                 results=event["results"] if event else None, score_column=race["score_column"] if race else None,
                 has_course=bool(raw), pinned=bool(raw and races.find(meta["raceId"])[1]), notes=notes,

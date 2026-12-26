@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import os
 
-from .races import source_of
+from .races import source_of, start_time
 from .storage_benchmark import micros
 
 DEFAULT_MARKS=("Committee Vessel","PIN","Mark 1")
@@ -36,8 +36,8 @@ def extract(raw, *, repo,commit,path,expected_blob,before_s=180,after_s=420,name
     c=json.loads(raw);meta=c["metadata"]
     if expected_race is not None and meta["raceName"]!=f"Race {expected_race}":raise ValueError("unexpected course race")
     if anchor not in ("signal","tracking_start"):raise ValueError("invalid context anchor")
-    anchor_key="raceStartTime" if anchor=="signal" else "raceTrackingStartTime"
-    t=micros(datetime.fromisoformat(meta[anchor_key].replace("Z","+00:00")))
+    begins,estimated=start_time(meta)
+    t=micros(datetime.fromisoformat((begins if anchor=="signal" else meta["raceTrackingStartTime"]).replace("Z","+00:00")))
     lo,hi=t-before_s*1000000,t+after_s*1000000
     marks=[];seen={}
     for m in c["viewer_mark_positions"]:
@@ -51,12 +51,13 @@ def extract(raw, *, repo,commit,path,expected_blob,before_s=180,after_s=420,name
     if set(names)-set(optional_marks)-set(seen):raise ValueError("missing required named course mark")
     result=dict(schema_version="race1-course-window-2",source=dict(repo=repo,commit=commit,path=path,
                    git_blob_sha1=blob,capture=c["captured_at_utc"],viewer_url=c["viewer_url"],meaning=c["source"]),
-                race_id=meta["raceId"],race_name=meta["raceName"],signal_utc=meta["raceStartTime"],
+                race_id=meta["raceId"],race_name=meta["raceName"],signal_utc=begins,
                 tracking_start_utc=meta.get("raceTrackingStartTime"),tracking_end_utc=meta.get("raceTrackingEndTime"),
                 viewer_status=meta["status"],route_id=meta["raceDefaultRouteUUID"],extraction_start_us=lo,
                 extraction_end_us=hi,marks=marks)
     # The gate stage needs to know which way the first leg goes. Said only when it is not
     # the usual first mark, so windows made before this was recorded stay byte-identical.
+    if estimated:result["signal_basis"]="our estimate from the gate boat's track; the course file's time is wrong"
     first=first_mark(raw) if "routes" in meta else DEFAULT_MARKS[2]
     if first!=DEFAULT_MARKS[2]:result["first_mark_name"]=first
     return result

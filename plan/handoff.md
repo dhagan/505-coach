@@ -145,18 +145,17 @@ Branch `debrief-build/claude`, continued from `debrief-interview/chatgpt` at `71
 - **Lengths:** gains and losses are in boat lengths through `coach/lengths.py`. R1 also shows time.
 - **Targets:** the owner's Hayling method, reproduced exactly from his own track steps. Over the ground in the debrief; tide removed on the separate target card only. Standing note: [plan/polars](polars/README.md).
 - **Light-wind gybes:** fixed, see [evidence](validation/light-wind-gybes.md). **Overstanding:** charged at most twice what was sailed past the line.
-- **Build:** `python -m coach.race TRACKS COURSE --environment FOLDER`. Wind and tide files come from `coach.environment_batch`. Race 6 cannot be built: its course file has the wrong start time.
+- **Build:** `python -m coach.race TRACKS COURSE --environment FOLDER`. Wind and tide files come from `coach.environment_batch`. Race 6 uses our own start time, taken from the gate boat, because its course file is wrong. The owner approved that, and the build says so.
 - **Tests:** full suite passes, see the work log for counts.
 
 Waiting on the owner: reading the Race 1 debrief line by line (T42.02). Every answer still needs his review, so tickets say "Built, owner review", not done.
 
 - **Decided on 25 December:** limits are in boat lengths and come from [the regatta's top three](validation/top-three-limits.md). Late is 2 lengths behind the PIN. Overstanding is a loss of 6 lengths. E16 and H2 rank by lengths. Targets come from the top 15. There is a VMG section, V1 to V3, so there are 49 questions. How sure is High, Medium or Low by a fixed rule. The 19 advice lines are approved. Rolled means bad air we had to tack out of.
 - **Race 4:** USA 9252 was the pathfinder, from the published list in `research.md`. That is why its start has no answers.
-- **Speed:** most of a build is reading the raw tracks again at each stage, about 4 s each time. Reading them once would save more than a database.
 - **Dashboard:** `python -m coach.status`. **Tutorial:** [docs/debrief-tutorial.md](../docs/debrief-tutorial.md). **Snapshot of today:** `artifacts/2026-12-25/`.
 
 **Other regattas:** the owner wants to load more events one day (25 December). Keep new work free of anything only true at Hayling. Per event: tracks, course files, results, wind stations and tide, the top three that set the limits, and the start rule. Today the limits in `config/` are Hayling's top three, and Chimet is the first choice of station in `coach/targets.py`. A database is not needed until questions run across events; SQLite is the first to try.
 
-**Speed, next:** read and check the raw tracks once, save the result beside the build, and let every stage load that. Measured on Race 1: 2.8 s to read raw, 0.2 to 0.6 s to load a saved copy, same data. Vectorizing comes after, if a stage is still slow.
+**Speed:** a race build reads the raw tracks once and saves a checked copy beside the build (`tracks/`, private). Every stage still hashes the original files. Race 1 went from 1 min 52 s to 1 min 29 s on a busy two-core machine, with identical stage files. Vectorizing comes next, if wanted.
 
 Next: go through Race 1 line by line with the owner.

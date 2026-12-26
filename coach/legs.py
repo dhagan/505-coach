@@ -18,7 +18,7 @@ from .course_context import course_route, extract
 from .gate import (SEC, analyze, build_paths, digest, dot, lerp, moving_segment_crossings,
                    mul, norm, partition, sub)
 from .gate import read_config as read_gate_config
-from .races import source_of
+from .races import source_of, start_time
 from .storage_benchmark import load_observations, micros
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "legs-defaults.json"
@@ -47,8 +47,8 @@ def full_course(raw, **source):
     """
     source = source or source_of(raw)
     meta = json.loads(raw)["metadata"]
-    stamp = lambda k: datetime.fromisoformat(meta[k].replace("Z", "+00:00"))
-    signal, lo, hi = stamp("raceStartTime"), stamp("raceTrackingStartTime"), stamp("raceTrackingEndTime")
+    when = lambda text: datetime.fromisoformat(text.replace("Z", "+00:00"))
+    signal, lo, hi = when(start_time(meta)[0]), when(meta["raceTrackingStartTime"]), when(meta["raceTrackingEndTime"])
     if not lo <= signal <= hi:
         raise ValueError("viewer signal outside tracking interval")
     controls = course_route(raw)

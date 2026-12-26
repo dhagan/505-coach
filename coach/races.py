@@ -35,6 +35,17 @@ def find(race_id, events=None):
     return None, None
 
 
+def start_time(meta, events=None):
+    """(start time as written, whether it is our estimate).
+
+    The course file's own time, except for a race whose file is known to be wrong and whose
+    start the owner lets us take from the gate boat's track. The file itself is never changed.
+    """
+    _, race = find(meta.get("raceId"), events)
+    ours = (race or {}).get("estimated_start_utc")
+    return (ours, True) if ours else (meta["raceStartTime"], False)
+
+
 def canonical(raw, events=None):
     """Course bytes as pinned. Git on Windows may have changed only the line endings."""
     _, race = find(json.loads(raw)["metadata"]["raceId"], events)
