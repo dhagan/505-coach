@@ -7,9 +7,9 @@ Each pointer ends in one state:
   traced      the row, its track hash and its points or times are all in the original track
   fleet       one row for the whole fleet on a leg: its files are unchanged and the leg exists, but it names no boat
   published   a line of the published results, which has no track points
-  across      a line of the comparison across races: every race file it was made from is unchanged,
-              but it does not name track points; check those race by race
-  station     a named weather or model record, which has no track points
+  across      rests on more than one race: a line of the comparison across races, or a target speed. Every race
+              file it was made from is unchanged; points in other races are checked race by race
+  station     a named weather or model record, or a figure from a weather or tide file named in its artifact
   incomplete  the row lacks the fields needed to follow it; the missing fields are listed
   broken      the row does not exist, or it disagrees with the original track
 """
@@ -129,7 +129,7 @@ class Tracer:
         self.hashes = {**hashes, "fleet_inventory": inventory_hash}
         self.names = {file: name for name, file in debrief.FILES.items()}
         self.inventory = {t["sail"]: t for t in inventory["tracks"]}
-        self.tracks, self.chain = {}, {}
+        self.tracks, self.chain, self.siblings = {}, {}, {}
         self.nodes = {n["id"]: n for n in data.get("legs", {}).get("nodes", [])}
         self.last = max((n["index"] for n in self.nodes.values() if n["type"] == "control_point"), default=None)
 
@@ -256,6 +256,40 @@ class Tracer:
         return dict(blocks=len(found), interval_us=[min(f["interval_us"][0] for f in found), max(f["interval_us"][1] for f in found)],
                     coverage=min(f["coverage"] for f in found), gaps_left_out=0)
 
+    def target(self, indexes, missing):
+        """A target rests on samples: ours are followed to the tracks, other races' to their unchanged files."""
+        if not indexes:
+            raise Incomplete("any sailing behind it")
+        samples = self.data["targets"].get("samples", [])
+        if any(not 0 <= n < len(samples) for n in indexes):
+            raise Broken("names a sample that does not exist")
+        made = (self.data["targets"].get("provenance") or {}).get("races") or {}
+        here = {race for race, files in made.items() if files.get("legs_sha256") == self.hashes.get("legs", "")}
+        rows = [samples[n] for n in indexes]
+        found = [self.row(r, list(missing)) for r in rows if r["race"] in here]
+        others = sorted({r["race"] for r in rows} - here)
+        for race in others:
+            self.sibling(race, made.get(race))
+        out = dict(samples=len(rows), gaps_left_out=0)
+        if found:
+            out.update(interval_us=[min(f["interval_us"][0] for f in found), max(f["interval_us"][1] for f in found)],
+                       coverage=min(f["coverage"] for f in found))
+        return ("across", dict(out, races=others)) if others else ("traced", out)
+
+    def sibling(self, race, files):
+        """Another race's files must still be the ones the target was made from."""
+        if not files:
+            raise Incomplete(f"the files {race} was made from")
+        if self.habits is None:
+            raise Incomplete("the other races' folders (give --habits)")
+        if race not in self.siblings:
+            folder = self.habits.parent / race
+            self.siblings[race] = next((k[:-7] for k, v in sorted(files.items()) if k.endswith("_sha256") and isinstance(v, str) and (
+                not (folder / f"{k[:-7]}.json").is_file() or
+                hashlib.sha256((folder / f"{k[:-7]}.json").read_bytes()).hexdigest() != v)), None)
+        if self.siblings[race]:
+            raise Broken(f"{race} {self.siblings[race]} is missing or has changed since")
+
     def member(self, row):
         """A results line: published, or a GPS finish that must be in the event graph."""
         made = self.data["cohorts"].get("provenance", {})
@@ -285,6 +319,9 @@ class Tracer:
                 out["sail"] = row["sail"]
             if row.get("source") and row.get("file") and row.get("row") is not None and not row.get("sail"):
                 return dict(out, state="station", file=row["file"])
+            if row.get("file") and not row.get("sail") and row["file"] in ((self.data[name].get("provenance") or {}).get("files_sha256") or {}):
+                self.lineage(name)
+                return dict(out, state="station", file=row["file"])
             if name == "habits":
                 return dict(out, state="across", **self.across())
             missing = self.lineage(name)
@@ -303,6 +340,9 @@ class Tracer:
                 if not any(n["type"] == "leg" and n["leg"] == row.get("leg") for n in self.nodes.values()):
                     raise Broken("names a leg that is not in the event graph")
                 return dict(out, state="fleet", leg=row["leg"])
+            if name == "targets" and "sample_indexes" in row:
+                state, more = self.target(row["sample_indexes"], missing)
+                return dict(out, state=state, **more)
             if name == "straightline" and "blocks" in row:
                 return dict(out, state="traced", source_id=row["source_id"], **self.pieces(row, missing))
             return dict(out, state="traced", source_id=row.get("source_id"), **self.row(row, missing))
