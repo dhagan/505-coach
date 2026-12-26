@@ -324,3 +324,12 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner asked for a durable note on the Hayling VPP polars in its own folder. Added [plan/polars](polars/README.md) with the owner's comments, how the targets were made, known limits, and copies of the tide-corrected v1.1 cards. Derived figures only.
 - Owner's direction: the tide-corrected cards are the reference and the way the wind was found is to be kept. The simpler one-wind-per-leg targets built earlier today are being replaced.
 - Owner decided there is no tide correction in the debrief, because it would make implementations hard to compare. The tide-corrected target card stays a separate printable card. The proposed test of tide-corrected answers is dropped.
+
+## 2026-12-25 (HST) - Debrief build, branch debrief-build/claude
+- Owner asked to merge the Claude interview branch into `main` (fast-forward to `2f1858e`, 272 tests OK), then to pick up where ChatGPT left off with background agents.
+- Built in parallel and merged here: R, L, C, E, H and P sections, the E16 cost ledger, inverted races, evidence tracing, leader groups, the debrief page, wind and tide in the race build, the light-wind gybe fix, and the targets.
+- Found and fixed: wind, targets and habits never reached the debrief in a normal build; overstanding was charged for more than was sailed past the line (Race 9, 161 m for about 60 m); two parts of the code counted tacks differently (Race 1 first beat, 3 against 5).
+- Owner decisions: gains and losses in boat lengths; lineage is needed; the Hayling targets and their wind are the reference; no tide correction in the debrief.
+- Corrected along the way: "lower on the beats and higher on the runs in 8 of 9 races" no longer counts as a habit once inverted Race 9 is left out. Overstanding is not the costliest mistake in Race 9, because the leaders overstood about as much.
+- Real tracks were processed in the owner's cloud session at his direction. Nothing private was committed.
+- Checks: 503 tests, OK, 1 skipped. Race 1 lineage passes. All nine buildable races built; lineage on the other eight is being checked.
