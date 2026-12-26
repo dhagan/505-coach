@@ -6,6 +6,8 @@ Reads only. Prints no coordinates. Exits 1 if any pointer is broken or cannot be
 Each pointer ends in one state:
   traced      the row, its track hash and its points or times are all in the original track
   published   a line of the published results, which has no track points
+  across      a line of the comparison across races: every race file it was made from is unchanged,
+              but it does not name track points; check those race by race
   station     a named weather or model record, which has no track points
   incomplete  the row lacks the fields needed to follow it; the missing fields are listed
   broken      the row does not exist, or it disagrees with the original track
@@ -25,7 +27,7 @@ from .results import write_private
 from .storage_benchmark import micros
 
 SCHEMA = "evidence-check-1"
-STATES = ("traced", "published", "station", "incomplete", "broken")
+STATES = ("traced", "published", "across", "station", "incomplete", "broken")
 SPANS = (("start_us", "end_us"), ("entry_us", "mark_us"), ("window_us", None))
 POINTS = ("utc_us", "crossed_us", "return_us", "approach_us")
 MADE_FROM = {"event_graph": "legs", "inventory": "fleet_inventory"}
@@ -118,8 +120,9 @@ class Track:
 
 
 class Tracer:
-    def __init__(self, data, hashes, inventory, inventory_hash, folder):
+    def __init__(self, data, hashes, inventory, inventory_hash, folder, habits=None):
         self.data, self.folder = data, Path(folder)
+        self.habits, self.races = habits and Path(habits), None
         self.hashes = {**hashes, "fleet_inventory": inventory_hash}
         self.names = {file: name for name, file in debrief.FILES.items()}
         self.inventory = {t["sail"]: t for t in inventory["tracks"]}
@@ -138,6 +141,28 @@ class Tracer:
         if stale:
             raise Broken("made from a different file: " + ", ".join(stale))
         return [] if stated else ["artifact source hashes"]
+
+    def across(self):
+        """Every race the comparison names must still be beside it, made of the same files."""
+        if self.races is None:
+            made = (self.data["habits"].get("provenance") or {}).get("races")
+            if not made:
+                raise Incomplete("the race files it was made from")
+            beside = {}
+            for legs in sorted(self.habits.parent.glob("*/legs.json")) if self.habits else ():
+                beside[hashlib.sha256(legs.read_bytes()).hexdigest()] = legs.parent
+            for race, files in sorted(made.items()):
+                folder = beside.get(files.get("legs"))
+                if folder is None:
+                    raise Broken(f"{race} is not beside it, or its legs have changed")
+                for name, digest in sorted(files.items()):
+                    path = folder / f"{name}.json"
+                    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                        raise Broken(f"{race} {name} has changed since")
+            if self.hashes.get("legs") not in {f.get("legs") for f in made.values()}:
+                raise Broken("this race is not in the comparison")
+            self.races = sorted(made)
+        return dict(races=self.races)
 
     def track(self, sail, source_id):
         entry = self.inventory.get(sail)
@@ -246,6 +271,8 @@ class Tracer:
                 out["sail"] = row["sail"]
             if row.get("source") and row.get("file") and row.get("row") is not None and not row.get("sail"):
                 return dict(out, state="station", file=row["file"])
+            if name == "habits":
+                return dict(out, state="across", **self.across())
             missing = self.lineage(name)
             if name == "cohorts" and missing:
                 raise Incomplete(", ".join(missing))
@@ -327,12 +354,13 @@ def main(argv=None):
     p.add_argument("folder", help="one race's output folder")
     p.add_argument("tracks", help="the original .kml.gz tracks of that race")
     p.add_argument("--report", help="a debrief.json to check; default is a new debrief of the folder")
+    p.add_argument("--habits", help="habits.json, the comparison across races, if the debrief used it")
     p.add_argument("--json", help="new private file for every followed pointer and the artifact fields")
     a = p.parse_args(argv)
-    data, hashes = debrief.load(a.folder)
+    data, hashes = debrief.load(a.folder, habits=a.habits)
     raw = (Path(a.folder) / "fleet_inventory.json").read_bytes()
     report = json.loads(Path(a.report).read_text(encoding="utf-8")) if a.report else debrief.build(data, hashes)
-    result = check(report, Tracer(data, hashes, json.loads(raw), hashlib.sha256(raw).hexdigest(), a.tracks))
+    result = check(report, Tracer(data, hashes, json.loads(raw), hashlib.sha256(raw).hexdigest(), a.tracks, a.habits))
     if a.json:
         write_private(a.json, json.dumps(dict(result, fields=fields(data)), indent=2, allow_nan=False) + "\n")
     print("\n".join(summary(result)))

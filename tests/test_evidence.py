@@ -152,6 +152,25 @@ class EvidenceTest(unittest.TestCase):
         row = dict(file="wind.json", source=dict(path="x"), row=dict(row_number=3))
         self.assertEqual(self.follow("conditions", "/begin", conditions=dict(provenance={}, begin=row))[0], "station")
 
+    def test_habits_rows_rest_on_unchanged_race_files(self):
+        legs = json.dumps(self.graph(.6))
+        (self.folder / "legs.json").write_text(legs)
+        digest = hashlib.sha256(legs.encode()).hexdigest()
+        path = self.folder.parent / "habits.json"
+
+        def look(races, pointer="/measures/0", hashes=None):
+            data = dict(habits=dict(measures=[{}], provenance=dict(races=races)))
+            tracer = evidence.Tracer(data, hashes or dict(legs=digest), self.inventory, "", self.tracks, path)
+            out = tracer.trace(dict(artifact="habits.json", pointer=pointer))
+            return out["state"], out.get("reason"), out.get("races")
+
+        self.assertEqual(look({"Race 1": dict(legs=digest)}), ("across", None, ["Race 1"]))
+        self.assertIn("does not exist", look({"Race 1": dict(legs=digest)}, "/measures/1")[1])
+        self.assertIn("Race 1 start has changed", look({"Race 1": dict(legs=digest, start="0")})[1])
+        self.assertIn("Race 2 is not beside it", look({"Race 1": dict(legs=digest), "Race 2": dict(legs="0")})[1])
+        self.assertIn("this race is not", look({"Race 1": dict(legs=digest)}, hashes=dict(legs="0"))[1])
+        self.assertEqual(look({})[0], "incomplete")
+
     def test_check_lists_faults_and_questions(self):
         tracer = self.tracer(turncost=dict(turns=[dict(sail="USA 1")]))
         row = lambda i, sure, found: dict(id=i, how_sure=sure, how_we_know="x", evidence=found)

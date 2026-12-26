@@ -25,16 +25,24 @@ COLUMNS = ("Question", "Answer", "How we know", "How sure")
 FILES = {k: k+".json" for k in (
     "cohorts", "legs", "places", "start", "topcone", "roundings", "straightline",
     "turncost", "tacks", "laylines", "courseside", "gybes", "gatechoice", "windcheck",
-    "habits", "targets", "conditions")}
+    "habits", "targets", "conditions", "timesplit")}
 
 def questions():
     return json.loads(QUESTIONS.read_text())["questions"]
 
-def load(folder, ready=None):
+def load(folder, ready=None, habits=None):
+    """The race's artifacts and their hashes.
+
+    The comparison across races lives outside the race folder. It is read only from the
+    `habits` path given, which must exist, so an old one is never picked up.
+    """
     out, hashes = {}, {}
     for name, file in FILES.items():
         path = Path(folder)/file
-        if (ready is None or name in ready) and path.is_file():
+        if name=="habits":
+            if habits is None: continue
+            path = Path(habits)
+        if name=="habits" or (ready is None or name in ready) and path.is_file():
             raw = path.read_bytes()
             out[name] = json.loads(raw)
             hashes[name] = hashlib.sha256(raw).hexdigest()
@@ -245,8 +253,9 @@ def render(report):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder"); p.add_argument("output"); p.add_argument("--subject")
+    p.add_argument("--habits", help="habits.json, the comparison across races")
     a=p.parse_args()
-    data, hashes=load(a.folder); report=build(data,hashes,a.subject)
+    data, hashes=load(a.folder,habits=a.habits); report=build(data,hashes,a.subject)
     write_private(a.output,render(report) if a.output.endswith(".html") else json.dumps(report,indent=2,allow_nan=False)+"\n")
 
 if __name__=="__main__":

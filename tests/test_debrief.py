@@ -58,6 +58,22 @@ class DebriefTest(unittest.TestCase):
             d,h=debrief.load(tmp,{"start"})
             self.assertIn("start",d); self.assertEqual(len(h["start"]),64)
 
+    def test_habits_come_only_from_the_path_given(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            race=Path(tmp)/"race"; race.mkdir()
+            for p in (race/"habits.json",Path(tmp)/"habits.json"): p.write_text(json.dumps(dict(at=p.parent.name)))
+            self.assertEqual(debrief.load(race),({},{}))
+            self.assertEqual(debrief.load(race,{"habits"}),({},{}))
+            for ready in (None,set()):
+                d,h=debrief.load(race,ready,habits=Path(tmp)/"habits.json")
+                self.assertEqual((d["habits"]["at"],len(h["habits"])),(Path(tmp).name,64))
+            with self.assertRaises(FileNotFoundError): debrief.load(race,habits=Path(tmp)/"none.json")
+
+    def test_time_split_is_loaded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp)/"timesplit.json").write_text("{}")
+            self.assertIn("timesplit",debrief.load(tmp,{"timesplit"})[0])
+
     def test_published_members_kept_and_own_excluded(self):
         members=[dict(tracker_sail="USA 9252",track_state="verified_nonempty",supported_edges=1),
                  dict(tracker_sail="OTHER",track_state="verified_nonempty",supported_edges=1),
@@ -70,7 +86,7 @@ class DebriefTest(unittest.TestCase):
         self.assertEqual(report["cohorts"]["race"]["members"],3)
         self.assertEqual(report["cohorts"]["race"]["with_tracks"],2)
         l1=next(r for r in report["rows"] if r["id"]=="L1")
-        self.assertIn("70s",l1["answer"]); self.assertIn("1 peers",l1["answer"])
+        self.assertRegex(l1["answer"],r"\b70 ?s"); self.assertRegex(l1["answer"],r"\b1\b(?! ?s)")
 
     def test_render_escapes_text(self):
         self.assertIn("&lt;script&gt;",debrief.render(debrief.build({},subject="<script>")))
@@ -84,8 +100,9 @@ class DebriefTest(unittest.TestCase):
         self.assertEqual((race["source"],overall["source"]),("published results","published standings"))
         self.assertEqual((race["without_tracks"],overall["without_finish"]),(["GBR 2"],["FRA 3"]))
         l1=next(r for r in report["rows"] if r["id"]=="L1")["answer"]
-        self.assertIn("race top 3: 70s after opening (1 peers)",l1)
-        self.assertIn("overall top 4: 80s after opening (2 peers)",l1)
+        self.assertRegex(l1,r"\b70 ?s"); self.assertRegex(l1,r"\b80 ?s")
+        text,_=debrief.Report(made_up(),"USA 1").groups("start","starts",lambda r:r["after_opening_s"],label=lambda v:debrief.fmt(v,0))
+        self.assertEqual(text,"race top 3: 70 (1 peers); overall top 4: 80 (2 peers)")
 
     def test_alias_is_followed_and_named(self):
         for asked in (None,"USA 9252","USA 1"):
