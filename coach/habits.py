@@ -16,6 +16,7 @@ from statistics import mean, median
 
 from . import inversion, ledger
 from .gate import digest
+from .lengths import BL
 from .races import read_registry
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "habits-defaults.json"
@@ -279,6 +280,11 @@ def ledger_cost(group, bucket, unit="seconds"):
     return sum(found) if found and None not in found else None
 
 
+def size(row):
+    """Boat lengths are what ranks a cost. Seconds never stand in for them."""
+    return None if row["seconds"] is None else row.get("metres")
+
+
 def usual_costs(names, ledgers):
     """What each part of the ledger usually costs against the overall leaders, dearest first. Unknown costs come last."""
     out = []
@@ -288,9 +294,9 @@ def usual_costs(names, ledgers):
         far = [r["metres"] for r in each if r["metres"] is not None]
         known = [r["seconds"] for r in each if r["seconds"] is not None]
         enough = len(known) * 2 > len(names)
-        out.append(dict(bucket=bucket, topic=topic, races=each, known=len(known), lost_in=sum(v > 0 for v in known),
+        out.append(dict(bucket=bucket, topic=topic, races=each, known=len(known), lost_in=sum(v > 0 for v in far),
                         seconds=median(known) if enough else None, metres=median(far) if len(far) * 2 > len(names) else None))
-    return sorted(out, key=lambda r: (r["seconds"] is None, -(r["seconds"] or 0)))
+    return sorted(out, key=lambda r: (size(r) is None, -(size(r) or 0)))
 
 
 def priced(mistakes, costs):
@@ -300,9 +306,10 @@ def priced(mistakes, costs):
     covered = {k for r in out for k in r["measures"]}
     # A loss that is not a loss in the usual race does not price the mistake.
     for r in out:
-        r["seconds"] = r["seconds"] if r["seconds"] is not None and r["seconds"] > 0 else None
+        if size(r) is None or size(r) <= 0:
+            r["seconds"] = r["metres"] = None
     out += [dict(topic=WORDS[k][0], seconds=None, metres=None, bucket=None, measures=[k]) for k in mistakes if k not in covered]
-    return sorted(out, key=lambda r: (r["seconds"] is None, -(r["seconds"] or 0)))
+    return sorted(out, key=lambda r: (size(r) is None, -(size(r) or 0)))
 
 
 def trend(history, rules):
@@ -333,8 +340,8 @@ def recurring(races, subject, cfg, rules, inverted_cfg, ledger_cfg, event=None):
     ranked = priced(mistakes, costs)
     chosen = [r for r in ranked if r["topic"] not in rules["rejected_topics"]]
     top = chosen[:rules["practice_maximum"]]
-    tied = [r["topic"] for r in chosen[len(top):] if top and r["seconds"] is not None and top[-1]["seconds"] is not None
-            and round(r["seconds"]) == round(top[-1]["seconds"])]
+    tied = [r["topic"] for r in chosen[len(top):] if top and size(r) is not None and size(top[-1]) is not None
+            and round(size(r) / BL) == round(size(top[-1]) / BL)]
     sure = look(out_names + unsure)
     tracked = lambda made: sum(m.get("supported_edges", 0) > 0 and m["tracker_sail"] != subject for m in made["cohorts"]["overall"])
     short = lambda g: {k: g[k] for k in ("gap_s", "explained_s", "unexplained_s", "unexplained_by_kind", "legs_without_total", "ranked")}
@@ -347,7 +354,7 @@ def recurring(races, subject, cfg, rules, inverted_cfg, ledger_cfg, event=None):
                        measures=rows, mistakes=mistakes, strengths=strengths, usual_costs=costs, ranked=ranked, practise=top, tied_with_last=tied,
                        without_unresolved=dict(races=sure[0], mistakes=sure[2], strengths=sure[3],
                                                same=(sure[2], sure[3]) == (mistakes, strengths)) if unsure else None,
-                       trends=[dict(topic=r["topic"], **trend([(event, first, r["seconds"])], rules)) for r in ranked],
+                       trends=[dict(topic=r["topic"], **trend([(event, first, None if size(r) is None else size(r) / BL)], rules)) for r in ranked],
                        events=1, days_sailed=len({d for d in days.values() if d})))
 
 

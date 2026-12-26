@@ -14,7 +14,7 @@ from math import isfinite, sqrt
 from pathlib import Path
 from statistics import mean, stdev
 
-from .lengths import rate
+from .lengths import BL, rate
 from .gate import digest
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "ledger-defaults.json"
@@ -242,20 +242,29 @@ def price(made, claims, skipped, base, legs):
 
 
 def rank(events, cfg, pace=None):
-    """One row for each kind of mistake, dearest first. Ties go by the fixed order of KINDS."""
+    """One row for each kind of mistake, most boat lengths first. Ties go by the fixed order of KINDS."""
     out = []
+
+    def far(pieces, measured):
+        m = made_good(((p["leg"], p["seconds"]) for p in pieces), pace or {})
+        return measured if m is None else m
     for kind in KINDS:
         mine = [e for e in events if e["kind"] == kind]
         if not mine:
             continue
         # Our own readings scatter separately. An error in the leaders' usual cost is the same in every one.
         error = sqrt(sum(e["own_error"] ** 2 for e in mine) + sum(e["base_error"] for e in mine) ** 2)
-        seconds, worst = sum(e["seconds"] for e in mine), max(mine, key=lambda e: e["seconds"])
+        seconds, worst = sum(e["seconds"] for e in mine), max(mine, key=lambda e: far(e["pieces"], e["metres"]))
         out.append(dict(kind=kind, seconds=seconds, made_good_m=made_good(((p["leg"], p["seconds"]) for e in mine for p in e["pieces"]), pace or {}),
                         metres=sum(e["metres"] for e in mine), error=error, events=len(mine),
                         worst=dict(label=worst["label"], seconds=worst["seconds"]),
                         clear=seconds > 0 and seconds >= cfg["clear_errors"] * error))
-    return sorted(out, key=lambda r: -r["seconds"])
+    return sorted(out, key=lambda r: -lost(r))
+
+
+def lost(row):
+    """Metres lost: ground made good at our own rate, or as measured where a leg gave no rate."""
+    return row["metres"] if row.get("made_good_m") is None else row["made_good_m"]
 
 
 def made_good(pieces, pace):
@@ -307,6 +316,6 @@ def analyse(made, subject, cfg):
 
 
 def mistakes(group):
-    """The clear mistakes that share the top cost, to the nearest second. Usually one, or none."""
-    clear = [r for r in group["ranked"] if r["clear"]]
-    return [r for r in clear if round(r["seconds"]) == round(clear[0]["seconds"])] if clear else []
+    """The clear mistakes that share the top cost, to the nearest boat length. Usually one, or none."""
+    clear = [r for r in group["ranked"] if r["clear"] and lost(r) > 0]
+    return [r for r in clear if round(lost(r) / BL) == round(lost(clear[0]) / BL)] if clear else []

@@ -71,12 +71,15 @@ def answer_targets(self, target, found):
             evidence.append(pointer(f"/race_parts/{race}/bands/{own[0]}"))
     if alone:
         said.append(f"This race alone: {join(alone)}.")
+    overall = [(kind, x[kind]) for kind, (_, b) in found.items() for x in target["top15"]["overall"] if x["wind_band_kn"] == b["wind_band_kn"] and x[kind]]
+    if overall:
+        said.append("The overall top 15: " + join(f"{t['abs_angle_deg']:.0f}° at {t['speed_kn']:.1f} kn {kind}" for kind, t in overall) + ".")
     boats = max(b["boat_names"] for _, b in found.values())
     more = join(f"{x['wind_band_kn']} kn {k}" for k in found for x in target["race_parts"][race]["wind"]["bands"][k]
                 if x["wind_band_kn"] != found[k][1]["wind_band_kn"] and x["minutes"] >= 1) if any(
         x["wind_band_kn"] != found[k][1]["wind_band_kn"] and x["minutes"] >= 1 for k in found for x in target["race_parts"][race]["wind"]["bands"][k]) else ""
     self.put("P1", " ".join(said),
-             f"The top 10 finishers' best tenth of speed over {count(len(target['races']), 'race')}, {boats} boats, over the ground. Upwind angle is the lead "
+             f"The top {CFG['leaders']} finishers' best tenth of speed over {count(len(target['races']), 'race')}, {boats} boats, over the ground. Upwind angle is the lead "
              f"boats' average; downwind is best VMG on the curve. Wind direction from the fleet's own tacks, strength from {target['station']} off the course. "
              + (f"We also sailed in {more}. " if more else "") + CARD, evidence)
 
@@ -128,11 +131,11 @@ def answer_ours(self, target, found):
     if thin:
         said.append(f"Too little to call: {join(thin)}.")
     for kind, (i, b) in found.items():
-        rows = [a for a in part["against_target"] if (a["band"], a["kind"]) == (i, kind) and a["top10"]]
+        rows = [a for a in part["against_target"] if (a["band"], a["kind"]) == (i, kind) and a["finishers"]]
         seconds = sum(a["own"]["seconds"] for a in rows)
         if seconds:
-            us, them = (sum(a[w]["short_bl_per_minute"] * a["own"]["seconds"] for a in rows) / seconds for w in ("own", "top10"))
-            off.append(f"{kind} in {b['wind_band_kn']} kn we averaged {against(us)} it, the top 10 {against(them)}")
+            us, them = (sum(a[w]["short_bl_per_minute"] * a["own"]["seconds"] for a in rows) / seconds for w in ("own", "finishers"))
+            off.append(f"{kind} in {b['wind_band_kn']} kn we averaged {against(us)} it, the top {CFG['leaders']} {against(them)}")
     for g, w in where.items():
         evidence += [pointer(f"/race_parts/{race}/compared/{g}/matches/{n}") for n in range(len(w["matches"]))]
         label = NAMES[g] + (" (GPS order, provisional)" if w["membership"]["provisional"] else "")
@@ -170,7 +173,7 @@ def answer_trust(self, target, found):
              f"Made from {count(len(target['races']), 'race')}" + (", then made again without each race and each boat in turn" if tested else "") + ". Speeds are over the ground, so tide is in them." +
              (f" Wind strength is {target['station']}'s; another station would move {100 * min(shares):.0f} to {100 * max(shares):.0f}% of our "
                               "sailing to another wind band." if shares else "") +
-             (" The top 10 here is GPS finish order, no published result." if gps else "") + " " + CARD, evidence)
+             (f" The top {CFG['leaders']} here is GPS finish order, no published result." if gps else "") + " " + CARD, evidence)
 
 
 def answer(self):

@@ -13,6 +13,7 @@ from statistics import median
 
 from .gate import SEC, build_paths, cross, digest, norm, sub
 from .gate import read_config as read_gate_config
+from .lengths import BL
 from .legs import StaticMark, full_course, sailed, write_private
 from .storage_benchmark import load_observations
 from .tacks import fleet_shift, read_config as read_tacks_config
@@ -137,15 +138,17 @@ def judge_tack(path, mark, tack, final, axis, fleet, own, spread, supported, cfg
     if left < 0:
         return dict(out, reason="the boat was already above the mark")
     seconds = (end - start) / SEC
-    status = ("possible" if outer[0] <= 0 else "short" if seconds < cfg["short_overstand_s"] else "overstood")
     # The same place, judged with the courses the fleet sailed when this tack began.
     began = past_layline(to_mark, *courses(known[0][0]))[0]
     # The courses can swing while the boat is past the line, which moves the line back over water sailed before it.
     # Going out and coming back costs at most twice what was sailed past the line, so nothing more is charged.
     beyond = sailed(path, start, end)[0] if end > start else 0.0
+    extra = min(past + direct - left, 2 * beyond)
+    # What counts is the loss, not how far past the line the boat went.
+    status = ("possible" if outer[0] <= 0 else "short" if extra < cfg["short_overstand_lengths"] * BL else "overstood")
     return dict(out, status=status, layline_us=start, overstood_s=seconds,
                 clear_s=(end - clear) / SEC if clear is not None else 0.0, past_m=past, sailed_past_m=beyond,
-                extra_m=min(past + direct - left, 2 * beyond), distance_to_mark_m=direct,
+                extra_m=extra, distance_to_mark_m=direct,
                 ordinals=[path.at(start)[1][0], path.at(end)[1][-1]],
                 cause=None if not supported else "shift" if began <= 0 else "sailed_past")
 

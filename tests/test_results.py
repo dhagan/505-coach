@@ -129,7 +129,7 @@ def laylines_fixture(graph, cohorts):
     tack = dict(tack=1, side="port", status="overstood", layline_us=20 * SEC, end_us=50 * SEC, overstood_s=30.0,
                 past_m=90.0, extra_m=100.0, cause=None)
     return dict(schema_version="laylines-1", method="m", limitations=["Not a wind instrument."],
-                config=dict(short_overstand_s=10),
+                config=dict(short_overstand_lengths=6),
                 cohorts={k: [m["tracker_sail"] for m in cohorts[k]] for k in ("race", "overall")},
                 typical=[dict(leg=1, cohort=c, boats=["A", "B"], boats_overstood=1) for c in ("race", "overall")],
                 boat_legs=[dict(sail=b["sail"], source_id=b["source_id"], leg=1, judged=2, overstood=1, short=0,

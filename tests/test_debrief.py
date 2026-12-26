@@ -33,8 +33,8 @@ class DebriefTest(unittest.TestCase):
     def test_every_question_has_deterministic_explicit_empty_answer(self):
         a=debrief.build({})
         self.assertEqual(a,debrief.build({}))
-        self.assertEqual(len(a["rows"]),46)
-        self.assertEqual(len({r["id"] for r in a["rows"]}),46)
+        self.assertEqual(len(a["rows"]),49)
+        self.assertEqual(len({r["id"] for r in a["rows"]}),49)
         for r in a["rows"]:
             self.assertEqual(r["how_sure"],"Not enough data")
             self.assertTrue(r["how_we_know"])
@@ -159,7 +159,7 @@ class DebriefTest(unittest.TestCase):
         self.assertEqual(re.findall(r'data-id="(\w+)"',page),[q["id"] for q in debrief.questions()])
         self.assertEqual(re.findall(r"<h2 id=.*?>(.*?) <",page),list(debrief.TITLES.values()))
         heads=re.findall(r'columnheader">(.*?)<',page)
-        self.assertEqual(heads,list(debrief.COLUMNS)*6)
+        self.assertEqual(heads,list(debrief.COLUMNS)*7)
         self.assertNotIn("<details open",page)
         self.assertIn("<h1>Race 7 debrief</h1>",page)
 

@@ -31,7 +31,7 @@ def run(manifest, source_dir, output_dir):
         else:
             raise ValueError("unknown environmental source kind")
         normalized.append((entry["local_name"], artifact))
-    output_dir.mkdir(mode=0o700)
+    output_dir.mkdir(mode=0o700,parents=True)
     summary = []
     for name, artifact in normalized:
         out = output_dir / (name + ".normalized.json")

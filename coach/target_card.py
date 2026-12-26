@@ -17,7 +17,7 @@ import re
 
 from .polar_curve import KINDS, SIDES, read
 from .results import write_private
-from .targets import SCHEMA, TURN, WORDS, vmg
+from .targets import CFG, SCHEMA, TURN, WORDS, vmg
 
 COLOURS = {6: "#c0392b", 9: "#e67e22", 12: "#27ae60", 15: "#2e86c1", 18: "#8e44ad"}
 # Darker steps of the same colours, so small text stays readable.
@@ -121,7 +121,7 @@ def page(title, under, bands, basis, station, missing=False):
                ("NO TIDE FILE: s" if missing else "S") + "peeds are over the ground, tide included.") + " VMG = speed × cos(angle).",
               f"Wind strength is from {station}, off the course. A boat counts once in each race it sailed."]
     wind = "wind from the fleet's own tacks" + (", tide removed" if water else "")
-    return (f"<section class=page><h1>Fleet targets · {escape(title)}</h1><p class=sub>{escape(under)} · top 10 finishers' best tenth of speed "
+    return (f"<section class=page><h1>Fleet targets · {escape(title)}</h1><p class=sub>{escape(under)} · top {CFG['leaders']} finishers' best tenth of speed "
             f"{'through the water, tide model removed' if water else 'over the ground, tide included'} · {wind}</p>"
             f"<p class=sub>angle · speed · VMG, both tacks averaged · trade-offs 2° either side</p>" +
             ("".join(map(block, bands)) or "<p>Not enough data for a target in any wind.</p>") +
@@ -225,10 +225,10 @@ def ours(part, basis_text):
            table(("Tack", "Leaders", "Min", "Tacks", "Angle °", "Speed kn", "VMG kn", "Lengths", "± error", ""), rows, 2) if rows else "<p>Not enough data.</p>",
            f"<p class=foot>{escape(basis_text)}. Plus is a gain. The two groups are separate and do not add up.</p>"]
     rows = [(f"{a['wind_band_kn']} kn", f"{a['kind']} {a['side']}", num(a["own"]["seconds"] / 60, 0), deg(a["own"]["angle_deg"]), num(a["own"]["speed_kn"]),
-             num(a["own"]["vmg_kn"]), num(a["own"]["short_bl_per_minute"]), num(a["top10"] and a["top10"]["short_bl_per_minute"])) for a in part["against_target"]]
+             num(a["own"]["vmg_kn"]), num(a["own"]["short_bl_per_minute"]), num(a["finishers"] and a["finishers"]["short_bl_per_minute"])) for a in part["against_target"]]
     if rows:
         out += ["<h3>Us against the target</h3>", table(("Wind", "Tack", "Min", "Our angle", "Speed", "VMG", "Short, lengths a min", "Top 10 short"), rows, 2),
-                "<p class=foot>The target is the top 10's best tenth, so they fall short of it too. Compare the last two columns.</p>"]
+                f"<p class=foot>The target is the top {CFG['leaders']}'s best tenth, so they fall short of it too. Compare the last two columns.</p>"]
     return "".join(out)
 
 

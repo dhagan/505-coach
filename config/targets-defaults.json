@@ -1,6 +1,6 @@
 {
   "schema_version": "targets-config-2",
-  "leaders": 10,
+  "leaders": 15,
   "quantile": 0.9,
   "wind_bands_kn": [6, 9, 12, 15, 18],
   "wind_band_half_width_kn": 1.5,

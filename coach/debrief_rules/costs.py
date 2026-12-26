@@ -15,7 +15,7 @@ def pointer(source, key, i):
 
 def cost(row):
     """ "8.1 BL". Without a rate for the leg, the metres measured at the turn; seconds only when neither is known."""
-    m = row["made_good_m"] if row.get("made_good_m") is not None else row["metres"]
+    m = ledger.lost(row)
     return f"{m / BL:.1f} BL" if m > 0 else f"{row['seconds']:.0f} s"
 
 
@@ -39,7 +39,7 @@ def one_group(group):
     top = ledger.mistakes(group)
     if top:
         return ", level with ".join(said(r) for r in top) + f", against the {title(group)}."
-    best = next((r for r in group["ranked"] if r["seconds"] > 0), None)
+    best = next((r for r in group["ranked"] if ledger.lost(r) > 0), None)
     near = f": {NAMES[best['kind']]} at {cost(best)} is too small to be sure of" if best else ""
     return f"can't name one against the {title(group)}{near}."
 
@@ -100,7 +100,7 @@ def answer(self):
     for g in groups:            # every kind that was ranked is evidence when none could be named
         kinds = {r["kind"] for r in ledger.mistakes(g)} or {r["kind"] for r in g["ranked"]}
         points += [p for p in evidence(self, g, kinds) if p not in points]
-    how = f"Our leg times less their average; no second counts twice. {BASIS} Ranked by time lost. " + " ".join(map(adds_up, groups))
+    how = f"Our leg times less their average; no second counts twice. {BASIS} Ranked by boat lengths lost. " + " ".join(map(adds_up, groups))
     if len(groups) == 1:
         how += f" Not enough of the {GROUP['overall' if groups[0]['group'] == 'race' else 'race']} group had data."
     lost = groups[0]["legs_without_total"]

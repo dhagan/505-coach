@@ -10,7 +10,7 @@ from coach import polar_curve, targets
 SEC = 1_000_000
 
 
-def sample(sail, side="port", angles=(44, 46, 48, 50, 52), speed=lambda a: 6.0, race="made-up-race-1", band=12, groups=("top10",), leg=1, stretch=1):
+def sample(sail, side="port", angles=(44, 46, 48, 50, 52), speed=lambda a: 6.0, race="made-up-race-1", band=12, groups=("finishers",), leg=1, stretch=1):
     """One stretch: 20 steps of 3 s at each angle."""
     twa = [(a if side == "starboard" else -a) for a in angles for _ in range(20)]
     return dict(race=race, sail=sail, source_id=sail * 2, groups=list(groups), leg=leg, stretch=stretch, start_us=0, end_us=3 * SEC * len(twa),
@@ -56,7 +56,7 @@ class CurveTest(unittest.TestCase):
 
 class CardTest(unittest.TestCase):
     def test_upwind_angle_is_the_lead_boats_and_speed_is_the_curve(self):
-        row, = targets.card(fleet(), "top10", "ground")
+        row, = targets.card(fleet(), "finishers", "ground")
         t = row["upwind"]["sides"]["port"]
         self.assertEqual((t["abs_angle_deg"], t["source"]), (48, "lead-boat average"))
         self.assertAlmostEqual(t["vmg_kn"], t["speed_kn"] * cos(radians(48)))
@@ -65,7 +65,7 @@ class CardTest(unittest.TestCase):
         self.assertEqual(row["boats"], 4)
 
     def test_narrower_than_the_searched_range_is_never_said_to_pay(self):
-        t = targets.card(fleet(angles=(42, 43, 44, 45, 46, 47, 48)), "top10", "ground")[0]["upwind"]["sides"]["port"]
+        t = targets.card(fleet(angles=(42, 43, 44, 45, 46, 47, 48)), "finishers", "ground")[0]["upwind"]["sides"]["port"]
         self.assertEqual(t["abs_angle_deg"], 45)
         self.assertTrue(all(x["outside_search"] for x in t["trade_offs"] if x["offset_deg"] < 0))
         self.assertEqual(t["pays"]["change"], "hold")
@@ -73,27 +73,27 @@ class CardTest(unittest.TestCase):
 
     def test_gybe_angle_is_from_both_downwind_targets(self):
         rows = fleet(angles=tuple(range(140, 162, 2)), speed=lambda a: 9 - .002 * (a - 138) ** 2)
-        both = targets.card(rows, "top10", "ground")[0]["downwind"]["both"]
+        both = targets.card(rows, "finishers", "ground")[0]["downwind"]["both"]
         self.assertEqual(both["turn_angle_deg"], 360 - 2 * both["abs_angle_deg"])
 
     def test_two_boats_are_not_enough(self):
-        self.assertEqual(targets.card(fleet()[:4], "top10", "ground"), [])
+        self.assertEqual(targets.card(fleet()[:4], "finishers", "ground"), [])
 
     def test_warnings_for_few_races_and_a_port_starboard_gap(self):
         two = fleet(("made-up-race-1", "made-up-race-2"))
         for r in two:
             if r["twa_deg"][0] > 0:
                 r["speed_kn"] = [v + 1 for v in r["speed_kn"]]
-        row, = targets.card(two, "top10", "ground", pooled=True)
+        row, = targets.card(two, "finishers", "ground", pooled=True)
         self.assertTrue(row["provisional"])
         self.assertLessEqual({"few_races", "side_gap"}, {c["code"] for c in row["caveats"]})
-        gap = lambda basis: next(c["text"] for c in targets.card(two, "top10", basis, pooled=True)[0]["caveats"] if c["code"] == "side_gap")
+        gap = lambda basis: next(c["text"] for c in targets.card(two, "finishers", basis, pooled=True)[0]["caveats"] if c["code"] == "side_gap")
         self.assertIn("= tide", gap("ground"))
         self.assertIn("after the tide was removed", gap("water"))
 
     def test_only_the_named_group_counts_and_samples_are_listed(self):
         rows = fleet() + fleet(groups=("race",), speed=lambda a: 20)
-        row, = targets.card(rows, "top10", "ground")
+        row, = targets.card(rows, "finishers", "ground")
         self.assertLess(row["upwind"]["both"]["speed_kn"], 8)
         self.assertEqual(row["sample_indexes"], list(range(8)))
         self.assertEqual(row["upwind"]["sides"]["port"]["sample_indexes"], [0, 2, 4, 6])
@@ -103,10 +103,10 @@ class CardTest(unittest.TestCase):
         for r in rows:
             if r["race"].endswith("2"):
                 r["speed_kn"] = [v + 2 for v in r["speed_kn"]]
-        t = targets.card(rows, "top10", "ground", pooled=True, test=True)[0]["upwind"]["sides"]["port"]["held_out"]
+        t = targets.card(rows, "finishers", "ground", pooled=True, test=True)[0]["upwind"]["sides"]["port"]["held_out"]
         self.assertAlmostEqual(t["race"]["speed_error_kn"], 2, delta=.35)
         self.assertEqual((t["race"]["folds"], t["boat"]["folds"]), (2, 4))
-        alone = targets.card(fleet(), "top10", "ground", test=True)[0]["upwind"]["sides"]["port"]["held_out"]
+        alone = targets.card(fleet(), "finishers", "ground", test=True)[0]["upwind"]["sides"]["port"]["held_out"]
         self.assertIsNone(alone["race"]["speed_error_kn"])
 
 
@@ -156,10 +156,10 @@ class OursTest(unittest.TestCase):
         self.assertEqual([(m["seconds"], m["ordinals"]) for m in whole], [(60, [0, 20])])
         self.assertEqual(targets.minutes_of([step(k, k if k < 9 else k + 5) for k in range(18)], targets.CFG), [])
 
-    def test_ten_leaders_and_gps_order_is_said(self):
-        members = dict(MEMBERS, race=[dict(tracker_sail=f"S{i}", race_rank=None, gps_finish=i) for i in range(1, 16)])
+    def test_fifteen_leaders_and_gps_order_is_said(self):
+        members = dict(MEMBERS, race=[dict(tracker_sail=f"S{i}", race_rank=None, gps_finish=i) for i in range(1, 19)])
         who = targets.groups_of(members, targets.CFG)
-        self.assertEqual(sum("top10" in g for g in who.values()), 10)
+        self.assertEqual(sum("finishers" in g for g in who.values()), 15)
         self.assertEqual(who["USA 9252"], ["own"])
         self.assertTrue(targets.membership(members, "race")["provisional"])
         self.assertFalse(targets.membership(members, "overall")["provisional"])

@@ -387,7 +387,7 @@
     const CALL = {overstood: "Overstood", short: "Overstood, but only briefly", possible: "Too close to call"};
     const CAUSE = {sailed_past: "Sailed past the line", shift: "The wind moved the line"};
     const rows = boat.laylines.flatMap(r => r.tacks.map(t => [r.leg, t]));
-    return [el("p", {className: "small muted"}, "You have overstood when you are past the point where the other tack would have reached the mark. We count it only when you were clearly past, for " + data.laylines.short_s + " seconds or more."),
+    return [el("p", {className: "small muted"}, "You have overstood when you are past the point where the other tack would have reached the mark. We count it only when you were clearly past and lost " + data.laylines.short_lengths + " boat lengths or more by it."),
       ...boat.laylines.map(r => { const peers = data.laylines.typical.filter(t => t.leg === r.leg);
         return el("p", {}, "Leg " + r.leg + ": " + (!r.judged ? "your tacks could not be judged." : !r.overstood ? "no clear overstand." : "overstood " + (r.overstood === 1 ? "once" : r.overstood + " times") + ", for " + M.duration(r.overstood_s) + ", adding about " + r.extra_m.toFixed(0) + " m or " + r.extra_s.toFixed(0) + " s.") +
           (r.unknown ? " " + r.unknown + (r.unknown === 1 ? " tack" : " tacks") + " could not be judged, because too few boats were on both tacks then." : "") + " " +

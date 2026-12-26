@@ -112,11 +112,14 @@ def start(x):
     i, r = our_start(x, "E1")
     if r is None:
         return
-    when = x.theirs("start", "starts", lambda s: s.get("after_opening_s"))
+    when = x.theirs("start", "starts", lambda s: s.get("behind_gate_boat_m"))
     pace = x.theirs("start", "starts", lambda s: s.get("crossing_share"))
     if not when:
-        return x.missing("E1", "Too few leaders with a start time to compare with.")
-    late = {g: r["after_opening_s"] - v[0] > x.cfg["late_s"] for g, v in when.items()}
+        return x.missing("E1", "Too few leaders with a measured start to compare with.")
+    if r.get("behind_gate_boat_m") is None:
+        return x.missing("E1", "The PIN has no GPS as we crossed behind it.")
+    behind, limit = r["behind_gate_boat_m"], x.cfg["late_behind_pin_lengths"]
+    late = behind >= limit * BL
     share = r.get("crossing_share")
     slow = {g: v[0] - share > x.cfg["slow_share"] for g, v in pace.items()} if share is not None else {}
 
@@ -127,14 +130,13 @@ def start(x):
             return word if all(flags.values()) else "not " + word
         return f"{word} against the {x.names[next(g for g in flags if flags[g])]} only"
 
-    flags = [*late.values(), *slow.values()]
-    mixed = slow and any(late.values()) != any(slow.values())
-    lead = ("Yes: " if any(flags) else "No: ") + says("late", late) + (" but " if mixed else " and ") + says("slow", slow) + "."
-    text = f"{lead} We went {r['after_opening_s']:.0f} s after the gate opened; {x.beside(when, lambda v: f'{v:.0f} s')}."
+    mixed = slow and late != any(slow.values())
+    lead = ("Yes: " if late or any(slow.values()) else "No: ") + ("late" if late else "not late") + (" but " if mixed else " and ") + says("slow", slow) + "."
+    text = f"{lead} We crossed {behind / BL:.1f} BL behind the PIN; {x.beside(when, lambda v: f'{v / BL:.1f} BL')}."
     if slow:
         text += f" Speed at the gate was {share:.0%} of our settled speed; {x.beside(pace, lambda v: f'{v:.0%}')}."
-    x.put("E1", text, f"GPS gate crossing, not official. Late is not always wrong. Proposed limits: {x.cfg['late_s']} s late, "
-          f"{x.cfg['slow_share']:.0%} of settled speed slow. Data from {x.counts(when)}.",
+    x.put("E1", text, f"GPS gate crossing, not official. Late is not always wrong. Late is {limit:g} BL or more behind the PIN. "
+          f"Slow is {x.cfg['slow_share']:.0%} of settled speed below theirs (proposed). Data from {x.counts(when)}.",
           [ref("start", "starts", i)] + x.proof(when, pace))
 
 
@@ -169,17 +171,21 @@ def first_tack(x):
         return
     if r.get("first_tack_s") is None:
         return x.missing("E3", "No first tack was found on our first beat.")
-    group = x.theirs("start", "starts", lambda s: s.get("first_tack_s"))
+    far = lambda s: None if s.get("first_tack_s") is None or not s.get("crossing_share") or not s.get("crossing_mps") else \
+        s["first_tack_s"] * s["crossing_mps"] / s["crossing_share"] / BL
+    group = x.theirs("start", "starts", far)
     if not group:
         return x.missing("E3", "Too few leaders with a first tack to compare with.")
-    ours = r["first_tack_s"]
-    early = verdict([v[0] - ours > x.cfg["early_tack_s"] for v in group.values()])
-    word = {YES: "We tacked early", NO: "No, not early", SPLIT: "Early against the " + next((x.names[g] for g, v in group.items() if v[0] - ours > x.cfg["early_tack_s"]), "") + " only"}[early]
-    text = f"{word}: first tack {ours:.0f} s after our start; {x.beside(group, lambda v: f'{v:.0f} s')}."
+    waited, ours, limit = r["first_tack_s"], far(r), x.cfg["early_tack_lengths"]
+    if ours is None:
+        return x.missing("E3", "Our settled speed off the start is not known, so the first tack has no distance.")
+    early = YES if ours < limit else NO
+    word = {YES: "We tacked early", NO: "No, not early"}[early]
+    text = f"{word}: first tack {ours:.0f} BL after our start; {x.beside(group, lambda v: f'{v:.0f} BL')}."
     proof = [ref("start", "starts", i)] + x.proof(group)
     if early != NO:
         turn = next(((j, t) for j, t in x.own("turncost", "turns") if t.get("kind") == "tack" and t.get("leg") == 1
-                     and r.get("start_us") is not None and abs((t["start_us"] - r["start_us"]) / SEC - ours) < 1), None)
+                     and r.get("start_us") is not None and abs((t["start_us"] - r["start_us"]) / SEC - waited) < 1), None)
         if turn and turn[1].get("lost_m") is not None:
             text += (f" The tack itself cost {turn[1]['lost_m'] / BL:.1f} BL." if turn[1]["lost_m"] >= x.cfg["tack_noise_m"] else
                      " The tack itself cost too little to measure.")
@@ -187,7 +193,7 @@ def first_tack(x):
         else:
             text += " What it cost could not be measured."
     x.put("E3", text, "GPS shows that we tacked, not that we had to. Any cost is the turn alone, not the side it took us to. "
-          f"Early means more than {x.cfg['early_tack_s']} s sooner (proposed). Data from {x.counts(group)}.", proof)
+          f"Early is under {limit:g} BL: the regatta's top three usually waited longer. Lengths are at each boat's own settled speed. Data from {x.counts(group)}.", proof)
 
 
 def headers(x):
@@ -229,7 +235,7 @@ def headers(x):
           "We only say yes or no where wind stations back the shift. Tide can look like a shift.", proof)
 
 
-def compare_counts(x, id, source, key, value, where, cover, kinds, how, lack):
+def compare_counts(x, id, source, key, value, where, cover, kinds, how, lack, limit=None):
     """Our number of turns on each leg against each group, one verdict a leg."""
     found, parts, proof, counts = [], [], [], []
     for i, r in x.own(source, key):
@@ -242,8 +248,9 @@ def compare_counts(x, id, source, key, value, where, cover, kinds, how, lack):
                          (not cover or x.supported(cover, leg, p["sail"])))
         if not group:
             continue
-        more = [value(r) - v[0] >= x.cfg["extra_turns"] for v in group.values()]
-        fewer = all(v[0] - value(r) >= x.cfg["extra_turns"] for v in group.values())
+        past = lambda n: n >= x.cfg["extra_turns"] if limit is None else n > limit
+        more = [past(value(r) - v[0]) for v in group.values()]
+        fewer = all(past(v[0] - value(r)) for v in group.values())
         found.append((f"leg {leg}", verdict(more, same=not fewer)))
         parts.append(f"Leg {leg}: {many(value(r), kinds)}, {x.beside(group)}.")
         proof += [ref(source, key, i)] + x.proof(group)
@@ -251,7 +258,8 @@ def compare_counts(x, id, source, key, value, where, cover, kinds, how, lack):
     if not found:
         return x.missing(id, lack)
     parts += left_out({r["leg"] for _, r in rows(x.r.data[source], key) if where(r)}, found)
-    x.put(id, " ".join([headline(found)] + parts), f"{how} More means at least {x.cfg['extra_turns']} extra (proposed). "
+    x.put(id, " ".join([headline(found)] + parts), f"{how} " + (f"More means at least {x.cfg['extra_turns']} extra (proposed). " if limit is None else
+          f"More means over {limit} extra, as the regatta's top three usually differ by {limit}. ") +
           f"Data from: {'; '.join(counts)}.", unique(proof))
 
 
@@ -265,9 +273,9 @@ def left_out(legs, found):
 def turn_counts(x):
     counted = "Counted from GPS, only on legs with full tracks. It does not show whether an extra one paid."
     compare_counts(x, "E5", "straightline", "boat_legs", lambda r: r.get("turns"), lambda r: r.get("kind") == "beat",
-                   "courseside", "tack", counted, "No beat has a full track for us and enough leaders, so tacks may be missing from the count.")
+                   "courseside", "tack", counted, "No beat has a full track for us and enough leaders, so tacks may be missing from the count.", x.cfg["extra_tacks"])
     compare_counts(x, "E13", "gybes", "boat_legs", lambda r: r.get("gybe_count"), lambda r: True,
-                   "gybes", "gybe", counted, "No run has a full track for us and enough leaders, so gybes may be missing from the count.")
+                   "gybes", "gybe", counted, "No run has a full track for us and enough leaders, so gybes may be missing from the count.", x.cfg["extra_gybes"])
 
 
 def cone(x):
@@ -416,13 +424,12 @@ def overstood(x):
     if not lay:
         return x.missing("E8", "No tack of ours could be judged against a layline.")
     total = lambda k: sum(r.get(k) or 0 for _, r in lay)
-    text = (f"Yes, {many(total('overstood'), 'time')}: {total('extra_m') / BL:.1f} BL extra, "
-            f"{total('overstood_s'):.0f} s past the layline." if total("overstood") else
+    text = (f"Yes, {many(total('overstood'), 'time')}: {total('extra_m') / BL:.1f} BL extra." if total("overstood") else
             f"No clear overstand in the {many(total('judged') - total('possible'), 'tack')} we could judge.")
     vague = total("possible") + total("unknown")
     if vague:
         text += f" {vague} more {'was' if vague == 1 else 'were'} too close or unclear to call."
-    short = x.r.data["laylines"].get("config", {}).get("short_overstand_s", 10)
+    short = x.r.data["laylines"].get("config", {}).get("short_overstand_lengths", 6)
     legs, proof = {r["leg"] for _, r in lay}, []
     usual = {}
     for g in GROUPS:
@@ -437,15 +444,15 @@ def overstood(x):
     if usual:
         text += " Theirs, usual boat: " + " and ".join(
             f"{v:.1f} BL extra ({x.names[g]}, {k} of {n} overstood)" for g, (v, k, n) in usual.items()) + "."
-    x.put("E8", text, f"Laylines are estimated from the fleet's courses. Under {short} s is left out (proposed).",
+    x.put("E8", text, f"Laylines are estimated from the fleet's courses. A loss under {short} BL is left out.",
           [ref("laylines", "boat_legs", i) for i, _ in lay] + (proof if usual else []))
 
 
 def roundings(x):
     """Width in, width out and speed out are judged apart: a wide boat may still come out fast."""
     faults, proof, seen, counts, parts = {}, [], [], [], []
-    measures = (("width_in_m", "wide in", lambda a, b: a - b >= x.cfg["wide_m"], lambda v: f"{v / BL:.1f} BL"),
-                ("width_out_m", "wide out", lambda a, b: a - b >= x.cfg["wide_m"], lambda v: f"{v / BL:.1f} BL"),
+    measures = (("width_in_m", "wide in", lambda a, b: a > x.cfg["wide_in_lengths"] * BL, lambda v: f"{v / BL:.1f} BL"),
+                ("width_out_m", "wide out", lambda a, b: a > x.cfg["wide_out_lengths"] * BL, lambda v: f"{v / BL:.1f} BL"),
                 ("speed_out_mps", "slow out", lambda a, b: b - a >= x.cfg["slow_out_share"] * b, lambda v: f"{v * KNOT:.1f} kn"))
     absent = []
     for i, r in x.own("roundings", "roundings"):
@@ -481,8 +488,8 @@ def roundings(x):
     lead = f"Yes, at {len(faults)} of {len(seen)} roundings." if faults else f"No, at none of {len(seen)} roundings."
     if absent:
         parts.append(f"Not everything measured at {join(list(dict.fromkeys(absent)))}.")
-    x.put("E10", " ".join([lead] + parts), f"GPS on the boat and the mark. Proposed limits: {x.cfg['wide_m'] / BL:.0f} BL wider, "
-          f"{x.cfg['slow_out_share']:.0%} slower out. At least {min(counts)} boats of each group had data at each mark.", unique(proof))
+    x.put("E10", " ".join([lead] + parts), f"GPS on the boat and the mark. Wide is over {x.cfg['wide_in_lengths']:g} BL in or {x.cfg['wide_out_lengths']:g} BL out: "
+          f"three in four of the regatta's top three were inside that. Slow out is {x.cfg['slow_out_share']:.0%} under theirs (proposed). At least {min(counts)} boats of each group had data at each mark.", unique(proof))
 
 
 def lost_out(x, r, same):
@@ -573,12 +580,12 @@ def slow_turns(x):
             thin.append(kind + "s")
             continue
         checked.append(many(len(found), kind))
-        spread = max(x.cfg[f"{kind}_noise_m"], (noise.get(kind) or {}).get("spread_m") or 0)
+        limit = max(x.cfg[f"slow_{kind}_lengths"] * BL, x.cfg["errors"] * ((noise.get(kind) or {}).get("spread_m") or 0))
         usuals.append(f"{max(0, median(t['lost_m'] for _, t, _ in found)) / BL:.1f} BL a {kind}")
         proof += [ref("turncost", "turns", i) for i, _, _ in found]
         for i, t, n in found:
             usual = max(0, median(o["lost_m"] for j, o, _ in found if j != i))      # a gain is only noise
-            if t["lost_m"] - usual >= x.cfg["slow_turn_noise"] * spread:
+            if t["lost_m"] - usual > limit:
                 slow.append(f"{kind} {n} on leg {t['leg']} cost {t['lost_m'] / BL:.1f} BL; our others usually cost {usual / BL:.1f}")
     if not checked:
         return x.missing("E15", f"Too few measured turns to know our usual cost: more than {x.cfg['minimum_other_turns']} of a kind are needed.")
@@ -587,6 +594,6 @@ def slow_turns(x):
     text = text.replace(". tack", ". Tack").replace(". gybe", ". Gybe")
     if thin:
         text += f" Too few measured {join(thin)} to judge."
-    x.put("E15", text, f"One tack is good to about {x.cfg['tack_noise_m']} m and one gybe to about {x.cfg['gybe_noise_m']} m. "
-          f"Slow means over our usual by {x.cfg['slow_turn_noise']} times that or this race's noise, whichever is larger (proposed). "
+    x.put("E15", text, f"Slow is over {x.cfg['slow_tack_lengths']:g} BL more than our usual tack, or {x.cfg['slow_gybe_lengths']:g} BL more than our usual gybe: "
+          f"nine in ten of the regatta's top three were inside that. One tack is good to about {x.cfg['tack_noise_m'] / BL:.1f} BL, one gybe to {x.cfg['gybe_noise_m'] / BL:.0f}. "
           f"Checked {join(checked)}.", proof)

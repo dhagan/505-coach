@@ -44,25 +44,26 @@ class Case(unittest.TestCase):
         self.assertIn(reason, row["how_we_know"])
 
 
-def begin(sail, after=60, share=.95, tack=300, **more):
-    return dict(sail=sail, start_us=0, after_opening_s=after, order=1, boats_started=9, crossing_share=share,
+def begin(sail, behind=5.05, share=.95, tack=600, **more):
+    """`behind` is metres behind the PIN. At 3 m/s and a share of .95 a boat sails 0.625 BL a second."""
+    return dict(sail=sail, start_us=0, after_opening_s=None if behind is None else 60, behind_gate_boat_m=behind, crossing_mps=3.0, order=1, boats_started=9, crossing_share=share,
                 first_tack_s=tack, after=[], **more)
 
 
 class StartTest(Case):
-    def e1(self, me, race=60, overall=60):
+    def e1(self, me, race=5.05, overall=5.05):
         return ask("E1", start=dict(starts=[me] + three(race, overall, lambda s, v: begin(s, v))))
 
     def test_late_and_slow_are_judged_apart(self):
-        self.says(self.e1(begin(ME, 100, 1.0)), "Yes: late but not slow", "100 s", "60 s (race top 4)", "60 s (overall top 4)")
-        self.says(self.e1(begin(ME, 30, .7)), "Yes: not late but slow", "70% of our settled speed")
-        self.says(self.e1(begin(ME, 75)), "No: not late and not slow")          # exactly at the limit
-        self.says(self.e1(begin(ME, 76)), "Yes: late")
-        self.assertIn("Late is not always wrong", self.e1(begin(ME, 100))["how_we_know"])
+        self.says(self.e1(begin(ME, 15.15, 1.0)), "Yes: late but not slow", "3.0 BL behind the PIN", "1.0 BL (race top 4)", "1.0 BL (overall top 4)")
+        self.says(self.e1(begin(ME, 5.05, .7)), "Yes: not late but slow", "70% of our settled speed")
+        self.says(self.e1(begin(ME, 10.0)), "No: not late and not slow")
+        self.says(self.e1(begin(ME, 10.1)), "Yes: late")                     # two lengths is already late
+        self.assertIn("Late is not always wrong", self.e1(begin(ME, 15))["how_we_know"])
 
-    def test_groups_stay_apart_and_missing_ones_are_said(self):
-        self.says(self.e1(begin(ME, 100), 60, 95), "Yes: late against the race top 4 only")
-        self.says(self.e1(begin(ME, 100, None)), "Yes: late and slow not known")
+    def test_late_does_not_depend_on_the_leaders(self):
+        self.says(self.e1(begin(ME, 15.15), 20, 20), "Yes: late")
+        self.says(self.e1(begin(ME, 15.15, None)), "Yes: late and slow not known")
         self.silent(ask("E1", start=dict(starts=[begin(ME), begin("A 1"), begin("A 2")])), "Too few leaders")
         self.silent(self.e1(begin(ME, None)), "not found")
 
@@ -81,8 +82,8 @@ class StartTest(Case):
         self.silent(self.e2(4), "GPS gaps")
         self.silent(ask("E2", start=dict(starts=[begin(ME)])), "Rebuild the start stage")
 
-    def e3(self, tack, overall=300, turns=()):
-        return ask("E3", start=dict(starts=[begin(ME, tack=tack)] + three(300, overall, lambda s, v: begin(s, tack=v))),
+    def e3(self, tack, overall=600, turns=()):
+        return ask("E3", start=dict(starts=[begin(ME, tack=tack)] + three(600, overall, lambda s, v: begin(s, tack=v))),
                    turncost=dict(turns=list(turns)))
 
     def test_first_tack(self):
@@ -95,7 +96,8 @@ class StartTest(Case):
         later = self.e3(500, turns=[turn])
         self.says(later, "No, not early")
         self.assertNotIn("cost", later["answer"])
-        self.says(self.e3(60, 70), "Early against the race top 4 only")
+        self.says(self.e3(311), "We tacked early", "194 BL after our start", "375 BL (race top 4)")
+        self.says(self.e3(313), "No, not early")
         self.silent(self.e3(None), "No first tack")
 
 
@@ -129,12 +131,13 @@ class BeatTest(Case):
             legs=[], boat_legs=[dict(sail=r["sail"], leg=1, supported=covered or r["sail"] != ME) for r in legs]))
 
     def test_turn_counts_against_each_group(self):
-        for id, word in (("E5", "tack"), ("E13", "gybe")):
-            self.says(self.turns(id, 7, 3, 5), "Yes.", f"7 {word}s, theirs 3 (race top 4) and 5 (overall top 4)")
-            self.says(self.turns(id, 3, 3, 3), "About the same.")
-            self.says(self.turns(id, 1, 3, 3), "No.", f"1 {word},")
-            self.says(self.turns(id, 5, 3, 6), "The groups disagree.")
-            self.says(self.turns(id, 0, 2, 2), "No.", f"0 {word}s")           # none is not missing
+        # Over 3 more tacks, or over 1 more gybe, is too many.
+        for id, word, over in (("E5", "tack", 4), ("E13", "gybe", 2)):
+            self.says(self.turns(id, 5 + over, 3, 5), "Yes.", f"{5 + over} {word}s, theirs 3 (race top 4) and 5 (overall top 4)")
+            self.says(self.turns(id, 2 + over, 3, 3), "About the same.")
+            self.says(self.turns(id, 1, 1 + over, 1 + over), "No.", f"1 {word},")
+            self.says(self.turns(id, 3 + over, 3, 6), "The groups disagree.")
+            self.says(self.turns(id, 0, over, over), "No.", f"0 {word}s")           # none is not missing
             self.silent(self.turns(id, None, 2, 2), "may be missing")
             self.silent(self.turns(id, 7, 3, 3, covered=False), "may be missing")
 
@@ -158,31 +161,31 @@ class BeatTest(Case):
         self.says(self.e6(100, tacks=("overstood", "inside")), "No.", "the right paid")
 
     def test_overstand_limit_on_a_sailed_track(self):
-        """9, 10 and 11 s held past the line, through the real layline rule. None may be claimed while the line is uncertain."""
+        """Short and long holds past the line, through the real layline rule. None may be claimed while the line is uncertain."""
         for late in (9, 10, 11, 60):
             made = layline_race(overstander(late))[0]
             row = next(r for r in debrief.build(dict(cohorts=cohorts(), laylines=made), subject="USA 1")["rows"] if r["id"] == "E8")
             status = next(b for b in made["boat_legs"] if b["sail"] == "USA 1")["tacks"][0]["status"]
             self.assertEqual(row["answer"].startswith("Yes, 1 time"), status == "overstood", row["answer"])
             self.assertEqual(status == "overstood", late == 60)
-        # The same clear 60 s overstand is left out once the limit is longer than it.
-        for limit, counted in ((50, True), (70, False)):
-            made = laylines.analyse(*fleet(overstander(60)), {**laylines.read_config()[0], "short_overstand_s": limit})
+        # The same clear overstand is left out once the limit is longer than it.
+        for limit, counted in ((20, True), (60, False)):
+            made = laylines.analyse(*fleet(overstander(60)), {**laylines.read_config()[0], "short_overstand_lengths": limit})
             row = next(r for r in debrief.build(dict(cohorts=cohorts(), laylines=made), subject="USA 1")["rows"] if r["id"] == "E8")
             self.assertEqual(row["answer"].startswith("Yes, 1 time"), counted)
-            self.assertIn(f"Under {limit} s is left out (proposed)", row["how_we_know"])
+            self.assertIn(f"A loss under {limit} BL is left out", row["how_we_know"])
 
     def test_overstands(self):
-        lay = lambda **k: ask("E8", laylines=dict(config=dict(short_overstand_s=10), boat_legs=[dict(dict(
+        lay = lambda **k: ask("E8", laylines=dict(config=dict(short_overstand_lengths=6), boat_legs=[dict(dict(
             sail=ME, leg=1, judged=3, overstood=0, possible=0, unknown=0, overstood_s=0, extra_m=0), **k)]))
-        self.says(lay(overstood=1, overstood_s=11, extra_m=50.5), "Yes, 1 time: 10.0 BL extra, 11 s past the layline")
+        self.says(lay(overstood=1, overstood_s=11, extra_m=50.5), "Yes, 1 time: 10.0 BL extra")
         self.says(lay(possible=1, unknown=1), "No clear overstand in the 2 tacks", "2 more were too close")
-        self.assertIn("Under 10 s is left out (proposed)", lay()["how_we_know"])
+        self.assertIn("A loss under 6 BL is left out", lay()["how_we_know"])
         self.silent(lay(judged=0, unknown=2), "could be judged")
 
     def test_overstands_say_what_the_leaders_did(self):
         make = lambda s, n: dict(sail=s, leg=1, judged=3, overstood=int(n > 0), possible=0, unknown=0, overstood_s=n, extra_m=5.05 * n)
-        row = ask("E8", laylines=dict(config=dict(short_overstand_s=10), boat_legs=[make(ME, 20)] + three(20, 0, make)))
+        row = ask("E8", laylines=dict(config=dict(short_overstand_lengths=6), boat_legs=[make(ME, 20)] + three(20, 0, make)))
         self.says(row, "Yes, 1 time: 20.0 BL extra", "Theirs, usual boat: 20.0 BL extra (race top 4, 3 of 3 overstood) and 0.0 BL extra (overall top 4, 0 of 3 overstood).")
 
     def test_cone(self):
@@ -253,7 +256,8 @@ class MarkTest(Case):
         self.says(self.e10(out=4, lost=6), "Yes", "too close to call")          # under the 2 s it is good to
         self.says(self.e10(wide_out=20), "Yes", "Wide out")
         self.says(self.e10(), "No, at none of 1 roundings.")
-        self.says(self.e10(wide=30, overall_wide=25), "Yes", "Wide in against the race top 4 only")
+        self.says(self.e10(wide=15.2, group_wide=30), "Yes", "Wide in, 3.0 BL")       # over three lengths, whatever they did
+        self.says(self.e10(wide=15.1), "No")
         self.says(self.e10(out=None), "No", "Not everything measured at Mark 1")
         self.silent(self.e10(wide=None, out=None, wide_out=None), "No rounding of ours")
 
@@ -293,7 +297,7 @@ class MarkTest(Case):
 
     def test_slow_turn_must_beat_what_one_turn_is_good_to(self):
         self.says(self.e15("tack", 5, 5, 5, 13), "Yes, 1: tack 4 on leg 1 cost 2.6 BL; our others usually cost 1.0")
-        self.says(self.e15("tack", 5, 5, 5, 12.9), "No, none of 4 tacks")
+        self.says(self.e15("tack", 5, 5, 5, 11), "No, none of 4 tacks")
         self.says(self.e15("gybe", 5, 5, 5, 20), "No, none of 4 gybes")        # slow for a tack, not for a gybe
         self.says(self.e15("gybe", 5, 5, 5, 25), "Yes, 1: gybe 4")
         self.says(self.e15("tack", 5, 5, 5, 13, noise=6), "No")                 # a noisier race asks for more
@@ -313,7 +317,7 @@ class WholeTest(Case):
         cfg = errors.read_config()
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "c.json"
-            for change in ({"late_s": 0}, {"errors": "2"}, {"wide_m": True}, {"extra": 1}, {"schema_version": "x"}):
+            for change in ({"late_behind_pin_lengths": 0}, {"errors": "2"}, {"wide_in_lengths": True}, {"extra": 1}, {"schema_version": "x"}):
                 p.write_text(json.dumps({**cfg, **change}))
                 with self.assertRaises(ValueError):
                     errors.read_config(p)

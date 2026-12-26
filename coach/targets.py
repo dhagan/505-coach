@@ -1,7 +1,7 @@
 """S6: the owner's Hayling v1.1 targets, and our own sailing beside them.
 
 Speed over the ground against the fleet's own wind (coach.fleet_wind). Wind strength is a
-named shore station. The headline is the top 10 finishers' 90th-percentile speed on one
+named shore station. The headline is the race's top 15 finishers' 90th-percentile speed on one
 fitted curve per tack (coach.polar_curve).
 
 One switch, `tide`, takes a modeled tide off every track first. It is off for the debrief
@@ -31,8 +31,8 @@ from .tide import newest, stamp, through_water
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "targets-defaults.json"
 CFG = json.loads(DEFAULTS.read_text())
-SCHEMA = "empirical-targets-3"
-METHOD = "hayling-v1.1-top10-p90-fleet-wind"
+SCHEMA = "empirical-targets-4"
+METHOD = "hayling-v1.1-top15-p90-fleet-wind"
 KNOT = 1.94384449
 BL = 5.05
 GROUPS = ("race", "overall")
@@ -154,11 +154,11 @@ def finish(member):
 
 
 def groups_of(cohorts, cfg):
-    """{sail: groups}. Top 10 is the headline; the two top-15 groups are kept for comparison."""
+    """{sail: groups}. The top finishers, us included when we are among them, make the headline target."""
     subject, out = cohorts.get("subject", "USA 9252"), defaultdict(list)
     for m in cohorts["race"]:
         if finish(m) is not None and finish(m) <= cfg["leaders"] and m.get("tracker_sail"):
-            out[m["tracker_sail"]].append("top10")
+            out[m["tracker_sail"]].append("finishers")
     for g in GROUPS:
         for m in cohorts[g]:
             if m.get("tracker_sail") and m["tracker_sail"] != subject:
@@ -438,7 +438,7 @@ def matches(minutes, cohorts, race, group, cfg=CFG):
         lo, hi = cfg[f"{b['kind']}_sailing_deg"]
         gain = b["vmg_kn"] - usual("vmg_kn")
         out.append(dict({k: b[k] for k in ("sail", "source_id", "start_us", "end_us", "ordinals", "leg", "kind", "side", "tack", "slot",
-                                           "seconds", "wind_band_kn")}, race=race, steady=lo <= b["angle_deg"] <= hi,
+                                           "seconds", "wind_band_kn", "vmg_kn", "speed_kn", "angle_deg")}, race=race, steady=lo <= b["angle_deg"] <= hi,
                         leaders=[{k: x[k] for k in ("sail", "source_id", "start_us", "end_us", "ordinals")}
                                  for v in rivals.values() for x in v],
                         speed_delta_kn=b["speed_kn"] - usual("speed_kn"), angle_delta_deg=b["angle_deg"] - usual("angle_deg"),
@@ -472,7 +472,7 @@ def off_angle(found):
 
 
 def against_target(samples, race, bands, cfg):
-    """Average steady VMG short of the target, in lengths a minute, for us and for the top 10 themselves.
+    """Average steady VMG short of the target, in lengths a minute, for us and for those finishers themselves.
 
     The target is the leaders' best tenth, so the leaders are under it too. Only the difference is about us.
     """
@@ -484,7 +484,7 @@ def against_target(samples, race, bands, cfg):
                 if not t:
                     continue
                 row = dict(band=i, wind_band_kn=b["wind_band_kn"], kind=kind, side=side)
-                for who in ("own", "top10"):
+                for who in ("own", "finishers"):
                     steps = [(abs(a), v, s) for r in samples if r["race"] == race and who in r["groups"] and r["wind_band_kn"] == b["wind_band_kn"]
                              for a, v, s in zip(r["twa_deg"], r["speed_kn"], r["seconds"]) if (a > 0) == (side == "starboard") and lo <= abs(a) <= hi]
                     seconds = fsum(s for *_, s in steps)
@@ -534,7 +534,7 @@ def race_wind(samples, wind, station, stations, cfg):
         if name != station and own:
             reports = [(r, min(rows, key=lambda q: (abs(q["utc_us"] - r["start_us"]), q["utc_us"]))) for r in own]
             others.append(dict(station=name, share_in_another_band=mean(band_of(q["speed_kn"], cfg) != r["wind_band_kn"] for r, q in reports)))
-    counts = {k: sum(len(r["seconds"]) for r in samples if r["wind_basis"] == k and "top10" in r["groups"]) for k in ("fleet", "station+offset")}
+    counts = {k: sum(len(r["seconds"]) for r in samples if r["wind_basis"] == k and "finishers" in r["groups"]) for k in ("fleet", "station+offset")}
     return dict(wind.summary(), station=station, low_kn=min(during, default=None), high_kn=max(during, default=None),
                 median_kn=median(during) if during else None, bands=bands, other_stations=others, steps=counts)
 
@@ -610,11 +610,11 @@ def assemble(races, race=None, tide=False, cfg=CFG):
     samples = [s for r in (pooled if own else races) for s in r["samples"]]
     allowed = {r["race"] for r in pooled}
     event_rows = [s if s["race"] in allowed else dict(s, groups=[]) for s in samples]
-    bands = card(event_rows, "top10", basis, cfg, pooled=len(pooled) > 1, test=True)
+    bands = card(event_rows, "finishers", basis, cfg, pooled=len(pooled) > 1, test=True)
     parts = {}
     for r in shown:
         mine = [s if s["race"] == r["race"] else dict(s, groups=[]) for s in samples]
-        parts[r["race"]] = dict({k: r[k] for k in ("basis", "tide", "tide_file_missing", "wind", "compared", "provenance")}, bands=card(mine, "top10", r["basis"], cfg),
+        parts[r["race"]] = dict({k: r[k] for k in ("basis", "tide", "tide_file_missing", "wind", "compared", "provenance")}, bands=card(mine, "finishers", r["basis"], cfg),
                                 against_target=against_target(samples, r["race"], bands, cfg) if r["race"] in allowed else [])
     top15 = {g: [dict(wind_band_kn=b["wind_band_kn"], **{k: b[k]["both"] and {x: b[k]["both"][x] for x in ("abs_angle_deg", "speed_kn", "vmg_kn", "turn_angle_deg")}
                                                          for k in KINDS}) for b in card(event_rows, g, basis, cfg)] for g in GROUPS}
@@ -629,7 +629,7 @@ def assemble(races, race=None, tide=False, cfg=CFG):
                              if basis == "water" else "Speed is over the ground, so tide is in every figure.",
                              "Wind direction is halfway between the fleet's two tacks, or the station's shifted to match.",
                              "Wind strength is a station off the course and may differ by a few knots.",
-                             "The target is the best tenth of what the top 10 sailed. It is not proved to be the fastest way.",
+                             f"The target is the best tenth of what the top {cfg['leaders']} sailed. It is not proved to be the fastest way.",
                              "The upwind curve is too flat to trust the trade-offs.", "There is little or nothing on reaching."])
 
 

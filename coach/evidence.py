@@ -50,7 +50,7 @@ class Incomplete(ValueError):
 
 def registry_problems(registry, requirements, specification):
     """What stops the questions being each documented question exactly once, in order."""
-    wanted = re.findall(r"^\*\*([RLCEHP]\d+)\*\* (.+?)\s*$", requirements, re.M)
+    wanted = re.findall(r"^\*\*([RLCEHVP]\d+)\*\* (.+?)\s*$", requirements, re.M)
     listed = [(q["id"], q["question"]) for q in registry]
     out = [f"{i} appears {n} times" for i, n in Counter(i for i, _ in listed).items() if n > 1]
     ids, need = [i for i, _ in listed], [i for i, _ in wanted]
@@ -60,10 +60,10 @@ def registry_problems(registry, requirements, specification):
         out.append("the questions are not in the order of the requirements")
     words = dict(wanted)
     out += [f"{i} is worded differently in the requirements" for i, q in listed if i in words and words[i] != q]
-    rows = re.findall(r"^\| ([RLCEHP]\d+) \| (.+?) \|", specification, re.M)
+    rows = re.findall(r"^\| ([RLCEHVP]\d+) \| (.+?) \|", specification, re.M)
     count = Counter(i for i, _ in rows)
     out += [f"{i} has {count[i]} rows in the specification" for i in dict.fromkeys(ids) if count[i] != 1]
-    # The specification's S6 table states measurements, not the question text.
+    # The specification's S7 table states measurements, not the question text.
     out += [f"{i} is worded differently in the specification" for i, q in rows
             if not i.startswith("P") and i in dict(listed) and dict(listed)[i] != q]
     return out

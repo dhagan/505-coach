@@ -130,7 +130,7 @@ class LaylinesTest(unittest.TestCase):
         cfg = laylines.read_config()[0]
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "c.json"
-            for change in ({"short_overstand_s": 0}, {"short_overstand_s": True}, {"extra": 1}, {"schema_version": "x"}):
+            for change in ({"short_overstand_lengths": 0}, {"short_overstand_lengths": True}, {"extra": 1}, {"schema_version": "x"}):
                 p.write_text(json.dumps({**cfg, **change}))
                 with self.assertRaises(ValueError):
                     laylines.read_config(p)

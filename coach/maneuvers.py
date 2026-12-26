@@ -18,13 +18,14 @@ from statistics import median
 
 from .gate import SEC, build_paths, digest, norm, sub
 from .gate import read_config as read_gate_config
+from .lengths import BL
 from .legs import SCHEMA as LEG_SCHEMA
 from .legs import full_course, iso, write_private
 from .storage_benchmark import load_observations
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "maneuvers-defaults.json"
 SCHEMA = "maneuver-phases-1"
-METHOD = "course-change-phases-3"
+METHOD = "course-change-phases-4"
 PHASES = ("entry", "execution", "recovery")
 USABLE = ("candidate", "ambiguous")
 
@@ -91,6 +92,17 @@ class Courses:
     def mean_speed(self, i, j):
         return (sum(self.speed[k] * (self.t[k + 1] - self.t[k]) for k in range(i, j)) /
                 (self.t[j] - self.t[i]))
+
+    def sailed_from(self, k, metres, way):
+        """The first fix at least `metres` of sailing after fix k, or before it when `way` is -1. None if the run ends first."""
+        far = 0.0
+        while far < metres:
+            edge = k if way > 0 else k - 1
+            if not 0 <= edge < len(self.speed):
+                return None
+            far += self.speed[edge] * (self.t[edge + 1] - self.t[edge]) / SEC
+            k += way
+        return k
 
 
 def supported_runs(path, lo, hi, cfg):
@@ -299,12 +311,12 @@ def narrow_turn(run, turn, bounds, ref, cfg):
     end, side = a + sweep, cfg["minimum_side_deg"] * scale
     if a * end >= 0 or max(abs(a), abs(end)) > cfg["maximum_side_deg"]:
         return False
-    hold, way = cfg["narrow_hold_s"] * SEC, 1 if sweep > 0 else -1
-    lo, hi = run.t[turn["i"]] - hold, run.t[turn["j"]] + hold
-    if lo < max(bounds[0], run.t[0]) or hi > min(bounds[1], run.t[-1]):
+    hold, way = cfg["narrow_hold_lengths"] * BL, 1 if sweep > 0 else -1
+    lo, hi = run.sailed_from(turn["i"], hold, -1), run.sailed_from(turn["j"], hold, 1)
+    if lo is None or hi is None or run.t[lo] < bounds[0] or run.t[hi] > bounds[1]:
         return False
-    weak, strong = sorted((held(run, bisect_left(run.t, lo), turn["i"], ref["axis_deg"], -way, cfg),
-                           held(run, turn["j"], bisect_right(run.t, hi) - 1, ref["axis_deg"], way, cfg)))
+    weak, strong = sorted((held(run, lo, turn["i"], ref["axis_deg"], -way, cfg),
+                           held(run, turn["j"], hi, ref["axis_deg"], way, cfg)))
     return strong >= side and weak >= cfg["narrow_weaker_side_deg"] * scale
 
 

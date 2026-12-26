@@ -30,7 +30,7 @@ python -m unittest discover -s tests
 
 **3. Get the wind and tide ready.** Put these in one folder, here called `weather`:
 
-- every CSV under `hayling-vpp/tractrac/data/WC-Hayling-2026/weather/` (35 files)
+- every CSV under `hayling-vpp/tractrac/data/WC-Hayling-2026/weather/` (36 files)
 - the two `current-*.json` files in `hayling-vpp/analyze-race-v2/data/current/`
 
 ```sh

@@ -17,9 +17,9 @@ SCHEMA = "debrief-1"
 BL = 5.05
 KNOT = 1.94384449
 GROUPS = ("race", "overall")
-TITLES = dict(R="Result", L="Leaders", C="Conditions", E="Errors", H="Habits", P="Polars and targets")
+TITLES = dict(R="Result", L="Leaders", C="Conditions", E="Errors", H="Habits", V="VMG", P="Polars and targets")
 ASKS = dict(R="How did we do?", L="What did the leaders do?", C="What were the wind and tide doing?",
-            E="Where were our mistakes?", H="What do we keep getting wrong?", P="How fast should we sail, at what angle?")
+            E="Where were our mistakes?", H="What do we keep getting wrong?", V="How well did we make ground to the mark?", P="How fast should we sail, at what angle?")
 LONG = 160  # characters; a longer answer is drawn lighter so it stays readable
 COLUMNS = ("Question", "Answer", "How we know", "How sure")
 FILES = {k: k+".json" for k in (

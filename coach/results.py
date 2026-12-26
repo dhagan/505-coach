@@ -211,7 +211,7 @@ def pack_laylines(laylines, boats, cohorts):
                          for x in mine]
     return dict(typical=[dict(leg=t["leg"], cohort=t["cohort"], boats=len(t["boats"]),
                               boats_overstood=t["boats_overstood"]) for t in laylines["typical"]],
-                short_s=laylines["config"]["short_overstand_s"], limitations=laylines["limitations"],
+                short_lengths=laylines["config"]["short_overstand_lengths"], limitations=laylines["limitations"],
                 method=laylines["method"])
 
 

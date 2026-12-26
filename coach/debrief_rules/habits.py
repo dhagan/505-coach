@@ -64,8 +64,8 @@ def support(result):
 
 
 def size(row):
-    """A usual cost in lengths, or in seconds where a leg gave no rate."""
-    return f"{row['seconds']:.0f} s" if row.get("metres") is None else f"{row['metres'] / BL:.0f} BL"
+    """A usual cost in lengths."""
+    return f"{row['metres'] / BL:.0f} BL"
 
 
 def nothing(rows, side, lead):
@@ -96,16 +96,16 @@ def answer(self):
     text, near = (measured(rows, keys, 0).capitalize() + ".", keys) if keys else nothing(rows, 0, "Nothing repeats yet")
     self.put("H1", text, base + test, points(result, near))
 
-    cost = [x for x in r["ranked"] if x["seconds"] is not None]
+    cost = [x for x in r["ranked"] if x["metres"] is not None]
     if cost:
-        top = [x for x in cost if round(x["seconds"]) == round(cost[0]["seconds"])]
+        top = [x for x in cost if round(x["metres"] / BL) == round(cost[0]["metres"] / BL)]
         text = ", level with ".join(x["topic"] for x in top).capitalize() + f": {size(top[0])} in the middle race."
         used = [k for x in top for k in x["measures"]]
     elif keys:
         text, used = "Can't say: what repeats has no loss we can support.", keys
     else:
         text, used = "Nothing repeats, so there is nothing to rank.", []
-        usual = next((c for c in r["usual_costs"] if c["seconds"] is not None and c["seconds"] > 0), None)
+        usual = next((c for c in r["usual_costs"] if c["metres"] is not None and c["metres"] > 0), None)
         if usual:
             text += f" Biggest usual loss: {usual['topic']}, {size(usual)} in the middle race, lost in {usual['lost_in']} of {usual['known']}. Not proven to repeat."
     costs = [dict(artifact=SOURCE, pointer=f"/recurring/usual_costs/{i}") for i in range(len(r["usual_costs"]))]
@@ -113,7 +113,7 @@ def answer(self):
 
     moved = [(i, t) for i, t in enumerate(r["trends"]) if t["status"] == "measured"]
     if moved:
-        self.put("H3", "; ".join(f"{t['topic']}: {abs(t['slope']):.0f} s an event {'worse' if t['slope'] > 0 else 'better'}" if round(t["slope"]) else
+        self.put("H3", "; ".join(f"{t['topic']}: {abs(t['slope']):.0f} BL an event {'worse' if t['slope'] > 0 else 'better'}" if round(t["slope"]) else
                                  f"{t['topic']}: no change" for _, t in moved) + ".",
                  "One point for each event." + price, [dict(artifact=SOURCE, pointer=f"/recurring/trends/{i}") for i, _ in moved])
     else:

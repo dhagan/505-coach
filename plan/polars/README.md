@@ -74,7 +74,7 @@ Bear in mind when reading angles, or port against starboard, over the ground: so
 
 ## Still open for the owner
 
-- The cards use the top 10 finishers. The specification says the leaders are the top 15 in the race and the top 15 overall. The top 10 stays as the headline until the owner decides.
+- The cards use the top 10 finishers. The specification says the leaders are the top 15 in the race and the top 15 overall. The owner chose the top 15 on 25 December 2026, so ours now differ slightly from these reference cards, which stay on the top 10.
 - The two-minute fleet wind may also be better than the shore stations for headers and lifts. Not tested yet.
 
 ## Where to look in Hayling VPP

@@ -18,7 +18,8 @@ def made_race(name, angle=2.0, distance=40.0, speed=5.0, start=30.0):
                    after=[dict(seconds=120, gained_m=0.0)])
               for s, v in [("USA 1", start)] + [(r, 10.0 + i) for i, r in enumerate(RIVALS)]]
     return name, dict(
-        legs=dict(race=name), cohorts=dict(subject="USA 1", overall=[dict(tracker_sail=r) for r in RIVALS]),
+        legs=dict(race=name), places=dict(legs=[dict(leg=n, length_m=505.0) for n in (1, 2)], boat_legs=[
+            dict(sail="USA 1", leg=n, ladder_us=[0, 100_000_000]) for n in (1, 2)]), cohorts=dict(subject="USA 1", overall=[dict(tracker_sail=r) for r in RIVALS]),
         tacks=dict(legs=[dict(leg=1, kind="beat"), dict(leg=2, kind=None)]), start=dict(starts=starts),
         timesplit=dict(boat_legs=[dict(sail="USA 1", leg=n, group="overall", parts=parts) for n in (1, 2)]),
         straightline=dict(boat_legs=[dict(sail=s, leg=1, turns=t) for s, t in [("USA 1", 5)] + [(r, 3) for r in RIVALS]],
@@ -197,7 +198,7 @@ class RecurringTest(unittest.TestCase):
         self.assertEqual(result["recurring"]["mistakes"], ["beat_distance", "beat_speed"])
         self.assertEqual([(r["topic"], r["seconds"]) for r in result["recurring"]["ranked"]], [("sailing between tacks on the beats", 45)])
         rows = self.rows(result)
-        self.assertEqual(rows["H2"]["answer"], "Sailing between tacks on the beats: 45 s in the middle race.")
+        self.assertEqual(rows["H2"]["answer"], "Sailing between tacks on the beats: 45 BL in the middle race.")
         self.assertEqual(rows["H5"]["answer"], "Sailing between tacks on the beats.")
 
     def test_a_trade_is_neither_mistake_nor_strength(self):
@@ -212,7 +213,7 @@ class RecurringTest(unittest.TestCase):
         self.assertEqual(inverted["recurring"]["strengths"], [])
 
     def costs(self, **seconds):
-        return [dict(bucket=b, topic=habits.BUCKETS[b][0], seconds=seconds.get(b)) for b in habits.BUCKETS]
+        return [dict(bucket=b, topic=habits.BUCKETS[b][0], seconds=seconds.get(b), metres=seconds.get(b)) for b in habits.BUCKETS]
 
     def test_missing_and_negative_costs_come_last_without_a_price(self):
         ranked = habits.priced(["rounding", "tack_cost", "gybe_cost", "fade"], self.costs(tacks=9.0, gybes=-2.0))
@@ -222,7 +223,7 @@ class RecurringTest(unittest.TestCase):
     def test_at_most_two_to_practise_with_ties_and_refusals(self):
         races = self.build(distance=40, speed=5)
         original = habits.priced
-        three = [dict(topic=t, seconds=s, bucket=None, measures=["rounding"]) for t, s in (("a", 9.0), ("b", 5.2), ("c", 5.0))]
+        three = [dict(topic=t, seconds=1.0, metres=m, bucket=None, measures=["rounding"]) for t, m in (("a", 90.0), ("b", 52.0), ("c", 50.0))]
         try:
             habits.priced = lambda *_: three
             r = self.look(races)["recurring"]

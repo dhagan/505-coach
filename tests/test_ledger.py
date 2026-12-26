@@ -117,7 +117,8 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(ledger.mistakes(self.group(data)), [])
 
     def test_level_costs_are_both_named(self):
-        g = self.group(made(my_round=(9.0, 9.0)))
+        # Level in lengths, not in seconds: 24 m each.
+        g = self.group(made(my_round=(13.0, 5.0)))
         self.assertEqual([r["kind"] for r in ledger.mistakes(g)], ["roundings", "extra_tacks"])
 
     def test_too_few_leaders_measured_stays_unexplained(self):
