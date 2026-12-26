@@ -10,7 +10,11 @@ Double-click `view.cmd`, or run `python -m coach.viewer --open`. It opens a home
 
 The pages themselves are built separately into `.private/` and are never committed. The home page says when each was built and which branch it came from.
 
-## Building a race
+## Running the analysis
+
+`sh run.sh` runs everything and writes the report. [Runbook](RUNBOOK.md).
+
+## Building one race on Windows
 
 Double-click `race.cmd`, then drag in the folder of boat tracks (one `USA-9252.kml.gz` file per boat) and the viewer's `course.json`. You can also drop the folder on `race.cmd`. It runs every step, says what is missing, and opens the results page. The race then appears on the home page of `view.cmd`.
 

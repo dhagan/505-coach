@@ -1,0 +1,145 @@
+#!/bin/sh
+# The one way to run the analysis. No AI: plain Python and fixed rules. See RUNBOOK.md.
+set -u
+cd "$(dirname "$0")" || exit 1
+
+usage() {
+    cat <<'T'
+Usage: sh run.sh [options] [step ...]
+
+Steps, in this order. With none given, all of them run:
+  weather   get the wind and tide files ready (skipped if already done)
+  build     build each race, twice, so races can be compared
+  check     follow every answer back to its GPS points
+  report    write the summary report and the dashboard
+
+  test      run the project's own tests. Only when asked for
+
+Options:
+  -r "1 10"   only these races
+  -1          one pass instead of two
+  -c FILE     another settings file
+  -o NAME     where to write the report, without .html or .pdf
+  -n          show what would run, and stop
+  -h          this help
+T
+}
+
+CONF=""; ASK_RACES=""; ASK_PASSES=""; ASK_REPORT=""; DRY=no
+while getopts "r:1c:o:nh" opt; do
+    case $opt in
+        r) ASK_RACES=$OPTARG ;;
+        1) ASK_PASSES=1 ;;
+        c) CONF=$OPTARG ;;
+        o) ASK_REPORT=$OPTARG ;;
+        n) DRY=yes ;;
+        h) usage; exit 0 ;;
+        *) usage; exit 2 ;;
+    esac
+done
+shift $((OPTIND - 1))
+STEPS=${*:-"weather build check report"}
+for s in $STEPS; do
+    case $s in weather|build|check|report|test) ;; *) echo "Unknown step: $s"; usage; exit 2 ;; esac
+done
+
+. ./config/run.conf
+if [ -n "$CONF" ]; then
+    [ -f "$CONF" ] || { echo "No settings file at $CONF"; exit 2; }
+    case $CONF in /*) . "$CONF" ;; *) . "./$CONF" ;; esac
+elif [ -f .private/run.conf ]; then
+    CONF=.private/run.conf
+    . ./.private/run.conf
+fi
+RACES=${ASK_RACES:-$RACES}; PASSES=${ASK_PASSES:-$PASSES}; REPORT=${ASK_REPORT:-$REPORT}
+
+if [ -z "$PYTHON" ]; then
+    for p in python3 python py; do "$p" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1 && { PYTHON=$p; break; }; done
+fi
+[ -n "$PYTHON" ] || { echo "Python 3.11 or newer was not found. Install it, or set PYTHON in .private/run.conf."; exit 1; }
+
+fill() { echo "$1" | sed "s/{n}/$2/g"; }
+tracks() { echo "$TRACKS_ROOT/$(fill "$TRACKS_DIR" "$1")"; }
+folder() { echo ".private/races/$(fill "$RACE_NAME" "$1")"; }
+course() { for f in "$TRACKS_ROOT"/$(fill "$COURSE_FILE" "$1"); do [ -f "$f" ] && { echo "$f"; return; }; done; }
+LOGS=.private/logs; FAILED=""
+
+echo "Settings: config/run.conf${CONF:+, then $CONF}"
+echo "Races:    $RACES"
+echo "Steps:    $STEPS"
+echo "Passes:   $PASSES"
+echo "Report:   $REPORT.html"
+for s in $STEPS; do
+    case $s in build|check|report) for n in $RACES; do
+        [ -d "$(tracks "$n")" ] || { echo "No tracks for race $n at $(tracks "$n"). Set TRACKS_ROOT in .private/run.conf."; exit 1; }
+        [ -n "$(course "$n")" ] || { echo "No course file for race $n under $TRACKS_ROOT."; exit 1; }
+    done; break ;; esac
+done
+[ $DRY = yes ] && exit 0
+mkdir -p "$LOGS"
+
+weather() {
+    if [ -d .private/environment ]; then echo "Weather:  already done. Delete .private/environment to do it again."; return; fi
+    rm -rf .private/weather.new; mkdir -p .private/weather.new
+    for d in $WEATHER_DIRS; do
+        [ -d "$d" ] || { echo "Weather:  no folder at $d. The debrief will say what is missing."; continue; }
+        find "$d" -type f \( -name '*.csv' -o -name 'current-*.json' \) -exec cp {} .private/weather.new/ \;
+    done
+    if "$PYTHON" -m coach.environment_batch "$WEATHER_LIST" .private/weather.new .private/environment >"$LOGS/weather.log" 2>&1; then
+        echo "Weather:  done"
+    else
+        rm -rf .private/environment; echo "Weather:  FAILED, see $LOGS/weather.log"; FAILED="$FAILED weather"
+    fi
+    rm -rf .private/weather.new
+}
+
+build() {
+    pass=1
+    while [ "$pass" -le "$PASSES" ]; do
+        for n in $RACES; do
+            if "$PYTHON" -m coach.race "$(tracks "$n")" "$(course "$n")" >"$LOGS/race-$n.log" 2>&1; then
+                echo "Race $n:   pass $pass of $PASSES done. $(grep Took "$LOGS/race-$n.log")"
+            else
+                echo "Race $n:   FAILED, see $LOGS/race-$n.log"; FAILED="$FAILED race-$n"
+            fi
+        done
+        pass=$((pass + 1))
+    done
+}
+
+check() {
+    for n in $RACES; do
+        r=$(folder "$n")
+        "$PYTHON" -m coach.evidence "$r" "$(tracks "$n")" --habits .private/races/habits.json --json "$r/evidence.json" >"$LOGS/check-$n.log" 2>&1
+        if [ $? -eq 0 ] && tail -1 "$LOGS/check-$n.log" | grep -q PASS; then echo "Race $n:   every answer traces back to its GPS points"
+        else echo "Race $n:   CHECK FAILED, see $LOGS/check-$n.log"; FAILED="$FAILED check-$n"; fi
+    done
+}
+
+report() {
+    mkdir -p "$(dirname "$REPORT")"; rm -f "$REPORT.html" "$REPORT.pdf"
+    set --; for n in $RACES; do set -- "$@" "$(folder "$n")" "$(tracks "$n")"; done
+    if "$PYTHON" -m coach.summary "$REPORT.html" "$@" >"$LOGS/report.log" 2>&1; then echo "Report:   $REPORT.html"
+    else echo "Report:   FAILED, see $LOGS/report.log"; FAILED="$FAILED report"; return; fi
+    "$PYTHON" -m coach.status >"$LOGS/status.log" 2>&1 && echo "Dashboard: .private/races/status.html" || FAILED="$FAILED dashboard"
+    [ "$PDF" = no ] && return
+    if [ -z "$CHROME" ]; then
+        for c in google-chrome chromium chromium-browser chrome msedge "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+                 "/c/Program Files/Google/Chrome/Application/chrome.exe" "/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"; do
+            command -v "$c" >/dev/null 2>&1 && { CHROME=$c; break; }
+        done
+    fi
+    [ -n "$CHROME" ] || { echo "PDF:      no browser found. Open the report and print it to PDF."; return; }
+    here=$(pwd -W 2>/dev/null || pwd)
+    case $REPORT in /*) out=$REPORT ;; *) out=$here/$REPORT ;; esac
+    "$CHROME" --headless --disable-gpu ${CHROME_FLAGS:-} --no-pdf-header-footer --print-to-pdf="$out.pdf" "file://$out.html" >"$LOGS/pdf.log" 2>&1
+    [ -s "$REPORT.pdf" ] && echo "PDF:      $REPORT.pdf" || echo "PDF:      not made, see $LOGS/pdf.log. Open the report and print it instead."
+}
+
+for s in weather build check report test; do
+    case " $STEPS " in *" $s "*)
+        if [ $s = test ]; then "$PYTHON" -m unittest discover -s tests || FAILED="$FAILED tests"; else $s; fi ;;
+    esac
+done
+if [ -n "$FAILED" ]; then echo "Finished with problems:$FAILED"; exit 1; fi
+echo "Finished."

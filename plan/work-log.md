@@ -352,3 +352,11 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Hotspots built: `tracks.html` in every race build shows the leaders' tracks over ours with the three biggest gains and losses on each beat and run.
 - All ten races built twice on the final rules; all ten pass the lineage check. Dated folder refreshed.
 - Polars checked again on the final rules, see [reproduction](polars/reproduction.md). Hotspots no longer count the first tenth of leg 1: in a gate start it showed false gains, 56 BL in Race 10. The target card's old "Top 10" heading is corrected.
+
+## 2026-12-27 (Tokyo) - Short report, run script and review
+- Owner asked for a simpler report, which side was favored by leg, a requirements note, an sh-only run script with settings, a runbook, a rule in AGENTS.md, and a review of what is being built.
+- Built `coach/summary.py` (prototype), `run.sh`, `config/run.conf`, `RUNBOOK.md` and `artifacts/2026-12-27/`. AGENTS.md has the new rule.
+- Pathfinder in Race 4 checked again at his request: the published list names USA 9252, and its track stays a median 6 m from the gate boat. He does not remember it. Kept, unless he says otherwise.
+- Verified: `run.sh` ran weather, build and check on Race 10, and the report on all ten. Two reports from the same builds are identical. A full ten-race run through the script has not been done, nor a run on Windows.
+- Checks: 535 tests, OK, 1 skipped.
+- Open: top ten against top 15, and late at 2 against 3 lengths. The full debrief is unchanged.

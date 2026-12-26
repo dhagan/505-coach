@@ -161,3 +161,6 @@ Waiting on the owner: reading the Race 1 debrief line by line (T42.02). Every an
 **Speed:** a race build reads the raw tracks once and saves a checked copy beside the build (`tracks/`, private). Every stage still hashes the original files. Race 1 went from 1 min 52 s to 1 min 29 s on a busy two-core machine, with identical stage files. Vectorizing comes next, if wanted.
 
 Next: go through Race 1 line by line with the owner.
+
+## Checkpoint - 2026-12-27
+Run everything with `sh run.sh`; see [RUNBOOK.md](../RUNBOOK.md). `coach/summary.py` is a prototype of the short report, waiting for the owner. Requirements, sides by leg and the review are in `artifacts/2026-12-27/`. Next: the owner reads one race of the short report, then settle the two conflicts listed in its requirements note.

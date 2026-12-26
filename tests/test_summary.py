@@ -1,0 +1,60 @@
+"""The short report, on made-up numbers."""
+import unittest
+
+from coach import summary
+from coach.lengths import BL
+
+S = 1_000_000
+
+
+def race(ours, theirs, leg=2):
+    """A race with only what the hotspots need: our time and the leaders' over each step of one leg."""
+    r = summary.Race.__new__(summary.Race)
+    clock = lambda took: [sum(took[:n]) * S for n in range(len(took) + 1)]
+    r.me, r.leaders, r.length, r.kinds = "US", ["A", "B", "C"], {leg: 505.0}, {leg: "beat"}
+    r.steps = {("US", leg): clock(ours), **{(s, leg): clock(theirs) for s in "ABC"}}
+    r.d = dict(turncost=dict(turns=[]), laylines=dict(boat_legs=[]), roundings=dict(roundings=[]), straightline=dict(blocks=[]))
+    r.legs = [dict(leg=leg, tenths=r.tenths(leg, BL), start=None, side=None)]
+    return r
+
+
+class SummaryTest(unittest.TestCase):
+    def test_hotspots_are_short_and_never_overlap(self):
+        found = race([14, 14, 14, 14, 14, 10, 7, 10, 10, 10], [10] * 10).hot()
+        # At one length a second: five tenths of 4 lost make a stretch of three and one of two, not one of five.
+        self.assertEqual([(r["first"], r["end"], round(r["bl"])) for r in found], [(0, 3, -12), (3, 5, -8), (6, 7, 3)])
+        self.assertEqual([r["n"] for r in found], [1, 2, 3])
+        self.assertIn("not proven", found[0]["why"])
+
+    def test_too_few_leaders_gives_no_hotspots(self):
+        r = race([14] * 10, [10] * 10)
+        r.leaders = ["A", "B"]
+        self.assertEqual(r.tenths(2, BL), [])
+
+    def test_speed_and_angle_add_up_to_the_gap(self):
+        r = race([10] * 10, [10] * 10)
+        block = lambda sail, speed, angle, made: dict(sail=sail, leg=2, slot=1, side="port", start_us=0, end_us=60 * S, seconds=60.0,
+                                                     speed_mps=speed, angle_deg=angle, progress_mps=made)
+        r.d["straightline"]["blocks"] = [block("US", 3.2, 50.0, 2.05), *(block(s, 3.0, 45.0, 2.12) for s in "ABC")]
+        p = r.pooled(r.matched(2))
+        self.assertAlmostEqual(p["speed_bl"] + p["angle_bl"], p["bl"])
+        self.assertGreater(p["speed_bl"], 0)
+        self.assertLess(p["angle_bl"], 0)
+        self.assertEqual(summary.sailed(p, True), "5\u00b0 lower, 0.4 kn faster")
+        r.d["straightline"]["blocks"][0]["angle_deg"] = 70.0         # not doing the same thing
+        self.assertIsNone(r.pooled(r.matched(2)))
+
+    def test_a_side_is_worth_what_it_was_built_with(self):
+        # Each metre right saves half a second, each place in the regatta costs two.
+        rows = [(x, 1000 - .5 * x + 2 * n, n) for n, x in enumerate((-300, 200, -50, 100, 250, -200, 0, 50, -120, 310, 90, -10))]
+        self.assertAlmostEqual(summary.fit(rows), -.5)
+        self.assertIsNone(summary.fit(rows[:5]))
+
+    def test_words(self):
+        self.assertEqual([summary.ordinal(n) for n in (1, 2, 3, 11, 12, 21, 56)], ["1st", "2nd", "3rd", "11th", "12th", "21st", "56th"])
+        self.assertEqual([summary.signed(v) for v in (3.4, -3.6, .2, None)], ["+3", "\u22124", "0", "n/a"])
+        self.assertEqual([summary.side_of(v) for v in (-60, 0, 60)], ["left", "middle", "right"])
+
+
+if __name__ == "__main__":
+    unittest.main()
