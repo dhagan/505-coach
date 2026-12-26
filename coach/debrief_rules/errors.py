@@ -493,8 +493,8 @@ def overstood(x):
 def roundings(x):
     """Width in, width out and speed out are judged apart: a wide boat may still come out fast."""
     faults, proof, seen, counts, parts = {}, [], [], [], []
-    measures = (("width_in_m", "wide in", lambda a, b: a > x.cfg["wide_in_lengths"] * BL, lambda v: f"{v / BL:.1f} BL"),
-                ("width_out_m", "wide out", lambda a, b: a > x.cfg["wide_out_lengths"] * BL, lambda v: f"{v / BL:.1f} BL"),
+    measures = (("width_in_m", "wide in", lambda a, b: a > max(b, x.cfg["wide_in_lengths"] * BL), lambda v: f"{v / BL:.1f} BL"),
+                ("width_out_m", "wide out", lambda a, b: a > max(b, x.cfg["wide_out_lengths"] * BL), lambda v: f"{v / BL:.1f} BL"),
                 ("speed_out_mps", "slow out", lambda a, b: b - a >= x.cfg["slow_out_share"] * b, lambda v: f"{v * KNOT:.1f} kn"))
     absent = []
     for i, r in x.own("roundings", "roundings"):
@@ -532,7 +532,7 @@ def roundings(x):
     lead = f"Yes, at {len(faults)} of {len(seen)} roundings." if faults else f"No, at none of {len(seen)} roundings."
     if absent:
         parts.append(f"Not everything measured at {join(list(dict.fromkeys(absent)))}.")
-    x.put("E10", " ".join([lead] + parts), f"GPS on the boat and the mark. Wide is over {x.cfg['wide_in_lengths']:g} BL in or {x.cfg['wide_out_lengths']:g} BL out: "
+    x.put("E10", " ".join([lead] + parts), f"GPS on the boat and the mark. Wide is over {x.cfg['wide_in_lengths']:g} BL in or {x.cfg['wide_out_lengths']:g} BL out, and wider than theirs: "
           f"three in four of the regatta's top three were inside that. Slow out is {x.cfg['slow_out_share']:.0%} under theirs (proposed). At least {min(counts)} boats of each group had data at each mark.", unique(proof))
 
 

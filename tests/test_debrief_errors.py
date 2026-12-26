@@ -259,7 +259,8 @@ class MarkTest(Case):
         self.says(self.e10(out=4, lost=6), "Yes", "too close to call")          # under the 2 s it is good to
         self.says(self.e10(wide_out=20), "Yes", "Wide out")
         self.says(self.e10(), "No, at none of 1 roundings.")
-        self.says(self.e10(wide=15.2, group_wide=30), "Yes", "Wide in, 3.0 BL")       # over three lengths, whatever they did
+        self.says(self.e10(wide=15.2, group_wide=10), "Yes", "Wide in, 3.0 BL")
+        self.says(self.e10(wide=15.2, group_wide=30), "No")                    # wide, but they were wider
         self.says(self.e10(wide=15.1), "No")
         self.says(self.e10(out=None), "No", "Not everything measured at Mark 1")
         self.silent(self.e10(wide=None, out=None, wide_out=None), "No rounding of ours")

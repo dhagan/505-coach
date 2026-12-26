@@ -155,4 +155,8 @@ Waiting on the owner: reading the Race 1 debrief line by line (T42.02). Every an
 - **Speed:** most of a build is reading the raw tracks again at each stage, about 4 s each time. Reading them once would save more than a database.
 - **Dashboard:** `python -m coach.status`. **Tutorial:** [docs/debrief-tutorial.md](../docs/debrief-tutorial.md). **Snapshot of today:** `artifacts/2026-12-25/`.
 
+**Other regattas:** the owner wants to load more events one day (25 December). Keep new work free of anything only true at Hayling. Per event: tracks, course files, results, wind stations and tide, the top three that set the limits, and the start rule. Today the limits in `config/` are Hayling's top three, and Chimet is the first choice of station in `coach/targets.py`. A database is not needed until questions run across events; SQLite is the first to try.
+
+**Speed, next:** read and check the raw tracks once, save the result beside the build, and let every stage load that. Measured on Race 1: 2.8 s to read raw, 0.2 to 0.6 s to load a saved copy, same data. Vectorizing comes after, if a stage is still slow.
+
 Next: go through Race 1 line by line with the owner.

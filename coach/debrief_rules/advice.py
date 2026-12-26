@@ -13,7 +13,7 @@ def answer(self):
     asked = [r for i, r in self.result.items() if i[0] == "E" and i not in ("E16", "E17")]
     if named:
         rows = [self.result[FROM.get(k, k.split()[0])] for k in named]
-        text = "\n".join(LINES[k] + (f" ({'; '.join(dict.fromkeys(self.mistakes[k]))})" if self.mistakes[k] else "") for k in named)
+        text = "\n".join(LINES[k] + (f" Where: {'; '.join(dict.fromkeys(self.mistakes[k]))}." if self.mistakes[k] else "") for k in named)
         how = "One fixed line for each mistake found above, in race order. The order does not say which cost most; E16 does."
     elif any(r["evidence"] for r in asked):
         rows, text = asked, "Nothing to fix: none of the questions above found a clear mistake."

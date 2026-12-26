@@ -66,7 +66,7 @@
 | E7 | Were we too low, or pinching? | Angle to the wind against the group, with progress to say if it cost us | `straightline.py` | Built | Low just after a mark needs its own check |
 | E8 | Did we overstand? | Count, time and extra distance past the layline | `laylines.py` | Built | A loss under 6 boat lengths is left out |
 | E9 | Did we come in with extra tacks to do? | Tacks still to make from 300 m, against the group | `topcone.py` | Built |  |
-| E10 | Were we wide in or slow out? | Width in, width out and speed out at each mark, against the group | `roundings.py` | Built | Wide is over 3 boat lengths in, or 2 out |
+| E10 | Were we wide in or slow out? | Width in, width out and speed out at each mark, against the group | `roundings.py` | Built | Wide is over 3 boat lengths in, or 2 out, and wider than theirs |
 | E11 | Did we take the wrong gate? | Whether the other gate mark was worth more | `gatechoice.py` | Built | Rests on an estimated wind direction |
 | E12 | Were we too high or too low? | Angle downwind against the group, with progress | `straightline.py` | Built |  |
 | E13 | Did we gybe too much? | Gybes on each run against the group | `gybes.py` | Built | Over 1 more than theirs is too many |
