@@ -420,6 +420,8 @@ class ResultsTest(unittest.TestCase):
 
     def test_every_question_has_a_real_task_view_and_place_in_the_plan(self):
         backlog, plan = ((ROOT / "plan" / f).read_text(encoding="utf-8") for f in ("tasks.md", "coaching-questions.md"))
+        # The older results workspace still references its archived engineering task IDs.
+        backlog += (ROOT / "plan/tasks-pre-debrief-reconciliation.md").read_text(encoding="utf-8")
         asked = [q for g in self.build()["questions"] for q in g["questions"]]
         self.assertEqual((len(asked), len({q["id"] for q in asked})), (25, 25))
         shown = {v["id"] for v in VIEWS if v["available"]} | {None}
@@ -432,6 +434,7 @@ class ResultsTest(unittest.TestCase):
 
     def test_unavailable_views_name_a_real_task_and_carry_no_numbers(self):
         backlog = (ROOT / "plan/tasks.md").read_text(encoding="utf-8")
+        backlog += (ROOT / "plan/tasks-pre-debrief-reconciliation.md").read_text(encoding="utf-8")
         missing = [v for v in VIEWS if not v["available"]]
         self.assertEqual([v["id"] for v in missing], ["gaps", "wind", "polar", "debrief"])
         for v in missing:

@@ -35,6 +35,13 @@ Current authority: [requirements](requirements.md) and [specification](specifica
 | S6 Polars/targets | P1,P4 | T22 steady blocks, T11 environmental evidence, Hayling fit | T47 |
 | | P2,P3 | T47 model and supported peer matches | T48 |
 
+## Implementation checkpoint — initial private vertical slice
+
+- **In progress:** T38.01–04, T39, T40, T43, T45.01, T47 and T48. This is a prototype, not a completed question ticket.
+- Race 1: 91 original track files processed; 46 rows, 30 provisional Low answers and 16 Not enough data. 932 artifact references resolve; underlying track-point audit and manual judgment remain open. Two report regenerations were byte-identical in JSON and HTML, but two fresh raw-track pipeline runs remain T46.02.
+- All 280 local unit tests passed (40.899 s). No new CI/browser evidence yet. Individual ticket acceptance cases, complete rule coverage and owner gates remain open. Exact old target PDF still missing.
+- Next: finish T38.02 point trace verification and T38.03 cohort handling, add targeted R/E rule tests, then work through T39 and T40. Do not skip to advice or claim validated polar targets.
+
 ## Executable question-level backlog (46 tickets)
 
 Each row is an independently testable implementation ticket, not a claim of completion. The parent task above defines priority and dependency; within a parent, implement measurement → evidence → deterministic wording → tests. Existing metric producers are reused, not rewritten unless evidence demonstrates a defect. Each ticket requires focused synthetic tests, actual Race 1 evidence when available, artifact hash/point interval traceability, a distinct missing-data reason, and separate leader-group coverage when applicable. Status changes only after a commit and recorded test output. The uncommitted prototype is not acceptance evidence.

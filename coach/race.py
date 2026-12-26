@@ -22,7 +22,7 @@ import time
 import webbrowser
 import zlib
 
-from . import habits, races
+from . import debrief, habits, races
 from .fleet_inventory import MANIFEST_FIELDS, make_manifest
 from .pipeline import CURRENT, ROOT, document, execute, inspect, output_path, race_stages, run, text
 
@@ -255,7 +255,7 @@ def build(tracks, course=None, root=ROOT, say=print):
     race = prepare(tracks, course, root)
     folder = race["folder"]
     prepared = time.perf_counter() - clock
-    for name in ("results.html", "race.json"):  # an older page must not pass for this run's
+    for name in ("results.html", "race.json", "debrief.html", "debrief.json"):  # an older page must not pass for this run's
         (folder / name).unlink(missing_ok=True)
     say(f"{race['event']}, {race['race']}: {race['boats']} boats")
     bases = dict(repo=root, inputs=folder / "inputs", fleet=race["tracks"])
@@ -282,6 +282,11 @@ def build(tracks, course=None, root=ROOT, say=print):
     page_clock = time.perf_counter()
     across, unmatched = compare_races(race) if {"cohorts", "legs"} <= ready else (None, None)
     page, problem = build_page(race, stages, ready, root, across)
+    # Read only current artifacts; stale files cannot feed a new debrief.
+    data, hashes = debrief.load(folder, ready)
+    summary = debrief.build(data, hashes)
+    debrief.write_private(folder / "debrief.json", json.dumps(summary, indent=2, allow_nan=False)+"\n")
+    debrief.write_private(folder / "debrief.html", debrief.render(summary))
     replay = output_path(folder, next(s for s in stages if s.name == "replay")) if "replay" in ready else None
     missing = [f"{s.title}: {explain(states[s.name])}" for s in stages
                if s.name in states and states[s.name]["manifest"] and s.name not in ready]
@@ -303,7 +308,7 @@ def build(tracks, course=None, root=ROOT, say=print):
                      seconds=(states[s.name]["manifest"] or {}).get("duration_s"), reason=None if s.name in ready else
                      explain(states[s.name]) or "an earlier step or an input is missing")
                 for s in stages if s.name in states],
-        page=page.name if page else None, replay=replay.name if replay else None, course_pinned=race["pinned"],
+        debrief="debrief.html", page=page.name if page else None, replay=replay.name if replay else None, course_pinned=race["pinned"],
         boats=race["boats"], track_bytes=race["track_bytes"], notes=race["notes"] + cohorts.get("notes", []) + unknown,
         missing=missing, computer=dict(system=platform.platform(), processor=platform.processor(),
                                        cores=os.cpu_count(), python=platform.python_version()))
@@ -322,6 +327,8 @@ def report(record, shown, say=print):
             say(f"  - {line}")
     minutes, seconds = divmod(round(record["total_s"]), 60)
     say(f"\nTook {minutes} min {seconds} s.")
+    if record.get("debrief"):
+        say(f"Debrief: {record['debrief']} (in the race output folder)")
     if record["page"]:
         say(f"Results page: {shown}")
     elif shown:
