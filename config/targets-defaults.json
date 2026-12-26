@@ -1,0 +1,22 @@
+{
+  "schema_version": "targets-config-1",
+  "wind_bands_kn": [6, 9, 12, 15, 18, 21, 24],
+  "wind_band_half_width_kn": 1.5,
+  "maximum_station_gap_s": 180,
+  "beat_angle_deg": [40, 75],
+  "run_angle_deg": [110, 175],
+  "angle_step_deg": 2,
+  "minimum_boats": 3,
+  "minimum_linked_angles": 3,
+  "minimum_peers": 3,
+  "minimum_event_races": 3,
+  "minimum_holdout_races": 2,
+  "optimum_flat_kn": 0.1,
+  "optimum_drift_deg": 3,
+  "minimum_angle_skill": 0.05,
+  "minimum_tacks": 3,
+  "minimum_gap_in_errors": 2,
+  "minimum_wind_share": 0.25,
+  "groups_agree_deg": 2,
+  "groups_agree_kn": 0.3
+}
