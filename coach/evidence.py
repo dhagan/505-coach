@@ -30,7 +30,7 @@ from .storage_benchmark import micros
 SCHEMA = "evidence-check-1"
 STATES = ("traced", "fleet", "published", "across", "station", "incomplete", "broken")
 # Lists with one row for the whole fleet on a leg. They name no boat, so they rest on the files they were made from.
-FLEET = re.compile(r"/(?:legs|gates)/\d+(?:/|$)")
+FLEET = re.compile(r"/(?:legs|gates|beats)/\d+(?:/|$)")
 SPANS = (("start_us", "end_us"), ("entry_us", "mark_us"), ("window_us", None))
 POINTS = ("utc_us", "crossed_us", "return_us", "approach_us")
 MADE_FROM = {"event_graph": "legs", "inventory": "fleet_inventory"}
@@ -424,7 +424,7 @@ def main(argv=None):
     report = json.loads(Path(a.report).read_text(encoding="utf-8")) if a.report else debrief.build(data, hashes)
     result = check(report, Tracer(data, hashes, json.loads(raw), hashlib.sha256(raw).hexdigest(), a.tracks, a.habits))
     if a.json:
-        write_private(a.json, json.dumps(dict(result, fields=fields(data)), indent=2, allow_nan=False) + "\n")
+        write_private(a.json, json.dumps(dict(result, debrief=report.get("artifact_hashes"), fields=fields(data)), indent=2, allow_nan=False) + "\n")
     print("\n".join(summary(result)))
     return int(not result["passed"])
 

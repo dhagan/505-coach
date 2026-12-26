@@ -332,4 +332,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner decisions: gains and losses in boat lengths; lineage is needed; the Hayling targets and their wind are the reference; no tide correction in the debrief.
 - Corrected along the way: "lower on the beats and higher on the runs in 8 of 9 races" no longer counts as a habit once inverted Race 9 is left out. Overstanding is not the costliest mistake in Race 9, because the leaders overstood about as much.
 - Real tracks were processed in the owner's cloud session at his direction. Nothing private was committed.
-- Checks: 503 tests, OK, 1 skipped. Race 1 lineage passes. All nine buildable races built; lineage on the other eight is being checked.
+- Checks: 503 tests, OK, 1 skipped. Race 1 lineage passes. All nine buildable races built, and later the same evening all nine passed the lineage check.

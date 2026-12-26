@@ -1,6 +1,8 @@
 # 505 Coach
 
-Fleet GPS-based sailing coaching. Incremental one-race prototype authorized; validation is in progress. The private development branch has verified ingestion and fleet reconciliation tests and private fleet inspection; no full race analytics or deployment yet.
+Fleet GPS-based sailing coaching. After a race it answers 46 questions for the crew: what worked, what didn't, and how do we fix it. No AI runs in it. Nine Hayling races build; no answer has been reviewed by the owner yet, and nothing is deployed.
+
+**Start here:** [tutorial, from tracks to a debrief](docs/debrief-tutorial.md) · [requirements](plan/requirements.md) · [handoff](plan/handoff.md) · dated snapshots in [artifacts](artifacts)
 
 ## See it running
 

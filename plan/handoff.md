@@ -141,13 +141,15 @@ Planning commit `aff1e63ce57ef006cc7357eea74064700afa57f5` preceded this impleme
 Branch `debrief-build/claude`, continued from `debrief-interview/chatgpt` at `71b89fb`. That branch and the Claude interview branch are unchanged. `main` holds the interview branch (`2f1858e`); none of the debrief code is in `main`.
 
 - **Debrief:** one file per section in `coach/debrief_rules/`. Race 1 answers 42 of 46 questions, all marked Low. Not answered: C2 and C3 (shore stations), E17 (advice needs the owner's wording), H3 (one event only).
-- **Lineage:** `python -m coach.evidence RACE TRACKS --habits HABITS` follows every answer to its track points. Race 1 passes: 968 links, 927 to track points, the rest to published results, stations, whole-fleet rows or the comparison across races.
+- **Lineage:** `python -m coach.evidence RACE TRACKS --habits HABITS` follows every answer to its track points. All nine races pass. Race 1 has 968 links, 926 to track points, the rest to published results, stations, whole-fleet rows or the comparison across races.
 - **Lengths:** gains and losses are in boat lengths through `coach/lengths.py`. R1 also shows time.
 - **Targets:** the owner's Hayling method, reproduced exactly from his own track steps. Over the ground in the debrief; tide removed on the separate target card only. Standing note: [plan/polars](polars/README.md).
 - **Light-wind gybes:** fixed, see [evidence](validation/light-wind-gybes.md). **Overstanding:** charged at most twice what was sailed past the line.
 - **Build:** `python -m coach.race TRACKS COURSE --environment FOLDER`. Wind and tide files come from `coach.environment_batch`. Race 6 cannot be built: its course file has the wrong start time.
-- **Tests:** 503 run, OK, 1 skipped, then two small home-page changes with the viewer tests rerun.
+- **Tests:** full suite passes, see the work log for counts.
 
-Waiting on the owner: what earns High, Medium or Low (T42); advice wording (E17); the proposed limits in `config/`; whether USA 9252 was pathfinder in Race 4; how long a side must be held to count as a gybe (24 s now); the proposed VMG section. Every answer still needs his review, so no ticket is marked done and `plan/tasks.md` is unchanged.
+Waiting on the owner: what earns High, Medium or Low (T42); advice wording (E17); the proposed limits in `config/`; whether USA 9252 was pathfinder in Race 4; how long a side must be held to count as a gybe (24 s now); the proposed VMG section. Every answer still needs his review, so tickets say "Built, owner review", not done.
 
-Next: check lineage on the other eight races, then go through Race 1 line by line with the owner.
+- **Dashboard:** `python -m coach.status`. **Tutorial:** [docs/debrief-tutorial.md](../docs/debrief-tutorial.md). **Snapshot of today:** `artifacts/2026-12-25/`.
+
+Next: go through Race 1 line by line with the owner.

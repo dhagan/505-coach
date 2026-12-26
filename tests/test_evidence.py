@@ -175,6 +175,14 @@ class EvidenceTest(unittest.TestCase):
         self.assertIn("not in the event graph", self.follow("courseside", "/legs/0", courseside=made(9), legs=self.graph(.6))[1])
         self.assertEqual(self.follow("courseside", "/legs/0", courseside=dict(made(1), provenance={}), legs=self.graph(.6))[0], "incomplete")
 
+    def test_a_beat_in_the_conditions_rests_on_its_files(self):
+        beats = dict(beats=[dict(leg=1, turned_deg=5)])
+        self.assertEqual(self.follow("conditions", "/beats/0", conditions=beats, legs=self.graph(.6))[0], "fleet")
+
+    def test_a_beat_in_the_conditions_rests_on_its_files(self):
+        beats = dict(beats=[dict(leg=1, turned_deg=5)])
+        self.assertEqual(self.follow("conditions", "/beats/0", conditions=beats, legs=self.graph(.6))[0], "fleet")
+
     def test_comparisons_are_followed_block_by_block(self):
         block = dict(sail="USA 1", source_id=self.ours, start_us=us(0), end_us=us(30), ordinals=[0, 3])
         ask = lambda rows, use: self.follow("straightline", "/comparisons/0", straightline=dict(

@@ -350,7 +350,7 @@ def build(tracks, course=None, root=ROOT, say=print, environment=None):
     race = prepare(tracks, course, root)
     folder = race["folder"]
     prepared = time.perf_counter() - clock
-    for name in ("results.html", "race.json", "debrief.html", "debrief.json"):  # an older page must not pass for this run's
+    for name in ("results.html", "race.json", "debrief.html", "debrief.json", "evidence.json"):  # an older page must not pass for this run's
         (folder / name).unlink(missing_ok=True)
     say(f"{race['event']}, {race['race']}: {race['boats']} boats")
     bases = dict(repo=root, inputs=folder / "inputs", fleet=race["tracks"])
