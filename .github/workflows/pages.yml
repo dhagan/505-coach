@@ -22,3 +22,5 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - name: Build the pages and check them in a browser
         run: python tests/pages_browser_check.py --keep "$RUNNER_TEMP/site"
+      - name: Check the debrief on a phone, a desktop and paper
+        run: python tests/debrief_browser_check.py --keep "$RUNNER_TEMP/debrief"
