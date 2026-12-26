@@ -134,7 +134,7 @@ def samples(straightline, cohorts, reports, race, group, subject_only=False, cfg
         wind, band = block_wind(b, reports, cfg)
         if band is None or not lo <= b["angle_deg"] <= hi:
             continue
-        out.append(dict(race=race, sail=b["sail"], leg=b["leg"], tack=b["tack"], side=b["side"], kind=kind,
+        out.append(dict(race=race, sail=b["sail"], source_id=b.get("source_id"), leg=b["leg"], tack=b["tack"], side=b["side"], kind=kind,
                         wind_band_kn=band, angle_deg=b["angle_deg"], bin_deg=round(b["angle_deg"] / step) * step,
                         speed_kn=b["speed_mps"] * KNOT, seconds=b["seconds"], block=i, ordinals=b["ordinals"],
                         start_us=b["start_us"], end_us=b["end_us"],
@@ -313,10 +313,12 @@ def optimum(ss, curves, held, cfg=CFG):
     return dict(status="not_established" if reason else "provisional", reason=reason, peak=p)
 
 
-def evaluate(samples, cfg=CFG, scope="event"):
-    bins = defaultdict(list)
-    for s in samples:
+def evaluate(samples, cfg=CFG, scope="event", first=0):
+    """first: where these samples start in the group's sample list, so each band can point into it."""
+    bins, indexes = defaultdict(list), defaultdict(list)
+    for i, s in enumerate(samples, first):
         bins[s["wind_band_kn"], s["kind"], s["side"]].append(s)
+        indexes[s["wind_band_kn"], s["kind"], s["side"]].append(i)
     out = []
     for (band, kind, side), ss in sorted(bins.items()):
         curves = curve(ss, cfg)
@@ -350,7 +352,7 @@ def evaluate(samples, cfg=CFG, scope="event"):
             days=len({s["day"] for s in ss if "day" in s}), blocks=len(ss),
             minutes=sum(s.get("seconds", 0) for s in ss) / 60, holdouts=held, holdout_blocks=by_race["blocks"],
             holdout_mae_kn=by_race["mae_kn"], target_status=status, reason=reason, optimum=best,
-            optimum_status=best["status"], angle_helps=angle_helps(by_race, cfg)))
+            optimum_status=best["status"], sample_indexes=indexes[band, kind, side], angle_helps=angle_helps(by_race, cfg)))
     return out
 
 
@@ -405,7 +407,7 @@ def matches(straightline, cohorts, reports, race, group, cfg=CFG):
                           for v in rivals.values())
         progress, kind = b["progress_mps"] - usual("progress_mps"), kinds[subject, b["leg"]]
         lo, hi = cfg[f"{kind}_angle_deg"]
-        out.append(dict(race=race, leg=b["leg"], kind=kind, side=b["side"], steady=lo <= b["angle_deg"] <= hi, tack=b["tack"],
+        out.append(dict(race=race, sail=b["sail"], source_id=b.get("source_id"), leg=b["leg"], kind=kind, side=b["side"], steady=lo <= b["angle_deg"] <= hi, tack=b["tack"],
                         slot=b["slot"], start_us=b["start_us"], end_us=b["end_us"], seconds=b["seconds"], block=i,
                         ordinals=b["ordinals"], wind_band_kn=block_wind(b, reports, cfg)[1], boats=sorted(rivals),
                         leader_blocks=sorted(j for v in rivals.values() for j, _ in v),
@@ -552,10 +554,11 @@ def build(events, reports, stations=None, currents=None, cfg=CFG):
         by_race = {race: samples(s, c, reports, race, group, cfg=cfg) for race, s, c, _ in events}
         data = [x for race, *_ in events for x in by_race[race]]
         own = {race: samples(s, c, reports, race, group, True, cfg) for race, s, c, _ in events}
-        bands, races, every = evaluate(data, cfg), {}, []
+        bands, races, every, first = evaluate(data, cfg), {}, [], 0
         for race, s, c, _ in events:
             found, info = matches(s, c, reports, race, group, cfg)
-            local = evaluate(by_race[race], cfg, "race")
+            local = evaluate(by_race[race], cfg, "race", first)
+            first += len(by_race[race])
             races[race] = dict(membership=membership(c, group), bands=local, summary=summary(local),
                                own=own_against(own[race], bands), matches=[len(every), len(every) + len(found)],
                                match_summary=match_summary(found, cfg), off_angle=off_angle(found), **info)
@@ -576,7 +579,10 @@ def build(events, reports, stations=None, currents=None, cfg=CFG):
 
 
 def for_race(result, race):
-    """The event's targets with one race's own detail: what a race folder needs, without every sample."""
+    """The event's targets with one race's own detail: what a race folder needs.
+
+    Every sample stays, because the event bands point at samples from all the races.
+    """
     if race not in result["races"]:
         raise ValueError(f"{race} is not in these targets")
     groups = {}
@@ -586,7 +592,7 @@ def for_race(result, race):
         one["matches"] = [0, b - a]
         groups[name] = dict({k: g[k] for k in ("bands", "summary", "own", "tide_check")}, races={race: one},
                             membership={r: v["membership"] for r, v in g["races"].items()},
-                            matches=g["matches"][a:b], samples=[s for s in g["samples"] if s["race"] == race])
+                            matches=g["matches"][a:b], samples=g["samples"])
     return dict(result, race=race, groups=groups, race_wind={race: result["race_wind"][race]})
 
 
@@ -630,7 +636,10 @@ def main():
     if a.per_race:
         event = hashlib.sha256(Path(a.output).read_bytes()).hexdigest()
         for f in folders:
-            write(Path(a.per_race) / f.name / "targets.json", dict(for_race(result, f.name), event_targets_sha256=event))
+            own = result["provenance"]["races"][f.name]
+            made = dict(result["provenance"], straightline_sha256=own["straightline.json"], cohorts_sha256=own["cohorts.json"])
+            write(Path(a.per_race) / f.name / "targets.json",
+                  dict(for_race(result, f.name), event_targets_sha256=event, provenance=made))
 
 
 if __name__ == "__main__":
