@@ -13,7 +13,7 @@
   "minimum_side_deg": 15,
   "maximum_side_deg": 90,
   "full_limits_separation_deg": 75,
-  "narrow_hold_s": 24,
+  "narrow_hold_lengths": 10,
   "narrow_held_share": 0.8,
   "narrow_weaker_side_deg": 5,
   "loop_rotation_deg": 270,

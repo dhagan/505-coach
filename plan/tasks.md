@@ -40,7 +40,7 @@ Current authority: [requirements](requirements.md) and [specification](specifica
 
 - **Built, waiting for the owner's review:** all 49 questions.
 - **Not answered in Race 1:** C2 and C3 (shore stations cannot tell), H3 (needs more events).
-- **Lineage:** all nine races pass, every answer followed to its source.
+- **Lineage:** all ten races pass, every answer followed to its source.
 - "Built" is not "accepted". No question is accepted until the owner has read its Race 1 answer (T42.02).
 - **Next:** go through Race 1 line by line with the owner (T42.02).
 

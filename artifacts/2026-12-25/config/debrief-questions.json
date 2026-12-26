@@ -170,6 +170,18 @@
       "question": "What should we practice next?"
     },
     {
+      "id": "V1",
+      "question": "How was our VMG upwind against the leaders?"
+    },
+    {
+      "id": "V2",
+      "question": "How was our VMG downwind against the leaders?"
+    },
+    {
+      "id": "V3",
+      "question": "Was the gap speed or angle?"
+    },
+    {
       "id": "P1",
       "question": "What are the leading fleet's target speed, sailing angle and VMG for the wind, upwind and downwind?"
     },

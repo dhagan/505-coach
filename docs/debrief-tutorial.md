@@ -36,7 +36,7 @@ Everything lands in `.private/races/hayling-2026-race-1/`. Open `debrief.html`, 
 
 Question E15: *Did we have any slow tacks or gybes?*
 
-> Yes, 1: gybe 1 on leg 5 cost 9.4 BL; our others usually cost 3.8.
+> Yes, 1: gybe 1 on leg 5, 55% in, 1422 m to the mark, cost 9.4 BL; our others usually cost 3.8.
 
 1. **Open "Evidence" under the answer.** It lists files and row numbers. One is `turncost.json#/turns/938`.
 2. **Open that row.** It says: a gybe on leg 5, from 13:09:01 to 13:09:10, 47.6 m lost. A boat length is 5.05 m, so that is 9.4 boat lengths.
@@ -55,27 +55,26 @@ It ends with PASS or FAIL. It proves that each answer rests on real rows and rea
 
 ## 3. Change one rule
 
-*Too many tacks* means at least one more than the leaders. That limit is a proposal, in `config/debrief-errors-defaults.json`:
+*Too many gybes* means more than one over the leaders, because that is how much the regatta's top three usually differed. The limit is in `config/debrief-errors-defaults.json`:
 
 ```json
-"extra_turns": 1
+"extra_gybes": 1
 ```
 
-Change it to 3, save, and write the debrief again under a new name. This does not rebuild the race:
+Change it to 2, save, and write the debrief again under a new name. This does not rebuild the race:
 
 ```sh
 python -m coach.debrief .private/races/hayling-2026-race-1 .private/try.html --habits .private/races/hayling-2026-race-1/habits.json
 ```
 
-Three answers change, and nothing else:
+Two answers change, and nothing else:
 
-| | With 1 | With 3 |
+| | With 1 | With 2 |
 |---|---|---|
-| E5 Did we tack too much? | Yes on leg 4 | The groups disagree on leg 4 |
-| E9 Did we come in with extra tacks to do? | Yes | About the same |
 | E13 Did we gybe too much? | Yes on leg 3 | About the same |
+| E17 How do we fix it? | Has the line about gybing too much | That line is gone |
 
-We sailed the same race. Only the word "too much" moved. **Put it back to 1 when you are done.**
+We sailed the same race. Only the word "too much" moved. **Put it back to 1 when you are done.** Where each limit comes from is in [top-three-limits.md](../plan/validation/top-three-limits.md).
 
 Some settings are used earlier, while the race is being measured. Those need `coach.race` again, and it reruns only the parts that depend on them.
 
@@ -86,6 +85,8 @@ python -m coach.status
 ```
 
 This writes the dashboard, `.private/races/status.html`: which races have a debrief, which questions get an answer, whether each race passes the lineage check, and the state of every task. It reads the files each time, so run it again after a build. It is also on the home page as "Where we are".
+
+**Tracks and hotspots** is linked from the debrief: the leaders' tracks over ours, with dots where we gained or lost most.
 
 There is also a developer dashboard, for one race's calculation stages: `python -m coach.dashboard`.
 

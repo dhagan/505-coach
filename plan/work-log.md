@@ -350,3 +350,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - A race build now reads the raw tracks once. Race 6 builds for the first time, on the start from the gate boat: 47 of 49 answered, lineage passes.
 - Tested whether the fleet's relative speeds can say which side had more wind. They cannot: port and starboard tack disagree. [Evidence](validation/wind-by-side.md). C3 stays unanswered.
 - Hotspots built: `tracks.html` in every race build shows the leaders' tracks over ours with the three biggest gains and losses on each beat and run.
+- All ten races built twice on the final rules; all ten pass the lineage check. Dated folder refreshed.

@@ -58,7 +58,7 @@ The product uses 505 Coach's own legs and turns, so the steps going in are not t
 
 ## Top 10 against the two top-15 groups
 
-The card stays on the top 10. Over the ground, the race top 15 is within 0.5° and 0.1 kn upwind, and within 2.5° and 0.2 kn downwind. The overall top 15 is within 1.5° and 0.1 kn upwind, and within 3° and 0.3 kn downwind.
+This comparison was made on the top 10. The owner then chose the top 15, and the card now uses that. Set `leaders` to 10 in `config/targets-defaults.json` to repeat it. Over the ground, the race top 15 is within 0.5° and 0.1 kn upwind, and within 2.5° and 0.2 kn downwind. The overall top 15 is within 1.5° and 0.1 kn upwind, and within 3° and 0.3 kn downwind.
 
 ## How well it holds up
 

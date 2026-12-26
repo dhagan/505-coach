@@ -1,0 +1,25 @@
+{
+  "schema_version": "debrief-advice-1",
+  "approved_by_owner": "2026-12-25",
+  "advice": {
+    "late": "Late start: be within two lengths of the PIN as you cross. Set up earlier.",
+    "slow_start": "Slow through the gate: start the run-in sooner so you cross at full speed.",
+    "rolled": "Rolled: leave a gap below you and spend it on speed in the first minute.",
+    "early_tack": "Tacked away early: hold your lane off the line. Tack for clear air only once you can cross.",
+    "E4": "Sailed the headers: on a header that lasts, tack. On a lift, keep going.",
+    "E5": "Tacked too much: pick the long tack first and make each tack earn its cost.",
+    "E6": "Banged a corner: come back towards the middle while you still have a tack to choose.",
+    "E7 too low": "Too low upwind: height is going. Sheet on and bring it up until speed starts to drop.",
+    "E7 pinching": "Pinching: speed is going. Foot until the boat is moving again, then bring it up.",
+    "E8": "Overstood: tack a little under the layline and leave room for a last lift.",
+    "E9": "Extra tacks near the mark: sort out your last two tacks before the top of the cone.",
+    "E10": "Wide in or slow out: in wide enough to come out tight, with pole and sheets done before the mark.",
+    "E11": "Wrong gate: pick the nearer gate mark unless you need the other side.",
+    "E12 too high": "Too high downwind: you're sailing extra distance. Soak down once you have speed.",
+    "E12 too low": "Too low downwind: bring it up for speed first, then go down with it.",
+    "E13": "Gybed too much: choose the side before the top mark and gybe once.",
+    "E14": "Wrong side of the run: look for the pressure from the top mark, before the pole goes up.",
+    "slow_tack": "Slow tacks: practise tacks in pairs. Out of each one, speed first, then height.",
+    "slow_gybe": "Slow gybes: practise gybes at full speed. Go in fast and don't come out too high."
+  }
+}

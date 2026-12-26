@@ -1,6 +1,6 @@
 # 505 Coach
 
-Fleet GPS-based sailing coaching. After a race it answers 46 questions for the crew: what worked, what didn't, and how do we fix it. No AI runs in it. Nine Hayling races build; no answer has been reviewed by the owner yet, and nothing is deployed.
+Fleet GPS-based sailing coaching. After a race it answers 49 questions for the crew: what worked, what didn't, and how do we fix it. No AI runs in it. All ten Hayling races build; no answer has been reviewed by the owner yet, and nothing is deployed.
 
 **Start here:** [tutorial, from tracks to a debrief](docs/debrief-tutorial.md) · [requirements](plan/requirements.md) · [handoff](plan/handoff.md) · dated snapshots in [artifacts](artifacts)
 

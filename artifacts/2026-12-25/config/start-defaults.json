@@ -6,5 +6,14 @@
   "minimum_neighbours": 3,
   "settle_s": 15,
   "speed_window_s": 10,
-  "minimum_group": 3
+  "minimum_group": 3,
+  "shadow_lengths": 6,
+  "shadow_side_lengths": 1,
+  "shadow_spread": 0.15,
+  "shadow_tilt_deg": 15,
+  "backwind_lengths": 3,
+  "bad_air_lengths": 5,
+  "bad_air_from_s": 120,
+  "bad_air_look_s": 300,
+  "tack_away_lengths": 10
 }
