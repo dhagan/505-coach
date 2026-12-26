@@ -38,6 +38,7 @@ On Windows, run these in Git Bash, which comes with Git for Windows. That has no
 | Command | What it does |
 |---|---|
 | `sh run.sh -r "1 10"` | Only races 1 and 10. The report then covers only those two |
+| `sh run.sh -b "USA 9266" report` | The short report for another boat, from races already built. Takes under a minute. It goes in `.private/reports/usa-9266.pdf`. The full debrief is only for our boat |
 | `sh run.sh -1` | One pass, for a quick look. Habits and event targets may be out of date |
 | `sh run.sh report` | Only the report, from races already built. Any steps can be named: `weather build check report` |
 | `sh run.sh -c my.conf` | Another settings file, used instead of `.private/run.conf` |
@@ -52,6 +53,7 @@ Defaults are in `config/run.conf`, with a note on each. `.private/run.conf` wins
 | Setting | Meaning |
 |---|---|
 | `TRACKS_ROOT`, `TRACKS_DIR`, `COURSE_FILE` | Where the tracks and courses are. `{n}` is the race number |
+| `BOAT` | Whose short report. Empty is our own boat |
 | `RACES`, `RACE_NAME` | Which races, and the name each one is built under |
 | `WEATHER_DIRS`, `WEATHER_LIST` | Wind and tide files, and the list that says which copies are right |
 | `PASSES` | 2 lets every race see all the others |

@@ -43,6 +43,13 @@ class RunScriptTest(unittest.TestCase):
             self.assertIn("Passes:   1", text)
             self.assertIn("Steps:    build", text)
 
+    def test_another_boat_is_kept_apart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, text = self.run_it("-n", "-c", self.settings(Path(tmp)), "-b", "USA 1")
+            self.assertEqual(code, 0, text)
+            self.assertIn("Boat:     USA 1\n", text)
+            self.assertIn(".private/reports/usa-1.html", text)
+
     def test_missing_tracks_stop_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             code, text = self.run_it("-n", "-c", self.settings(Path(tmp)), "-r", "3")

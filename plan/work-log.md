@@ -361,3 +361,5 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Checks: 535 tests, OK, 1 skipped.
 - Open: top ten against top 15, and late at 2 against 3 lengths. The full debrief is unchanged.
 - Owner asked for the regatta summary at the end of the PDF, and for the PDF in the dated folder. Both done.
+- Owner asked for a report for Mike Holt (USA 9266). Added `-b` to `run.sh` and `--boat` to `coach/summary.py`. A full rebuild of Races 1 and 2 for his boat gave the same report as using the races already built, so nothing needs rebuilding for another boat.
+- Races without a clear mark time now say so on the map page instead of stopping the report (USA 9266, Race 9, second beat).

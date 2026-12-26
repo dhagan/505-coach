@@ -68,11 +68,13 @@ def fit(rows):
 
 
 class Race:
-    def __init__(self, folder, tracks=None):
+    def __init__(self, folder, tracks=None, boat=None):
         self.folder = Path(folder)
         self.d = {n: json.loads((self.folder / f"{n}.json").read_text(encoding="utf-8")) for n in FILES}
         d, c = self.d, self.d["cohorts"]
-        self.me, self.name = c["subject"], d["places"]["race"]
+        self.me, self.name = boat or c["subject"], d["places"]["race"]
+        if self.me not in {n["sail"] for n in d["legs"]["nodes"] if n["type"] == "boat"}:
+            raise SystemExit(f"No track for {self.me} in {self.name}")
         rank = lambda m: m.get("race_rank") or m.get("gps_finish") or 999
         self.finish = {m["tracker_sail"]: rank(m) for m in [*c["results"], *c["race"]] if m.get("tracker_sail")}
         self.standing = {m["tracker_sail"]: m.get("overall_rank") for m in c["results"] if m.get("tracker_sail")}
@@ -394,7 +396,7 @@ def paid_words(s):
 
 
 def summary(race):
-    out = [f'<section class="page"><h1>{escape(race.name)}: {ordinal(race.finish.get(race.me))}</h1><p class="lead">{headline(race)}</p>']
+    out = [f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: {ordinal(race.finish.get(race.me))}</h1><p class="lead">{headline(race)}</p>']
     b = race.begin()
     if race.pathfinder:
         out.append("<p><b>Start:</b> you were the pathfinder, so there is no start to judge.</p>")
@@ -443,6 +445,9 @@ def panels(race):
         if l["kind"] == "reach":
             continue
         k, a, b = l["leg"], race.at(race.me, l["leg"] - 1), race.at(race.me, l["leg"])
+        if b is None or (a is None and k > 1):
+            out.append(f'<figure><figcaption><b>{l["title"]}</b> to {escape(l["mark"])}.</figcaption><p class="soft">No map: the GPS does not show when you passed a mark on this leg.</p></figure>')
+            continue
         steps = race.steps.get((race.me, k))
         a = a if a is not None else race.d["start"]["opening_us"]
         begin = boats[race.me].at(a)[0] if k == 1 else middle([marks[m] for m in race.controls[k - 1] if m in marks], a)
@@ -515,7 +520,7 @@ def map_page(race):
                 cells += [f"{sailed(p, l['kind'] == 'beat').capitalize()} <span class=soft>({p['minutes']:.0f} min)</span>", num(p["bl"])] if p and p["minutes"] >= 2 else [
                     '<span class="soft">Too little to compare</span>', '<td class="n soft">\u2013</td>']
             rows.append([l["title"], *cells])
-    out = [f'<section class="page"><h1>{escape(race.name)}: hotspots</h1><p class="soft">Thick <span class="gt">green</span> is where you gained, thick <span class="lt">red</span> where you lost. '
+    out = [f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: hotspots</h1><p class="soft">Thick <span class="gt">green</span> is where you gained, thick <span class="lt">red</span> where you lost. '
            "Numbers match the page before. Grey is the race's top ten, darker if also top ten overall. Small dots are your tacks and gybes. The next mark is at the top.</p>",
            f'<div class="maps">{panels(race)}</div>']
     if rows:
@@ -612,10 +617,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("output")
     p.add_argument("pairs", nargs="+", help="a built race folder and its tracks folder, for each race")
+    p.add_argument("--boat", help="another boat, by sail number. Every race is built for the whole fleet, so nothing has to be rebuilt")
     a = p.parse_args()
     if len(a.pairs) % 2:
         p.error("give a tracks folder for each race folder")
-    write_private(Path(a.output), render([Race(f, t) for f, t in zip(a.pairs[::2], a.pairs[1::2])]))
+    write_private(Path(a.output), render([Race(f, t, a.boat) for f, t in zip(a.pairs[::2], a.pairs[1::2])]))
 
 
 if __name__ == "__main__":

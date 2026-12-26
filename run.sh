@@ -16,6 +16,7 @@ Steps, in this order. With none given, all of them run:
   test      run the project's own tests. Only when asked for
 
 Options:
+  -b "USA 1"  the report for another boat. If the races are built, add "report": it takes seconds
   -r "1 10"   only these races
   -1          one pass instead of two
   -c FILE     another settings file
@@ -25,9 +26,10 @@ Options:
 T
 }
 
-CONF=""; ASK_RACES=""; ASK_PASSES=""; ASK_REPORT=""; DRY=no
-while getopts "r:1c:o:nh" opt; do
+CONF=""; ASK_BOAT=""; ASK_RACES=""; ASK_PASSES=""; ASK_REPORT=""; DRY=no
+while getopts "b:r:1c:o:nh" opt; do
     case $opt in
+        b) ASK_BOAT=$OPTARG ;;
         r) ASK_RACES=$OPTARG ;;
         1) ASK_PASSES=1 ;;
         c) CONF=$OPTARG ;;
@@ -51,6 +53,8 @@ elif [ -f .private/run.conf ]; then
     CONF=.private/run.conf
     . ./.private/run.conf
 fi
+BOAT=${ASK_BOAT:-${BOAT:-}}
+[ -z "$BOAT" ] || REPORT=.private/reports/$(echo "$BOAT" | tr 'A-Z ' 'a-z-')
 RACES=${ASK_RACES:-$RACES}; PASSES=${ASK_PASSES:-$PASSES}; REPORT=${ASK_REPORT:-$REPORT}
 
 if [ -z "$PYTHON" ]; then
@@ -65,6 +69,7 @@ course() { for f in "$TRACKS_ROOT"/$(fill "$COURSE_FILE" "$1"); do [ -f "$f" ] &
 LOGS=.private/logs; FAILED=""
 
 echo "Settings: config/run.conf${CONF:+, then $CONF}"
+[ -z "$BOAT" ] || echo "Boat:     $BOAT"
 echo "Races:    $RACES"
 echo "Steps:    $STEPS"
 echo "Passes:   $PASSES"
@@ -119,7 +124,7 @@ check() {
 report() {
     mkdir -p "$(dirname "$REPORT")"; rm -f "$REPORT.html" "$REPORT.pdf"
     set --; for n in $RACES; do set -- "$@" "$(folder "$n")" "$(tracks "$n")"; done
-    if "$PYTHON" -m coach.summary "$REPORT.html" "$@" >"$LOGS/report.log" 2>&1; then echo "Report:   $REPORT.html"
+    if "$PYTHON" -m coach.summary ${BOAT:+--boat "$BOAT"} "$REPORT.html" "$@" >"$LOGS/report.log" 2>&1; then echo "Report:   $REPORT.html"
     else echo "Report:   FAILED, see $LOGS/report.log"; FAILED="$FAILED report"; return; fi
     "$PYTHON" -m coach.status >"$LOGS/status.log" 2>&1 && echo "Dashboard: .private/races/status.html" || FAILED="$FAILED dashboard"
     [ "$PDF" = no ] && return
