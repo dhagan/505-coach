@@ -1,8 +1,12 @@
+import hashlib
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from coach import storage_benchmark
 from coach.storage_benchmark import (JsonStore, SqliteStore, ParquetStore, choose_params,
                                      write_json, write_sqlite, write_parquet, QUERIES)
 
@@ -58,3 +62,46 @@ class StorageParityTests(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "optional PyArrow benchmark dependency not installed")
     def test_json_and_parquet_exact_observation_parity(self):
         self.compare((write_json, JsonStore), (write_parquet, ParquetStore))
+
+
+class SavedTracksTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.race, self.raw = Path(self.tmp.name) / "race", Path(self.tmp.name) / "raw"
+        (self.race / "manifests").mkdir(parents=True)
+        self.raw.mkdir()
+        (self.raw / "USA-1.kml.gz").write_bytes(b"made up")
+        self.inventory = self.race / "fleet_inventory.json"
+        self.inventory.write_text(json.dumps(dict(tracks=[dict(
+            sail="USA 1", source_file="USA-1.kml.gz", file_sha256=hashlib.sha256(b"made up").hexdigest())])))
+
+    def load(self):
+        """(what came back, how many times the original files were read)"""
+        with mock.patch.object(storage_benchmark, "read_tracks", side_effect=lambda *_: fixture()) as read:
+            return storage_benchmark.load_observations(self.inventory, self.raw), read.call_count
+
+    def test_read_once_and_the_copy_is_exact(self):
+        self.assertEqual(self.load(), (fixture(), 1))
+        again, reads = self.load()
+        self.assertEqual((repr(again), reads), (repr(fixture()), 0))
+
+    def test_a_damaged_copy_or_a_new_inventory_is_read_again(self):
+        self.load()
+        saved, = (self.race / "tracks").iterdir()
+        saved.write_text(saved.read_text().replace("0.101", "0.901"))
+        self.assertEqual(self.load(), (fixture(), 1))
+        self.inventory.write_text(self.inventory.read_text() + " ")
+        self.assertEqual(self.load()[1], 1)
+        self.assertEqual(len(list((self.race / "tracks").iterdir())), 1)      # the old copy is gone
+
+    def test_a_changed_original_is_never_hidden_by_the_copy(self):
+        self.load()
+        (self.raw / "USA-1.kml.gz").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "hash mismatch"):
+            self.load()
+
+    def test_nothing_is_saved_outside_a_race_build(self):
+        (self.race / "manifests").rmdir()
+        self.assertEqual((self.load()[1], self.load()[1]), (1, 1))
+        self.assertFalse((self.race / "tracks").exists())

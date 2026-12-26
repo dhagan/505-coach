@@ -66,7 +66,7 @@ def check(folder, channel=None):
                 rows = page.locator("tr[data-id]")
                 assert rows.evaluate_all("all => all.map(r => r.dataset.id)") == ids, where
                 assert rows.evaluate_all("all => all.every(r => r.children.length === 4 && r.getBoundingClientRect().height > 0)"), where
-                assert page.get_by_role("columnheader", name="How we know").count() == 6, f"{where} lost its table meaning"
+                assert page.get_by_role("columnheader", name="How we know").count() == len(debrief.TITLES), f"{where} lost its table meaning"
                 assert page.locator("details[open]").count() == 0, f"{where} shows evidence at once"
                 stacked = page.locator("tr[data-id=R1]").evaluate(
                     "r => r.children[1].getBoundingClientRect().top >= r.children[0].getBoundingClientRect().bottom - 1")
