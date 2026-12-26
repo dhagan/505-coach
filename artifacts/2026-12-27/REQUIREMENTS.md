@@ -19,10 +19,16 @@ From the owner's messages of 27 December 2026 (Tokyo). These are not yet in [pla
 | N11 | Which side was favored, every race, by leg | Built, and in [SIDES.md](SIDES.md) |
 | N12 | Runs without AI, from one sh script with settings, every time | Built: `run.sh`, [runbook](../../RUNBOOK.md) |
 | N13 | The regatta summary comes last | Built |
+| N14 | The report can be made for another boat. For now, only the owner and Mike Holt (USA 9266) | Built: `-b` |
+| N15 | Each race page: wind, turns made, gating early or late, VMG, and every mistake (such as overstanding) with its fix | Built |
+| N16 | Regatta page: what keeps coming back, what costs most, what we do well, what to practice | Built |
+| N17 | Leave out "Most of it is not explained" on each line, and the biggest losses and gains on the regatta page | Done. Said once at the end instead |
+| N18 | Runs every night after racing | Built: `sh run.sh -N`. Tracks are still downloaded by hand |
 
 ## Conflicts with earlier decisions
 
 - **Leaders:** the full debrief uses the top 15, the short report the top ten.
+- **Mistakes** in the short report come from the full debrief's rules, so they are judged against the top 15, while gains and losses are against the top ten.
 - **Late start:** the full debrief says late at 2 BL, the short report at 3 BL. Race 7 (2.4 BL) and Race 10 (2.6 BL) are late in one and good in the other.
 
 ## Words I could not make out

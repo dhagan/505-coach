@@ -22,6 +22,14 @@ When it ends you have:
 
 `.private` is never committed.
 
+## Every night after racing
+
+1. Put the day's tracks and course file in the tracks folder, named like the others.
+2. Run `sh run.sh -N`. It finds the races that are not built yet, builds only those, and makes the whole report again. In a test, one new race took about two and a half minutes in all.
+3. For Mike's report too: `sh run.sh -b "USA 9266" report`
+
+The tracks still have to be downloaded by hand. If a race was built from incomplete tracks, build it again with `sh run.sh -r "3" build check report`; the report then covers only that race, so finish with `sh run.sh report`.
+
 ## First time on a computer
 
 1. Install Python 3.11 or newer. Nothing else is needed, apart from Chrome, Chromium or Edge if you want the PDF.
@@ -39,6 +47,7 @@ On Windows, run these in Git Bash, which comes with Git for Windows. That has no
 |---|---|
 | `sh run.sh -r "1 10"` | Only races 1 and 10. The report then covers only those two |
 | `sh run.sh -b "USA 9266" report` | The short report for another boat, from races already built. Takes under a minute. It goes in `.private/reports/usa-9266.pdf`. The full debrief is only for our boat |
+| `sh run.sh -N` | Nightly: build only the new races, then report on every race built |
 | `sh run.sh -1` | One pass, for a quick look. Habits and event targets may be out of date |
 | `sh run.sh report` | Only the report, from races already built. Any steps can be named: `weather build check report` |
 | `sh run.sh -c my.conf` | Another settings file, used instead of `.private/run.conf` |

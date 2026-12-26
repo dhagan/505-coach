@@ -363,3 +363,8 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner asked for the regatta summary at the end of the PDF, and for the PDF in the dated folder. Both done.
 - Owner asked for a report for Mike Holt (USA 9266). Added `-b` to `run.sh` and `--boat` to `coach/summary.py`. A full rebuild of Races 1 and 2 for his boat gave the same report as using the races already built, so nothing needs rebuilding for another boat.
 - Races without a clear mark time now say so on the map page instead of stopping the report (USA 9266, Race 9, second beat).
+- Owner approved adding wind, gate, VMG, turn counts, mistakes with fixes, and habits to the short report, and taking out two repeated items. Built, for any boat. `habits.compare` now works for any boat without writing files; for ours it gives the same result as before.
+- Owner: the tool will run every night after racing. Added `run.sh -N`, which builds only new races.
+- Owner asked about faster languages. Advice given: stay in Python, build races side by side first, then Go for the slowest stages if needed. Nothing changed.
+- Owner wants reports for himself and Mike Holt only, not the whole American team.
+- Checks: 539 tests, OK, 1 skipped. A real nightly run with Race 10 taken out built it again and gave the same report.

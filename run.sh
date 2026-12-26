@@ -17,6 +17,7 @@ Steps, in this order. With none given, all of them run:
 
 Options:
   -b "USA 1"  the report for another boat. If the races are built, add "report": it takes seconds
+  -N          nightly: build only races that have tracks and are not built yet, then report on every race built
   -r "1 10"   only these races
   -1          one pass instead of two
   -c FILE     another settings file
@@ -26,10 +27,11 @@ Options:
 T
 }
 
-CONF=""; ASK_BOAT=""; ASK_RACES=""; ASK_PASSES=""; ASK_REPORT=""; DRY=no
-while getopts "b:r:1c:o:nh" opt; do
+CONF=""; ASK_BOAT=""; ASK_RACES=""; ASK_PASSES=""; ASK_REPORT=""; DRY=no; NIGHT=no
+while getopts "b:r:N1c:o:nh" opt; do
     case $opt in
         b) ASK_BOAT=$OPTARG ;;
+        N) NIGHT=yes ;;
         r) ASK_RACES=$OPTARG ;;
         1) ASK_PASSES=1 ;;
         c) CONF=$OPTARG ;;
@@ -68,9 +70,22 @@ folder() { echo ".private/races/$(fill "$RACE_NAME" "$1")"; }
 course() { for f in "$TRACKS_ROOT"/$(fill "$COURSE_FILE" "$1"); do [ -f "$f" ] && { echo "$f"; return; }; done; }
 LOGS=.private/logs; FAILED=""
 
+BUILD=$RACES
+if [ $NIGHT = yes ]; then
+    have=""; new=""
+    for n in $RACES; do
+        [ -d "$(tracks "$n")" ] && [ -n "$(course "$n")" ] || continue
+        have="$have $n"
+        [ -f "$(folder "$n")/debrief.json" ] || new="$new $n"
+    done
+    RACES=${have# }; BUILD=${new# }; PASSES=1
+    [ -n "$RACES" ] || { echo "No race has tracks and a course file yet under $TRACKS_ROOT."; exit 1; }
+fi
+
 echo "Settings: config/run.conf${CONF:+, then $CONF}"
 [ -z "$BOAT" ] || echo "Boat:     $BOAT"
 echo "Races:    $RACES"
+[ $NIGHT = no ] || echo "New:      ${BUILD:-none}"
 echo "Steps:    $STEPS"
 echo "Passes:   $PASSES"
 echo "Report:   $REPORT.html"
@@ -84,16 +99,17 @@ done
 mkdir -p "$LOGS"
 
 weather() {
-    if [ -d .private/environment ]; then echo "Weather:  already done. Delete .private/environment to do it again."; return; fi
-    rm -rf .private/weather.new; mkdir -p .private/weather.new
+    if [ -d .private/environment ] && [ $NIGHT = no ]; then echo "Weather:  already done. Delete .private/environment to do it again."; return; fi
+    rm -rf .private/weather.new .private/environment.new; mkdir -p .private/weather.new
     for d in $WEATHER_DIRS; do
         [ -d "$d" ] || { echo "Weather:  no folder at $d. The debrief will say what is missing."; continue; }
         find "$d" -type f \( -name '*.csv' -o -name 'current-*.json' \) -exec cp {} .private/weather.new/ \;
     done
-    if "$PYTHON" -m coach.environment_batch "$WEATHER_LIST" .private/weather.new .private/environment >"$LOGS/weather.log" 2>&1; then
+    if "$PYTHON" -m coach.environment_batch "$WEATHER_LIST" .private/weather.new .private/environment.new >"$LOGS/weather.log" 2>&1; then
+        rm -rf .private/environment; mv .private/environment.new .private/environment
         echo "Weather:  done"
     else
-        rm -rf .private/environment; echo "Weather:  FAILED, see $LOGS/weather.log"; FAILED="$FAILED weather"
+        rm -rf .private/environment.new; echo "Weather:  FAILED, see $LOGS/weather.log"; FAILED="$FAILED weather"
     fi
     rm -rf .private/weather.new
 }
@@ -101,7 +117,7 @@ weather() {
 build() {
     pass=1
     while [ "$pass" -le "$PASSES" ]; do
-        for n in $RACES; do
+        for n in $BUILD; do
             if "$PYTHON" -m coach.race "$(tracks "$n")" "$(course "$n")" >"$LOGS/race-$n.log" 2>&1; then
                 echo "Race $n:   pass $pass of $PASSES done. $(grep Took "$LOGS/race-$n.log")"
             else
@@ -113,7 +129,7 @@ build() {
 }
 
 check() {
-    for n in $RACES; do
+    for n in $BUILD; do
         r=$(folder "$n")
         "$PYTHON" -m coach.evidence "$r" "$(tracks "$n")" --habits .private/races/habits.json --json "$r/evidence.json" >"$LOGS/check-$n.log" 2>&1
         if [ $? -eq 0 ] && tail -1 "$LOGS/check-$n.log" | grep -q PASS; then echo "Race $n:   every answer traces back to its GPS points"

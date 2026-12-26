@@ -483,24 +483,31 @@ def load_races(folder, event, current=None):
     return races, left_out, used
 
 
-def update(folder, event=None, current=None, config=None):
-    """Compare every finished race of an event and write habits.json and habits.html beside them."""
+def compare(folder, event=None, current=None, config=None, subject=None):
+    """Compare every finished race of an event, for our boat or any other, without writing anything."""
     folder, (cfg, config_sha) = Path(folder), read_config(config)
-    if "docs" in folder.resolve().parts:
-        raise ValueError("private output required")
-    races, left_out, used = load_races(folder, event or newest_event(folder), current)
+    event = event or newest_event(folder)
+    races, left_out, used = load_races(folder, event, current)
     if not races:
         raise ValueError("no finished races to compare")
-    result = analyse(races, races[-1][1]["cohorts"]["subject"], cfg)
+    result = analyse(races, subject or races[-1][1]["cohorts"]["subject"], cfg)
     result["left_out"] = left_out
     result["answer"] = dict(zip(("text", "missing"), answer(result)))
     result["provenance"] = dict(config_sha256=config_sha, races=used)
-    event = event or newest_event(folder)
     (rules, rules_sha), (inv_cfg, inv_sha), (led_cfg, led_sha) = read_recurring(), inversion.read_config(), ledger.read_config()
     result.update(recurring(races, result["subject"], cfg, rules, inv_cfg, led_cfg, event))
     known = next((e["races"] for e in read_registry() if e["event"] == event), [])
     result["not_built"] = [r["race"] for r in known if r["race"] not in result["races"] and r["race"] not in left_out]
     result["provenance"].update(recurring_config_sha256=rules_sha, inversion_config_sha256=inv_sha, ledger_config_sha256=led_sha)
+    return result
+
+
+def update(folder, event=None, current=None, config=None):
+    """Write habits.json and habits.html beside an event's races."""
+    folder = Path(folder)
+    if "docs" in folder.resolve().parts:
+        raise ValueError("private output required")
+    result = compare(folder, event, current, config)
     for name, content in (("habits.json", json.dumps(result, indent=1, allow_nan=False) + "\n"), ("habits.html", render(result))):
         partial = folder / (name + ".partial")
         partial.write_text(content, encoding="utf-8")

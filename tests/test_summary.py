@@ -50,6 +50,16 @@ class SummaryTest(unittest.TestCase):
         self.assertAlmostEqual(summary.fit(rows), -.5)
         self.assertIsNone(summary.fit(rows[:5]))
 
+    def test_mistakes_are_placed_by_leg_and_share(self):
+        r = race([10] * 10, [10] * 10)
+        r.title = {1: "Beat 1", 4: "Beat 2"}
+        self.assertEqual(r.places(["leg 4, 91% in, 255 m to the mark"]), "Beat 2, 91%")
+        self.assertEqual(r.places(["leg 1, 0% in, 2229 m to the mark"]), "Start")
+        self.assertEqual(r.places(["leg 1, 62% in, 847 m to the mark", "leg 1, 80% in, 454 m to the mark", "Gate 3S"]), "Beat 1, 62% and 80%; Gate 3S")
+
+    def test_every_approved_fix_has_a_name(self):
+        self.assertEqual(set(summary.MISTAKES), set(summary.LINES))
+
     def test_words(self):
         self.assertEqual([summary.ordinal(n) for n in (1, 2, 3, 11, 12, 21, 56)], ["1st", "2nd", "3rd", "11th", "12th", "21st", "56th"])
         self.assertEqual([summary.signed(v) for v in (3.4, -3.6, .2, None)], ["+3", "\u22124", "0", "n/a"])

@@ -50,6 +50,16 @@ class RunScriptTest(unittest.TestCase):
             self.assertIn("Boat:     USA 1\n", text)
             self.assertIn(".private/reports/usa-1.html", text)
 
+    def test_nightly_uses_only_races_that_have_tracks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            conf = self.settings(Path(tmp))
+            with open(conf, "a") as f:
+                f.write('RACES="1 2 3"\nRACE_NAME="no-such-race-{n}"\n')
+            code, text = self.run_it("-N", "-n", "-c", conf)
+            self.assertEqual(code, 0, text)
+            self.assertIn("Races:    1 2\n", text)
+            self.assertIn("New:      1 2\n", text)
+
     def test_missing_tracks_stop_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             code, text = self.run_it("-n", "-c", self.settings(Path(tmp)), "-r", "3")
