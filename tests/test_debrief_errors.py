@@ -180,6 +180,11 @@ class BeatTest(Case):
         self.assertIn("Under 10 s is left out (proposed)", lay()["how_we_know"])
         self.silent(lay(judged=0, unknown=2), "could be judged")
 
+    def test_overstands_say_what_the_leaders_did(self):
+        make = lambda s, n: dict(sail=s, leg=1, judged=3, overstood=int(n > 0), possible=0, unknown=0, overstood_s=n, extra_m=5.05 * n)
+        row = ask("E8", laylines=dict(config=dict(short_overstand_s=10), boat_legs=[make(ME, 20)] + three(20, 0, make)))
+        self.says(row, "Yes, 1 time: 20.0 BL extra", "Theirs, usual boat: 20.0 BL extra (race top 4, 3 of 3 overstood) and 0.0 BL extra (overall top 4, 0 of 3 overstood).")
+
     def test_cone(self):
         make = lambda s, n: dict(sail=s, leg=1, radius_m=300, status="measured", tacks=n, seconds=60)
         e9 = lambda mine, race=1, overall=1: ask("E9", topcone=dict(approaches=[mine] + three(race, overall, make)))

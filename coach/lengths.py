@@ -14,9 +14,15 @@ def rate(places, sail, leg):
     places = places or {}
     info = next((x for x in places.get("legs", []) if x.get("leg") == leg), None)
     mine = next((x for x in places.get("boat_legs", []) if x.get("sail") == sail and x.get("leg") == leg), None)
-    if not info or not info.get("length_m") or not mine or not mine.get("ladder_us"):
+    if not info or not info.get("length_m"):
         return None
-    seconds = (mine["ladder_us"][-1] - mine["ladder_us"][0]) / 1e6
+    if mine and mine.get("ladder_us"):
+        seconds = (mine["ladder_us"][-1] - mine["ladder_us"][0]) / 1e6
+    else:                                                 # a GPS gap inside the leg does not move its two ends
+        at = {x["control"]: x["utc_us"] for x in places.get("mark_places", []) if x.get("sail") == sail}
+        if leg - 1 not in at or leg not in at:
+            return None
+        seconds = (at[leg] - at[leg - 1]) / 1e6
     return info["length_m"] / seconds if seconds > 0 else None
 
 

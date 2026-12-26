@@ -423,8 +423,22 @@ def overstood(x):
     if vague:
         text += f" {vague} more {'was' if vague == 1 else 'were'} too close or unclear to call."
     short = x.r.data["laylines"].get("config", {}).get("short_overstand_s", 10)
+    legs, proof = {r["leg"] for _, r in lay}, []
+    usual = {}
+    for g in GROUPS:
+        each = {}
+        for i, r in enumerate(x.r.data["laylines"]["boat_legs"]):
+            if r["sail"] in x.sails[g] and r["leg"] in legs and r.get("judged"):
+                each.setdefault(r["sail"], []).append(r.get("extra_m") or 0)
+                proof.append(ref("laylines", "boat_legs", i))
+        whole = [sum(v) for v in each.values() if len(v) == len(legs)]        # judged on every beat we were
+        if len(whole) >= x.cfg["minimum_group"]:
+            usual[g] = median(whole) / BL, sum(v > 0 for v in whole), len(whole)
+    if usual:
+        text += " Theirs, usual boat: " + " and ".join(
+            f"{v:.1f} BL extra ({x.names[g]}, {k} of {n} overstood)" for g, (v, k, n) in usual.items()) + "."
     x.put("E8", text, f"Laylines are estimated from the fleet's courses. Under {short} s is left out (proposed).",
-          [ref("laylines", "boat_legs", i) for i, _ in lay])
+          [ref("laylines", "boat_legs", i) for i, _ in lay] + (proof if usual else []))
 
 
 def roundings(x):
