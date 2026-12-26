@@ -130,3 +130,10 @@ Supersedes the next step above. `feature/habits` holds the comparison across rac
 
 ## Checkpoint - 2026-12-24, comparison merged
 Supersedes the branch status above. `feature/light-wind-legs` and `feature/habits` are in `main` at `1dc53d8`; 272 tests OK, 1 skipped. The light-wind settings check is still the next executable step, but the owner has deferred it.
+
+
+## 2026-12-25 — research provenance audit (ChatGPT interview branch)
+- Added `plan/research.md`: commercial source inventory, older Olympic/49er/49erFX and America's Cup research leads, experimental validation and requirement evolution, pinned 505-coach branch/commit/document index, and earlier Hayling VPP / 505-analysis report.
+- Audited 17 Coach branches (259 reachable distinct commits, 102 distinct Markdown blobs). Recovered Njord/SailViewer product documentation and the later 38-help-page gap review. Exact citations for several academic handoff leads are still absent; complete private session transcripts were not available. No new external validation, code change, or changes to requirements/specification/tasks.
+- Branch: `debrief-interview/chatgpt`; source commit `678e6e73ad27d1936645c61c641b1fe765a265ea`. This documentation commit is identifiable in branch history. Tests not run: no local repository/test tree was available in this session; documentation-only connector changes. Historical tests in research are not new executions.
+- Next: read the source inventory before resuming the interview; verify the academic leads and run a hands-on benchmark if the owner requests further research. No merge or implementation approval.
