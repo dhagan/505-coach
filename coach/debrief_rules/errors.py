@@ -416,8 +416,8 @@ def overstood(x):
     if not lay:
         return x.missing("E8", "No tack of ours could be judged against a layline.")
     total = lambda k: sum(r.get(k) or 0 for _, r in lay)
-    text = (f"Yes, {many(total('overstood'), 'time')}: {total('overstood_s'):.0f} s past the layline, "
-            f"{total('extra_m') / BL:.1f} BL extra." if total("overstood") else
+    text = (f"Yes, {many(total('overstood'), 'time')}: {total('extra_m') / BL:.1f} BL extra, "
+            f"{total('overstood_s'):.0f} s past the layline." if total("overstood") else
             f"No clear overstand in the {many(total('judged') - total('possible'), 'tack')} we could judge.")
     vague = total("possible") + total("unknown")
     if vague:
@@ -472,15 +472,16 @@ def roundings(x):
 
 
 def lost_out(x, r, same):
-    """Seconds lost getting away, only where the gap is bigger than the 2 s the measure is good to."""
+    """Lengths lost getting away, at our own rate after the mark, only where the gap is bigger than the 2 s the measure is good to."""
     group = x.theirs("roundings", "roundings", lambda p: p.get("lost_out_s"), same)
     if r.get("lost_out_s") is None or not group:
         return ""
     gaps = [r["lost_out_s"] - v[0] for v in group.values()]
     if min(gaps) < x.cfg["rounding_s"]:
-        return ". Time lost getting away is too close to call"
-    low, high = f"{min(gaps):.0f}", f"{max(gaps):.0f}"
-    return f". Lost {low if low == high else low + ' to ' + high} s more getting away"
+        return ". What we lost getting away is too close to call"
+    pace, unit = (r["after_mps"] / BL, "BL") if r.get("after_mps") else (1, "s")
+    low, high = f"{min(gaps) * pace:.0f}", f"{max(gaps) * pace:.0f}"
+    return f". Lost {low if low == high else low + ' to ' + high} {unit} more getting away"
 
 
 def gate(x):

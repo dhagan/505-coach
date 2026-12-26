@@ -162,16 +162,25 @@ class HurtMostTest(unittest.TestCase):
         costs.answer(report)
         return report.result["E16"]
 
-    def test_names_the_dearest_in_seconds_with_evidence(self):
+    def test_names_the_dearest_in_lengths_with_evidence(self):
         data = made(my_round=(15.0, 15.0))
         row = self.ask(data)
-        self.assertTrue(row["answer"].startswith("Mark roundings, 20 s (15.8 BL), at Mark 1, against the race top 5. 20 s (15.8 BL) against the overall top 5."))
+        self.assertTrue(row["answer"].startswith("Mark roundings, 15.8 BL, at Mark 1, against the race top 5. 15.8 BL against the overall top 5."))
         self.assertIn("+120 s on the legs = +28 s handling and overstanding, +92 s not explained", row["how_we_know"])
         self.assertEqual(row["how_sure"], "Low")
         for e in row["evidence"]:
             _, key, i = e["pointer"].split("/")
             self.assertIn(data[e["artifact"][:-5]][key][int(i)]["sail"], [ME, *PEERS])
         self.assertEqual(row, self.ask(data))
+
+    def test_the_whole_sum_is_in_lengths_when_the_leg_has_a_rate(self):
+        data = made(my_round=(15.0, 15.0))
+        legs = sorted({r["leg"] for r in data["timesplit"]["boat_legs"]})
+        data["places"] = dict(legs=[dict(leg=n, length_m=2020.0) for n in legs],
+                              boat_legs=[dict(sail=ME, leg=n, ladder_us=[0, 1_000_000_000]) for n in legs])   # 0.4 BL a second
+        row = self.ask(data)
+        self.assertTrue(row["answer"].startswith("Mark roundings, 8.0 BL, at Mark 1, against the race top 5."), row["answer"])
+        self.assertIn("+48 BL on the legs = +11 BL handling and overstanding, +37 BL not explained", row["how_we_know"])
 
     def test_says_so_when_it_cannot_name_one(self):
         row = self.ask(made(mine=(4.0,)))

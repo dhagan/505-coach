@@ -21,7 +21,7 @@ from .races import read_registry
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "habits-defaults.json"
 SCHEMA = "habits-1"
 METHOD = "same-rivals-sign-count-1"
-FILES = ("legs", "cohorts", "tacks", "start", "timesplit", "straightline", "turncost", "laylines", "topcone", "courseside",
+FILES = ("legs", "cohorts", "tacks", "start", "timesplit", "places", "straightline", "turncost", "laylines", "topcone", "courseside",
          "roundings", "heldspeed")
 
 # key, name, unit, decimals, side that costs ("more", "less" or None where neither is better), group shown on the page.
@@ -268,38 +268,40 @@ def repeated(rows, days, effect, rules):
     return [k for k in out if not (k.endswith("_sailing") and {k[:-7] + "distance", k[:-7] + "speed"} & set(out))]
 
 
-def ledger_cost(group, bucket):
-    """Seconds one race's ledger puts on a bucket, or None."""
+def ledger_cost(group, bucket, unit="seconds"):
+    """What one race's ledger puts on a bucket, in seconds or in metres made good, or None."""
     if group is None:
         return None
     if bucket in ("beats", "runs"):
-        return group["unexplained_by_kind"][bucket[:-1]]
+        return group["unexplained_by_kind" if unit == "seconds" else "unexplained_m_by_kind"][bucket[:-1]]
     kinds = (bucket,) if bucket in ("roundings", "overstood") else (f"extra_{bucket}", f"slow_{bucket}")
-    found = [r["seconds"] for r in group["ranked"] if r["kind"] in kinds]
-    return sum(found) if found else None
+    found = [r[unit] for r in group["ranked"] if r["kind"] in kinds]
+    return sum(found) if found and None not in found else None
 
 
 def usual_costs(names, ledgers):
     """What each part of the ledger usually costs against the overall leaders, dearest first. Unknown costs come last."""
     out = []
     for bucket, (topic, _) in BUCKETS.items():
-        each = [dict(race=n, seconds=ledger_cost(ledgers[n]["groups"].get("overall"), bucket)) for n in names]
+        each = [dict(race=n, seconds=ledger_cost(ledgers[n]["groups"].get("overall"), bucket),
+                     metres=ledger_cost(ledgers[n]["groups"].get("overall"), bucket, "made_good_m")) for n in names]
+        far = [r["metres"] for r in each if r["metres"] is not None]
         known = [r["seconds"] for r in each if r["seconds"] is not None]
         enough = len(known) * 2 > len(names)
         out.append(dict(bucket=bucket, topic=topic, races=each, known=len(known), lost_in=sum(v > 0 for v in known),
-                        seconds=median(known) if enough else None))
+                        seconds=median(known) if enough else None, metres=median(far) if len(far) * 2 > len(names) else None))
     return sorted(out, key=lambda r: (r["seconds"] is None, -(r["seconds"] or 0)))
 
 
 def priced(mistakes, costs):
     """The repeating mistakes, each part of the ledger once, dearest first and those without a price last."""
-    out = [dict(topic=c["topic"], seconds=c["seconds"], bucket=c["bucket"], measures=mine) for c in costs
+    out = [dict(topic=c["topic"], seconds=c["seconds"], metres=c.get("metres"), bucket=c["bucket"], measures=mine) for c in costs
            if (mine := [k for k in mistakes if k in BUCKETS[c["bucket"]][1]])]
     covered = {k for r in out for k in r["measures"]}
     # A loss that is not a loss in the usual race does not price the mistake.
     for r in out:
         r["seconds"] = r["seconds"] if r["seconds"] is not None and r["seconds"] > 0 else None
-    out += [dict(topic=WORDS[k][0], seconds=None, bucket=None, measures=[k]) for k in mistakes if k not in covered]
+    out += [dict(topic=WORDS[k][0], seconds=None, metres=None, bucket=None, measures=[k]) for k in mistakes if k not in covered]
     return sorted(out, key=lambda r: (r["seconds"] is None, -(r["seconds"] or 0)))
 
 

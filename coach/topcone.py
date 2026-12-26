@@ -56,7 +56,8 @@ def needed(radius, offset, half):
 
 def approach(path, mark, start, end, radius, wind, half, tacks, cfg):
     out = dict(radius_m=radius, status="unknown", reason=None, entry_us=None, side=None, off_middle_deg=None,
-               seconds=None, metres=None, needed_m=None, extra_m=None, tacks=None)
+               seconds=None, metres=None, needed_m=None, extra_m=None, tacks=None,
+               supported_fraction=None)
     t = entry(path, mark, start, end, radius)
     if t is None:
         return dict(out, reason="GPS does not show the boat coming inside this distance and staying there")
@@ -72,7 +73,7 @@ def approach(path, mark, start, end, radius, wind, half, tacks, cfg):
     left = needed(radius, offset, half)
     return dict(out, status="measured", entry_us=t, side=side_of_course(offset, cfg["middle_deg"]),
                 off_middle_deg=offset, seconds=(end - t) / SEC, metres=metres,
-                needed_m=left, extra_m=metres - left, tacks=sum(t <= x < end for x in tacks))
+                needed_m=left, extra_m=metres - left, supported_fraction=support, tacks=sum(t <= x < end for x in tacks))
 
 
 def places(rows):

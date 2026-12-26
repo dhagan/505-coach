@@ -193,7 +193,7 @@ class ConeTest(Case):
         """We gained places inside 300 m but were slower up the last tenth."""
         legs = [ladder(s, last, place=6) for s, last in fleet(120, 100, 110).items()]
         r = self.rows(places=places({}, legs=legs), topcone=self.cone())["R5"]
-        self.assertEqual(r["answer"], "Leg 1: bad. Last tenth 120s (leaders: race 100s, overall 110s), 6th of 8. Last 300 m 100s, gained 2 places.")
+        self.assertEqual(r["answer"], "Leg 1: bad. Last tenth 120s (leaders: race 100s, overall 110s), 6th of 8. Last 300 m gained 2 places.")
         self.assertIn("proposed", r["how_we_know"])
 
     def test_good_and_mixed(self):

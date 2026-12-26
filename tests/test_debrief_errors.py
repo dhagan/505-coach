@@ -175,7 +175,7 @@ class BeatTest(Case):
     def test_overstands(self):
         lay = lambda **k: ask("E8", laylines=dict(config=dict(short_overstand_s=10), boat_legs=[dict(dict(
             sail=ME, leg=1, judged=3, overstood=0, possible=0, unknown=0, overstood_s=0, extra_m=0), **k)]))
-        self.says(lay(overstood=1, overstood_s=11, extra_m=50.5), "Yes, 1 time: 11 s past the layline, 10.0 BL extra")
+        self.says(lay(overstood=1, overstood_s=11, extra_m=50.5), "Yes, 1 time: 10.0 BL extra, 11 s past the layline")
         self.says(lay(possible=1, unknown=1), "No clear overstand in the 2 tacks", "2 more were too close")
         self.assertIn("Under 10 s is left out (proposed)", lay()["how_we_know"])
         self.silent(lay(judged=0, unknown=2), "could be judged")

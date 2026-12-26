@@ -139,6 +139,21 @@ class EvidenceTest(unittest.TestCase):
         self.assertIn("does not state", self.follow("tacks", "/boat_legs/0", tacks=tacks, legs=self.graph(1.0))[1])
         self.assertIn("leg_id is not", self.follow("tacks", "/boat_legs/0", tacks=tacks)[1])
 
+    def test_fleet_rows_rest_on_their_files_and_a_real_leg(self):
+        made = lambda leg: dict(legs=[dict(leg=leg, paid={})])
+        self.assertEqual(self.follow("courseside", "/legs/0", courseside=made(1), legs=self.graph(.6))[0], "fleet")
+        self.assertIn("not in the event graph", self.follow("courseside", "/legs/0", courseside=made(9), legs=self.graph(.6))[1])
+        self.assertEqual(self.follow("courseside", "/legs/0", courseside=dict(made(1), provenance={}), legs=self.graph(.6))[0], "incomplete")
+
+    def test_comparisons_are_followed_block_by_block(self):
+        block = dict(sail="USA 1", source_id=self.ours, start_us=us(0), end_us=us(30), ordinals=[0, 3])
+        ask = lambda rows, use: self.follow("straightline", "/comparisons/0", straightline=dict(
+            blocks=rows, comparisons=[dict(sail="USA 1", source_id=self.ours, blocks=use)]))
+        self.assertEqual(ask([block], [0])[0], "traced")
+        self.assertIn("not this boat's", ask([dict(block, sail="GER 2")], [0])[1])
+        self.assertIn("gap", ask([dict(block, end_us=us(90), ordinals=[0, 6])], [0])[1])
+        self.assertEqual(ask([block], [])[0], "incomplete")
+
     def test_results_lines_are_published_or_a_gps_finish(self):
         made = dict(self.made, results_source="site", results_sha256="a" * 64)
         line = lambda provenance=made, **m: self.follow("cohorts", "/results/0", legs=self.graph(.6), cohorts=dict(

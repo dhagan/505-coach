@@ -161,9 +161,9 @@ class ConeTest(unittest.TestCase):                                              
             self.entry("C", None, None, None, None, status="unknown"), self.entry("D", "right", 0, 90, -1),
             self.entry("D", "left", 9, 999, 9, radius_m=100), self.entry(US, "middle", 2, 130, 0)]}}
         text = answers(data)["L4"]["answer"]
-        self.assertIn("race top 3 came from 1 left, 1 right, 1.5 tacks to go, 105s, gained 1.5 places (2 of 3)", text)
-        self.assertIn("overall top 2 came from 1 right, 0 tacks to go, 90s, lost 1 place (1 of 2)", text)
-        self.assertIn("us from middle, 2 tacks to go, 130s, no places changed", text)
+        self.assertIn("race top 3 came from 1 left, 1 right, 1.5 tacks to go, 11 BL quicker than us, gained 1.5 places (2 of 3)", text)
+        self.assertIn("overall top 2 came from 1 right, 0 tacks to go, 18 BL quicker than us, lost 1 place (1 of 2)", text)
+        self.assertIn("us from middle, 2 tacks to go, no places changed", text)
 
     def test_missing_cone(self):
         row = answers({"topcone": {"approaches": [self.entry("A", None, None, None, None, status="unknown")]}})["L4"]

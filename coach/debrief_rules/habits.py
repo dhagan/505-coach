@@ -1,6 +1,7 @@
 """S5 H: what do we keep getting wrong?"""
 from .. import habits, inversion
-from ..debrief import FILES
+from ..debrief import BL, FILES
+from ..lengths import BASIS
 
 SOURCE = FILES["habits"]
 
@@ -62,6 +63,11 @@ def support(result):
     return text
 
 
+def size(row):
+    """A usual cost in lengths, or in seconds where a leg gave no rate."""
+    return f"{row['seconds']:.0f} s" if row.get("metres") is None else f"{row['metres'] / BL:.0f} BL"
+
+
 def nothing(rows, side, lead):
     near = closest(rows, side)
     if near is None:
@@ -84,7 +90,7 @@ def answer(self):
     rows, limit = r["measures"], f"{result['config']['chance_limit']:.0%}"
     same = f"Same {many(len(r['races']), 'race')} and boats as H1" + (f", {', '.join(r['left_out'])} left out as inverted." if r["left_out"] else ".")
     test = f" Repeats means luck would do it at most {limit} of the time, on {r['config']['minimum_days']} days or more (days: proposed)."
-    price = " Seconds are our leg times against the overall top boats, split so nothing counts twice."
+    price = " Our leg times against the overall top boats, split so nothing counts twice. " + BASIS
 
     keys = r["mistakes"]
     text, near = (measured(rows, keys, 0).capitalize() + ".", keys) if keys else nothing(rows, 0, "Nothing repeats yet")
@@ -93,15 +99,15 @@ def answer(self):
     cost = [x for x in r["ranked"] if x["seconds"] is not None]
     if cost:
         top = [x for x in cost if round(x["seconds"]) == round(cost[0]["seconds"])]
-        text = ", level with ".join(x["topic"] for x in top).capitalize() + f": {top[0]['seconds']:.0f} s in the middle race."
+        text = ", level with ".join(x["topic"] for x in top).capitalize() + f": {size(top[0])} in the middle race."
         used = [k for x in top for k in x["measures"]]
     elif keys:
-        text, used = "Can't say: what repeats has no loss in seconds we can support.", keys
+        text, used = "Can't say: what repeats has no loss we can support.", keys
     else:
         text, used = "Nothing repeats, so there is nothing to rank.", []
         usual = next((c for c in r["usual_costs"] if c["seconds"] is not None and c["seconds"] > 0), None)
         if usual:
-            text += f" Biggest usual loss: {usual['topic']}, {usual['seconds']:.0f} s in the middle race, lost in {usual['lost_in']} of {usual['known']}. Not proven to repeat."
+            text += f" Biggest usual loss: {usual['topic']}, {size(usual)} in the middle race, lost in {usual['lost_in']} of {usual['known']}. Not proven to repeat."
     costs = [dict(artifact=SOURCE, pointer=f"/recurring/usual_costs/{i}") for i in range(len(r["usual_costs"]))]
     self.put("H2", text, same + price, points(result, used) + costs)
 

@@ -14,6 +14,7 @@ from math import isfinite, sqrt
 from pathlib import Path
 from statistics import mean, stdev
 
+from .lengths import rate
 from .gate import digest
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "ledger-defaults.json"
@@ -240,7 +241,7 @@ def price(made, claims, skipped, base, legs):
     return events, skipped
 
 
-def rank(events, cfg):
+def rank(events, cfg, pace=None):
     """One row for each kind of mistake, dearest first. Ties go by the fixed order of KINDS."""
     out = []
     for kind in KINDS:
@@ -250,10 +251,17 @@ def rank(events, cfg):
         # Our own readings scatter separately. An error in the leaders' usual cost is the same in every one.
         error = sqrt(sum(e["own_error"] ** 2 for e in mine) + sum(e["base_error"] for e in mine) ** 2)
         seconds, worst = sum(e["seconds"] for e in mine), max(mine, key=lambda e: e["seconds"])
-        out.append(dict(kind=kind, seconds=seconds, metres=sum(e["metres"] for e in mine), error=error, events=len(mine),
+        out.append(dict(kind=kind, seconds=seconds, made_good_m=made_good(((p["leg"], p["seconds"]) for e in mine for p in e["pieces"]), pace or {}),
+                        metres=sum(e["metres"] for e in mine), error=error, events=len(mine),
                         worst=dict(label=worst["label"], seconds=worst["seconds"]),
                         clear=seconds > 0 and seconds >= cfg["clear_errors"] * error))
     return sorted(out, key=lambda r: -r["seconds"])
+
+
+def made_good(pieces, pace):
+    """(leg, seconds) pairs as metres made good at our own rate on each leg; None when a leg has no rate."""
+    pieces = list(pieces)
+    return None if any(pace.get(leg) is None for leg, _ in pieces) else sum(s * pace[leg] for leg, s in pieces)
 
 
 def against(made, name, claims, skipped, cfg):
@@ -265,18 +273,23 @@ def against(made, name, claims, skipped, cfg):
     members = [m["tracker_sail"] for m in made["cohorts"].get(name, [])]
     base = baselines(made, set(members) - {subject, None}, legs, cfg)
     events, left = price(made, claims, skipped, base, legs)
+    pace = {leg: rate(made.get("places"), subject, leg) for leg in legs}
     rows = []
     for leg in sorted(legs):
         gap = legs[leg]["gap_s"]
         explained = sum(p["seconds"] for e in events for p in e["pieces"] if p["leg"] == leg)
         rows.append(dict(leg=leg, kind=kinds.get(leg), boats=len(legs[leg]["boats"]), gap_s=gap, explained_s=explained,
-                         unexplained_s=gap - explained))
+                         unexplained_s=gap - explained, made_good_mps=pace[leg]))
     total = lambda key, only=None: sum(r[key] for r in rows if only in (None, r["kind"]))
+    far = lambda key, only=None: made_good(((r["leg"], r[key]) for r in rows if only in (None, r["kind"])), pace)
     return dict(group=name, members=len(members), legs=rows, legs_without_total=sorted(set(kinds) - set(legs)),
                 gap_s=total("gap_s"), explained_s=total("explained_s"), unexplained_s=total("unexplained_s"),
                 unexplained_by_kind={k: total("unexplained_s", k) if any(r["kind"] == k for r in rows) else None
                                      for k in ("beat", "run")},
-                ranked=rank(events, cfg), events=events, not_compared=left)
+                gap_m=far("gap_s"), explained_m=far("explained_s"), unexplained_m=far("unexplained_s"),
+                unexplained_m_by_kind={k: far("unexplained_s", k) if any(r["kind"] == k for r in rows) else None
+                                       for k in ("beat", "run")},
+                ranked=rank(events, cfg, pace), events=events, not_compared=left)
 
 
 def analyse(made, subject, cfg):

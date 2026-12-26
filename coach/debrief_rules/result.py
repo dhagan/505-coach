@@ -9,6 +9,7 @@ from pathlib import Path
 from statistics import median
 
 from ..debrief import BL, GROUPS, KNOT, bl, ref, rows
+from ..lengths import BASIS, lengths
 
 CONFIG = json.loads((Path(__file__).resolve().parents[2]/"config/result-defaults.json").read_text())
 START_REASONS = {
@@ -25,6 +26,18 @@ def nth(n):
 def clock(seconds):
     s=round(abs(seconds))
     return f"{s//60}:{s%60:02d}" if s>=60 else f"{s}s"
+
+
+def apart(self, leg, seconds):
+    """A time gap in lengths at our own rate on the leg, else as time."""
+    n=lengths(self.data.get("places"),self.subject,leg,abs(seconds))
+    return clock(seconds) if n is None else f"{n:.0f} BL"
+
+
+def slower(deltas):
+    """Each group's gap in lengths, ours minus theirs: plus is what we lost."""
+    return ", ".join(f"{'level with' if not round(abs(n)) else f'{abs(n):.0f} BL lost to' if n>0 else f'{abs(n):.0f} BL gained on'} {g} leaders"
+                     for g,n in deltas.items())
 
 
 def number(x):
@@ -161,7 +174,8 @@ def result(self):
             gap=(finish[1]["utc_us"]-at[sail][1]["utc_us"])/1e6
             if sail==self.subject: head+=", first home"
             else:
-                head+=f", {clock(gap)} {'behind' if gap>=0 else 'ahead of'} the winner"
+                far=apart(self,last,gap)
+                head+=f", {far} {'behind' if gap>=0 else 'ahead of'} the winner"+(f" ({clock(gap)})" if far.endswith("BL") else "")
                 how.append(f"Winner {sail}")
             evidence.append(ref("places","mark_places",at[sail][0]))
         evidence.append(ref("places","mark_places",finish[0]))
@@ -187,8 +201,9 @@ def result(self):
             j,first=min(full,key=lambda z:(z[1]["utc_us"],z[1]["sail"]))
         tied=sum(x["place"]==r["place"] for _,x in here)>1
         gap=(r["utc_us"]-first["utc_us"])/1e6
-        marks.append(f"{name} {'tied ' if tied else ''}{nth(r['place'])}"+(f" +{clock(gap)}" if gap else ""))
+        marks.append(f"{name} {'tied ' if tied else ''}{nth(r['place'])}"+(f" +{far} ({clock(gap)})" if gap and (far:=apart(self,k,gap)).endswith("BL") else f" +{clock(gap)}" if gap else ""))
         evidence+=[ref("places","mark_places",i)]+([ref("places","mark_places",j)] if j!=i else [])
+    how.append(BASIS.rstrip("."))
     if marks: how+=["Mark gaps are to the first boat there"+(" with a finish place" if placed else "")]+cut
     put(self,"R1",sentence([head,", ".join(marks)]),sentence(how),evidence)
 
@@ -247,7 +262,11 @@ def first_beat(self, lead):
     if legs:
         j,x=legs[0]; times=lead.middle("places","boat_legs",took,lambda y:y["leg"]==1)
         others=[f"{g} {clock(times[g][0])}" for g in GROUPS if times[g][0] is not None]
-        parts.append(f"leg 1 took {clock(took(x))}"+(f" (leaders: {', '.join(others)})" if others else ""))
+        off={g:lengths(self.data["places"],self.subject,1,took(x)-times[g][0]) for g in GROUPS if times[g][0] is not None}
+        if off and None not in off.values():
+            parts.append("over the leg, "+slower(off))
+            how+=[f"Leg 1 took us {clock(took(x))}, leaders {', '.join(others)}",BASIS.rstrip(".")]
+        else: parts.append(f"leg 1 took {clock(took(x))}"+(f" (leaders: {', '.join(others)})" if others else ""))
         how.append(f"Leg time: {lead.had(times)}")
         evidence+=[ref("places","boat_legs",j)]+refs(times)
     else: parts.append("no leg 1 time"); how.append("Leg 1 needs a start time and GPS with no gap")
@@ -275,8 +294,11 @@ def cone(self, lead):
             signs={(d>0)-(d<0) for d in delta.values()}
             verdict=("can't call it" if not delta else "good" if signs=={-1} else "bad" if signs=={1}
                      else "level" if signs=={0} else "mixed")
-            text=f"leg {leg}: {verdict}. Last tenth {t:.0f}s"
-            if delta: text+=" (leaders: "+", ".join(f"{g} {found[g][0]:.0f}s" for g in delta)+")"
+            info=next(y for y in places["legs"] if y["leg"]==leg)
+            pace=(info["length_m"]/(len(x["ladder_us"])-1)/t/BL) if info.get("length_m") and t>0 else None
+            text=f"leg {leg}: {verdict}. Last tenth"
+            if delta and pace: text+=" "+slower({g:d*pace for g,d in delta.items()})
+            else: text+=f" {t:.0f}s"+(" (leaders: "+", ".join(f"{g} {found[g][0]:.0f}s" for g in delta)+")" if delta else "")
             text+=f", {nth(x['step_places'][-1])} of {x['step_boats']}"
             how.append(f"Leg {leg} last tenth: {lead.had(found)}")
         else:
@@ -287,17 +309,18 @@ def cone(self, lead):
             found=lead.middle("topcone","approaches",lambda y:y.get("seconds") if y.get("status")=="measured" else None,
                               lambda y:y["leg"]==leg and y.get("radius_m")==300)
             evidence+=refs(found)
-            text+=f". Last 300 m {x['seconds']:.0f}s"
+            text+=". Last 300 m"
             won=x.get("places_gained")
-            if won is not None: text+=", "+(f"{'gained' if won>0 else 'lost'} {abs(won)} place{'s' if abs(won)!=1 else ''}" if won else "no places changed")
-            how.append(f"Leg {leg} last 300 m: "+", ".join(f"{lead.name[g]} "+(f"{found[g][0]:.0f}s " if found[g][0] is not None else "")
+            if won is None: text+=f" {x['seconds']:.0f}s"
+            else: text+=" "+(f"{'gained' if won>0 else 'lost'} {abs(won)} place{'s' if abs(won)!=1 else ''}" if won else "no places changed")
+            how.append(f"Leg {leg} last 300 m: us {x['seconds']:.0f}s, "+", ".join(f"{lead.name[g]} "+(f"{found[g][0]:.0f}s " if found[g][0] is not None else "")
                                                          +f"({found[g][1]} of {lead.size[g]})" for g in GROUPS))
         else:
             text+=". Last 300 m not measured"
             how.append(f"Leg {leg} last 300 m: "+((near[1].get("reason") if near else None) or "no supported approach for us"))
         parts.append(text)
     if evidence:
-        put(self,"R5",sentence(parts),sentence(["The last tenth of the beat, straight upwind on the estimated wind, decides good or bad. "
+        put(self,"R5",sentence(parts),sentence(["The last tenth of the beat, straight upwind on the estimated wind, decides good or bad. Lengths are at our own rate through it. "
                  "The 300 m circle is a proposed distance and does not"]+how),evidence)
     else: self.missing("R5",sentence(how) or "No beat with a supported approach to the mark.")
 

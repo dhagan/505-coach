@@ -13,7 +13,7 @@ from statistics import median
 
 from .gate import SEC, build_paths, digest
 from .gate import read_config as read_gate_config
-from .legs import full_course, write_private
+from .legs import full_course, sailed, write_private
 from .storage_benchmark import load_observations
 from .tacks import read_config as read_tacks_config
 from .tacks import sailing, split_tacks
@@ -65,7 +65,8 @@ def blocks(path, leg, kind, to_mark, parts, clear, tacks_cfg, cfg):
             continue
         a, b = mine[0][0], mine[-1][1]
         out.append(dict(leg=leg, tack=number, side=side, slot=slot, start_us=a, end_us=b,
-                        ordinals=[path.at(a)[1][0], path.at(b)[1][-1]], **measure(mine, kind, to_mark)))
+                        ordinals=[path.at(a)[1][0], path.at(b)[1][-1]],
+                        supported_fraction=sailed(path, a, b)[1], **measure(mine, kind, to_mark)))
     return out
 
 
@@ -92,7 +93,7 @@ def compare(mine, peers, cfg):
         if len(rivals) < cfg["minimum_peers"]:
             continue
         out.append(dict(leg=b["leg"], tack=b["tack"], side=b["side"], slot=b["slot"], seconds=b["seconds"],
-                        boats=[sail for sail, _ in rivals],
+                        block=b.get("block"), boats=[sail for sail, _ in rivals],
                         **{k: b[k] - median(r[k] for _, r in rivals) for k in MEASURES}))
     return out
 
@@ -140,6 +141,9 @@ def analyse(event_graph, maneuvers, cohorts, boats, tacks_cfg, cfg):
             rows.append(dict(sail=sail, source_id=boat["source_id"], leg=leg, leg_id=node["id"], kind=kinds[leg],
                              turns=turns[sail, leg],
                              **{side: measure(own[side], kinds[leg], to_mark) if own[side] else None for side in SIDES}))
+    sources = {r["sail"]: r["source_id"] for r in rows}
+    for number, b in enumerate(b for s in sorted(by_boat) for b in by_boat[s]):
+        b["block"] = number                               # its place in `blocks`, so a comparison can name it
     members = {name: [m["tracker_sail"] for m in cohorts[name]] for name in COHORTS}
     index = {name: defaultdict(list) for name in COHORTS}
     for name in COHORTS:
@@ -164,7 +168,8 @@ def analyse(event_graph, maneuvers, cohorts, boats, tacks_cfg, cfg):
                 peers = {k: [x for x in v if x[0] != sail] for k, v in index[name].items()}
                 matched = compare(mine, peers, cfg)
                 port, starboard = (side_summary([r for r in matched if r["side"] == s]) for s in SIDES)
-                summaries.append(dict(sail=sail, kind=kind, cohort=name, port=port, starboard=starboard,
+                summaries.append(dict(sail=sail, source_id=sources[sail], blocks=[r["block"] for r in matched],
+                                      kind=kind, cohort=name, port=port, starboard=starboard,
                                       own_seconds=sum(b["seconds"] for b in mine),
                                       result=verdict(port, starboard, cfg)))
     return dict(schema_version=SCHEMA, method=METHOD, race=event_graph["race"], review_status="unreviewed",
@@ -178,7 +183,8 @@ def analyse(event_graph, maneuvers, cohorts, boats, tacks_cfg, cfg):
                     "how often a real one was named. Treat a named tack as a question, not a finding.",
                     "A difference between tacks is an observation. It does not say why."],
                 config=cfg, cohorts=members, boat_legs=rows, typical=typical, comparisons=summaries,
-                blocks=[dict(sail=s, **b) for s in sorted(by_boat) for b in by_boat[s]])
+                blocks=[dict(sail=s, source_id=sources[s], **{k: v for k, v in b.items() if k != "block"})
+                        for s in sorted(by_boat) for b in by_boat[s]])
 
 
 def main():

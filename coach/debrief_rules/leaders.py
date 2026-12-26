@@ -261,12 +261,21 @@ def places_text(v):
     return "no places changed" if not v else f"{'gained' if v > 0 else 'lost'} {plural(abs(v), 'place')}"
 
 
+def quicker(theirs, ours):
+    """Time over the last 300 m, as lengths they made on us at our own rate through it."""
+    if not ours:
+        return f"{theirs:.0f}s"
+    n = round((ours - theirs) * 300 / ours / BL)
+    return "level with us on time" if not n else f"{abs(n)} BL {'quicker' if n > 0 else 'slower'} than us"
+
+
 def cone(z):
     """L4"""
     found = [(i, r) for i, r in z.rows("topcone", "approaches") if r.get("radius_m") == 300 and r.get("status") == "measured"]
     parts, evidence = [], []
     for leg in sorted({r["leg"] for _, r in found}):
         here, says, some = [(i, r) for i, r in found if r["leg"] == leg], [], False
+        ours = next((r["seconds"] for _, r in here if r["sail"] == z.us), None)
         for g in z.groups:
             mine = g.pick(here)
             if not mine:
@@ -278,7 +287,7 @@ def cone(z):
             text = [f"{g.name} came from {side_counts([r.get('side') for _, r in mine]) or 'an unknown side'}"]
             if mid("tacks") is not None:
                 text.append(f"{plural(mid('tacks'), 'tack')} to go")
-            text.append(f"{mid('seconds'):.0f}s")
+            text.append(quicker(mid("seconds"), ours))
             if mid("places_gained") is not None:
                 text.append(places_text(mid("places_gained")))
             says.append(", ".join(text) + f" ({g.of(len(mine))})")
@@ -290,14 +299,13 @@ def cone(z):
             evidence.append(ref("topcone", "approaches", own[0]))
             says.append(", ".join([f"us from {r.get('side') or 'an unknown side'}"] +
                                   ([f"{plural(r['tacks'], 'tack')} to go"] if r.get("tacks") is not None else []) +
-                                  [f"{r['seconds']:.0f}s"] +
                                   ([places_text(r["places_gained"])] if r.get("places_gained") is not None else [])))
         else:
             says.append("us not enough data")
         parts.append(f"{z.leg(leg)}: {'; '.join(says)}.")
     if not parts:
         return z.r.missing("L4", "No leader has a supported track over the last 300 m of a beat.")
-    z.put("L4", parts, "Last 300 m to the windward mark (proposed), side looking upwind. Tacks, time and places are the "
+    z.put("L4", parts, "Last 300 m to the windward mark (proposed), side looking upwind. Lengths are at our own rate through it. Tacks, time and places are the "
           "usual (median) boat, so halves can appear. Places are among tracked boats.", evidence)
 
 

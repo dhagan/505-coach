@@ -5,6 +5,7 @@ Reads only. Prints no coordinates. Exits 1 if any pointer is broken or cannot be
 
 Each pointer ends in one state:
   traced      the row, its track hash and its points or times are all in the original track
+  fleet       one row for the whole fleet on a leg: its files are unchanged and the leg exists, but it names no boat
   published   a line of the published results, which has no track points
   across      a line of the comparison across races: every race file it was made from is unchanged,
               but it does not name track points; check those race by race
@@ -27,7 +28,9 @@ from .results import write_private
 from .storage_benchmark import micros
 
 SCHEMA = "evidence-check-1"
-STATES = ("traced", "published", "across", "station", "incomplete", "broken")
+STATES = ("traced", "fleet", "published", "across", "station", "incomplete", "broken")
+# Lists with one row for the whole fleet on a leg. They name no boat, so they rest on the files they were made from.
+FLEET = re.compile(r"/(?:legs|gates)/\d+(?:/|$)")
 SPANS = (("start_us", "end_us"), ("entry_us", "mark_us"), ("window_us", None))
 POINTS = ("utc_us", "crossed_us", "return_us", "approach_us")
 MADE_FROM = {"event_graph": "legs", "inventory": "fleet_inventory"}
@@ -242,6 +245,17 @@ class Tracer:
         a, b = min(every), max(every)
         return dict(ordinals=ordinals, interval_us=[a, b], coverage=round(track.support(a, b), 4), gaps_left_out=crossed)
 
+    def pieces(self, row, missing):
+        """A comparison rests on the boat's own blocks, so each of those is followed."""
+        if not row["blocks"]:
+            raise Incomplete("any matched sailing")
+        blocks = self.data["straightline"]["blocks"]
+        if any(not 0 <= n < len(blocks) or blocks[n]["sail"] != row["sail"] for n in row["blocks"]):
+            raise Broken("names a block that is not this boat's")
+        found = [self.row(blocks[n], list(missing)) for n in row["blocks"]]
+        return dict(blocks=len(found), interval_us=[min(f["interval_us"][0] for f in found), max(f["interval_us"][1] for f in found)],
+                    coverage=min(f["coverage"] for f in found), gaps_left_out=0)
+
     def member(self, row):
         """A results line: published, or a GPS finish that must be in the event graph."""
         made = self.data["cohorts"].get("provenance", {})
@@ -283,6 +297,14 @@ class Tracer:
                 boat = self.nodes[re.split(r"/(?:event|leg)/", row["id"])[0]]
                 row = dict(row, sail=boat["sail"], source_id=boat["source_id"],
                            **({"leg_id": row["id"]} if row["type"] == "leg" else {}))
+            if name != "legs" and not row.get("sail") and FLEET.match(item["pointer"]):
+                if missing:
+                    raise Incomplete(", ".join(missing))
+                if not any(n["type"] == "leg" and n["leg"] == row.get("leg") for n in self.nodes.values()):
+                    raise Broken("names a leg that is not in the event graph")
+                return dict(out, state="fleet", leg=row["leg"])
+            if name == "straightline" and "blocks" in row:
+                return dict(out, state="traced", source_id=row["source_id"], **self.pieces(row, missing))
             return dict(out, state="traced", source_id=row.get("source_id"), **self.row(row, missing))
         except Incomplete as problem:
             return dict(out, state="incomplete", reason=str(problem))

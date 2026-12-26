@@ -361,7 +361,7 @@ def build(tracks, course=None, root=ROOT, say=print, environment=None):
     weather = Path(environment).resolve() if environment else Path(root).resolve() / WEATHER
     made, extra_notes, extra_problems = debrief_extras(race, ready, weather, across)
     # Read only current artifacts; stale files cannot feed a new debrief.
-    data, hashes = debrief.load(folder, ready | made)
+    data, hashes = debrief.load(folder, ready | made, folder / "habits.json" if "habits" in made else None)
     summary = debrief.build(data, hashes)
     debrief.write_private(folder / "debrief.json", json.dumps(summary, indent=2, allow_nan=False)+"\n")
     debrief.write_private(folder / "debrief.html", debrief.render(summary))
