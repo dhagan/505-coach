@@ -373,3 +373,7 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner asked to merge to `main`: done at `b6f9d05`, which had passed both GitHub checks.
 - Owner asked for the short report for every American boat. Made for the other seven; the PDFs are in `artifacts/2026-12-27/US team/`.
 - Four boats stopped the report because of races they did not sail through. Those races now get one short page. Tests added.
+
+## 2026-12-27 (Tokyo), afternoon - Refining the short report's requirements
+- `main` moved to `3599f83` at the owner's request. Tag `v2-short-report` was refused by GitHub from this workspace (403); the owner was given the steps.
+- Second round of requirements settled and written as N19 to N27 in `artifacts/2026-12-27/REQUIREMENTS.md`. No code changed.

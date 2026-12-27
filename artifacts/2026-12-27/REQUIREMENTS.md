@@ -25,13 +25,26 @@ From the owner's messages of 27 December 2026 (Tokyo). These are not yet in [pla
 | N17 | Leave out "Most of it is not explained" on each line, and the biggest losses and gains on the regatta page | Done. Said once at the end instead |
 | N18 | Runs every night after racing | Built: `sh run.sh -N`. Tracks are still downloaded by hand |
 
-## Conflicts with earlier decisions
+## Second round, 27 December, afternoon
 
-- **Leaders:** the full debrief uses the top 15, the short report the top ten.
-- **Mistakes** in the short report come from the full debrief's rules, so they are judged against the top 15, while gains and losses are against the top ten.
-- **Late start:** the full debrief says late at 2 BL, the short report at 3 BL. Race 7 (2.4 BL) and Race 10 (2.6 BL) are late in one and good in the other.
+Settled with the owner. None of these are built yet.
 
-## Words I could not make out
+| # | Requirement | State |
+|---|---|---|
+| N19 | A start is late at 3 BL or more behind the PIN, in both reports | Settled |
+| N20 | Mistakes are judged against the race's top ten, like gains and losses | Settled |
+| N21 | Gains and losses for each edge: the straight sailing on port or starboard, between turns and roundings | Settled. "Eddes" was edges, port or starboard. Read as tacks, not sides of the course |
+| N22 | The nightly run handles each day's new races by itself, including getting the tracks | Settled. `hayling-vpp` has TracTrac download scripts to start from; not tried yet |
+| N23 | Places are named by turns, such as "last tack before the top mark" or "last gybe to the gate". No percentages, which cover big stretches | Settled |
+| N24 | Different words upwind and downwind | Settled. The word list is proposed |
+| N25 | Turns are numbered with arrows on the plot: T1 S→P, G1 P→S. Tables use words | Settled |
+| N26 | No "middle of the top ten". The finish is given behind the winner and behind 10th. Legs say "the top ten" | Settled |
+| N27 | Assumptions and conventions are easy to find, readable and few. What can be a setting is one | Proposed: one short `config/coach.conf`, and a box of conventions and settings used at the end of the report |
 
-- "eddes": may be edges or eddies. Nothing was built for it.
-- "apex qilueatuons": read as the key questions. No list called Apex is in either repository.
+**Still open**
+
+- Downwind: "deeper" or "lower"?
+- Gates left and right: looking upwind, as the report does now, or downwind?
+- Which settings belong in the short file.
+
+**Found on the way:** Race 10, Run 2 has two gybes in a row onto port, the second at the gate. One was missed, or the second is the rounding. A check that turns alternate would catch this.
