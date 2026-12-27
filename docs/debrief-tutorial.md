@@ -11,9 +11,9 @@ There is a second tutorial, [change one setting and see what follows](tutorial.m
 | | Step in `run.sh` | What happens | Python in `coach/` |
 |---|---|---|---|
 | 1 | fetch | **Get the tracks.** New races from TracTrac: the course file and every boat's track | `fetch` |
-| 2 | weather | **Get the wind and tide ready.** Station readings and tide models, checked against a list | `environment`, `environment_batch`, `tide` |
+| 2 | weather | **Get the wind and tide ready.** Station readings and tide models, checked against a list. A new day's file is checked and added by itself | `weather`, `environment`, `environment_batch`, `tide` |
 | 3 | build | **Read the tracks.** Every GPS point, checked and put in order | `kml`, `ingest`, `inspect_track`, `fleet_inventory`, `observations` |
-| 4 | build | **Find the race.** Results, start gate, marks and legs | `race`, `races`, `config`, `cohorts`, `course_context`, `gate`, `legs`, `split_check`, `race_inputs` |
+| 4 | build | **Find the race.** Results, start gate, marks and legs | `race`, `due`, `races`, `config`, `cohorts`, `course_context`, `gate`, `legs`, `split_check`, `race_inputs` |
 | 5 | build | **Find the turns.** Tacks, gybes, roundings, port and starboard | `maneuvers`, `tacks`, `chain` |
 | 6 | build | **Measure.** One file for each thing we measure | `lengths`, `start`, `straightline`, `heldspeed`, `turncost`, `roundings`, `places`, `timesplit`, `courseside`, `gybes`, `gatechoice`, `laylines`, `topcone`, `conditions`, `windcheck`, `fleet_wind`, `shifts`, `polar_curve`, `targets`, `inversion`, `habits`, `ledger` |
 | 7 | build | **Answer the questions.** The full debrief. Fixed rules pick the words | `debrief`, `debrief_rules`, `target_card`, `overlay`, `results`, `replay` |
@@ -34,10 +34,10 @@ You need three things:
 | The race's `course.json` | `race1-course-with-splits` beside it |
 | The wind and tide files, once for the whole event | See below |
 
-Get the wind and tide ready once. Put the station files and the two tide model files in one folder, then:
+Get the wind and tide ready. Put any new station files in `.private/weather`, then:
 
 ```sh
-python -m coach.environment_batch config/hayling-environment-sources.json <that folder> .private/environment
+sh run.sh weather
 ```
 
 Then build the race:

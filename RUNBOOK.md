@@ -29,19 +29,32 @@ When it ends you have:
 
 ## Every night after racing
 
-1. Run `sh run.sh -N`. If `EVENT_PAGE` is set it first gets the new races from TracTrac. Then it builds only the races that are not built yet and makes every report again. Building took about two and a half minutes for one new race.
-2. If TracTrac can't be reached, put the day's tracks and course file in the tracks folder yourself, named like the others, and run it again.
-3. For Mike's report too: `sh run.sh -b "USA 9266" report`
-4. For the whole American team, about three minutes:
+1. Run `sh run.sh -N`. If `EVENT_PAGE` is set it first gets the new races from TracTrac. Then it builds only the races that are not built yet and makes every report again. No settings to change: it finds a new race by its tracks folder.
+2. **Add the day's wind.** Save the station's file, such as `Chi12Jul2026.csv`, in `.private/weather` and run it again. If the file is there before you start, once is enough. See "Wind for a new day" below.
+3. If TracTrac can't be reached, put the day's tracks and course file in the tracks folder yourself, named like the others, and run it again.
+4. For Mike's report too: `sh run.sh -b "USA 9266" report`
+5. For the whole American team, about three minutes:
    ```sh
    for b in 9262 9284 9266 9228 9247 9179 9210 8867; do sh run.sh -b "USA $b" report; done
    ```
 
+**How long it takes.** A practice night with two new races, on a two-core computer that was busy with other work, took 10 minutes from start to finish, all PDFs included. A night with no new races took a minute and a half. Downloading is on top of that.
+
+**Read the last line.** "Finished." means all of it worked. "Finished with problems" names each one, and the lines above say what to do. A race that can't be built is left out of the reports and the others still come out. Put it right and run `sh run.sh -N` again: it tries that race again and leaves the good ones alone.
+
 **To set up the download once:** put the event's page on tractrac.com in `EVENT_PAGE` in `.private/run.conf`. You need Chrome and a Python with playwright (`python -m pip install playwright`); if that isn't your usual Python, name it in `FETCH_PYTHON`. The downloading is done by the two scripts in `hayling-vpp/tractrac`. **This has been tested only with made-up downloads, not against TracTrac itself.** Try `sh run.sh fetch` on its own first. A race appears only once every boat has arrived, and running it again carries on from where it stopped.
 
-**Wind for a new day is still by hand.** The station files are checked against a list of known files, so a new day's file has to be added to that list (`WEATHER_LIST`). Without it the reports still come out, with the wind direction from the fleet and no wind speed.
+**Wind for a new day.** The run says which file is missing, such as "no wind file for 12 July. Put Chi12Jul2026.csv in .private/weather". Get it from the station's archive page and drop it in. Keep the name as it was downloaded, because the name says which station and day it is. Nothing else is needed:
 
-If a race was built from incomplete tracks, build it again with `sh run.sh -r "3" build check report`; the report then covers only that race, so finish with `sh run.sh report`.
+- The file is used if every reading is from that day, the wind speeds are possible, and the instrument was not stuck. Its hash then goes on your own list, `.private/weather-list.json`.
+- A race built before its wind arrived is built again by the next `sh run.sh -N`. Other races are left alone.
+- **Get the file after the last race.** Once a station's day is on the list, a different file for that day is refused, even a longer one.
+- Without a file the reports still come out, with the wind direction from the fleet and "Wind speed not known".
+- Only summer files are taken, because the stations' winter clock has not been checked.
+
+The run can download the files itself: set `WEATHER_GET="Chimet"` in `.private/run.conf`. **This has been tested only with made-up answers, never against the real sites.** We also don't know if a day's file is there the same evening. If the download fails, the run says so and you add the file by hand.
+
+**If a race was built from incomplete tracks,** add the missing ones and run `sh run.sh -N` again. It sees that the tracks have changed and builds that race again. If the race has a `manifest.csv`, the boat has to be on that list too.
 
 ## First time on a computer
 
@@ -60,8 +73,9 @@ On Windows, run these in Git Bash, which comes with Git for Windows. That has no
 |---|---|
 | `sh run.sh -r "1 10"` | Only races 1 and 10. The report then covers only those two |
 | `sh run.sh -b "USA 9266" report` | The short report for another boat, from races already built. Takes under a minute. It goes in `.private/reports/usa-9266.pdf`. The full debrief is only for our boat |
-| `sh run.sh -N` | Nightly: get new races, build only those, then report on every race built |
+| `sh run.sh -N` | Nightly: get new races, build only those and any whose wind or tracks have arrived since, then report on every race built |
 | `sh run.sh fetch` | Only get new races from TracTrac |
+| `sh run.sh weather` | Only the wind and tide files |
 | `sh run.sh -1` | One pass, for a quick look. Habits and event targets may be out of date |
 | `sh run.sh report` | Only the report, from races already built. Any steps can be named: `weather build check report` |
 | `sh run.sh -c my.conf` | Another settings file, used instead of `.private/run.conf` |
@@ -77,8 +91,9 @@ Defaults are in `config/run.conf`, with a note on each. `.private/run.conf` wins
 |---|---|
 | `TRACKS_ROOT`, `TRACKS_DIR`, `COURSE_FILE` | Where the tracks and courses are. `{n}` is the race number |
 | `BOAT` | Whose short report. Empty is our own boat |
-| `RACES`, `RACE_NAME` | Which races, and the name each one is built under |
-| `WEATHER_DIRS`, `WEATHER_LIST` | Wind and tide files, and the list that says which copies are right |
+| `RACES`, `RACE_NAME` | Which races, and the name each one is built under. `-N` finds new races without them |
+| `WEATHER_DIRS`, `WEATHER_LIST` | Wind and tide files, and the list that says which copies are right. `.private/weather` is always looked in too |
+| `WEATHER_GET` | Stations to download race days from. Empty means by hand |
 | `PASSES` | 2 lets every race see all the others |
 | `EVENT_PAGE`, `FETCH_TOOLS`, `FETCH_PYTHON` | Getting new races from TracTrac. An empty `EVENT_PAGE` means by hand |
 | `REPORT`, `PDF` | Where the report goes, and whether to make a PDF |
@@ -97,9 +112,16 @@ The script says which step failed, names its log and ends with "Finished with pr
 | It says | Do this |
 |---|---|
 | No tracks for race 3 | Set `TRACKS_ROOT` in `.private/run.conf` |
-| Weather: FAILED | Read `.private/logs/weather.log`. Usually a file is missing or is a different copy from the one listed |
-| Weather: already done, but the files changed | Delete `.private/environment` and run again |
-| Race 3: FAILED | Read `.private/logs/race-3.log` |
+| Weather: no wind file for 12 July | Put the file it names in `.private/weather` and run again |
+| Weather: PROBLEM: ... refused | It says why. The other files are still used. "Not the same as the copy already listed" means that day already has a file. If you are sure the new one is right, take that day out of `.private/weather-list.json` |
+| Weather: PROBLEM: listed files not found | Set `WEATHER_DIRS` in `.private/run.conf` |
+| Weather: FAILED | Read `.private/logs/weather.log` |
+| Race 3: FAILED | It says why. More is in `.private/logs/race-3.log` |
+| Race 3: FAILED: Damaged, or not the file that was downloaded | Delete that race's tracks folder, get the tracks again, and run it again |
+| Race 3: PART MISSING | It was built without the boats it names |
+| Race 3: LEFT OUT, no course file | Put the race's `course.json` in its course folder and run again |
+| Race 3: LEFT OUT of the report | It says why, such as no track for our boat. The other races are in the report |
+| Another run is still going | Wait for it. After a power cut, delete the folder `.private/run.lock` if it still says so |
 | CHECK FAILED | An answer does not trace back to the tracks. Build that race again. If it still fails, do not use that race's debrief |
 | Tracks: not everything arrived | Read `.private/logs/fetch.log`, then run `sh run.sh fetch` again |
 | PDF: no browser found | Open the report and print it, or set `CHROME` |

@@ -8,7 +8,7 @@ wrong side. Everything is what happened, not a forecast. The page holds other bo
 """
 import argparse
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 import re
@@ -91,7 +91,8 @@ def wind(race):
     seen, made = race.d["pieces"]["wind"], race.data.get("conditions") or {}
     fleet = next((b["fleet_from_deg"] for b in made.get("beats", []) if b.get("fleet_from_deg") is not None), None)
     end = ((made.get("end") or {}).get("row") or {}).get("speed_kn")
-    return dict(kn=seen["speed_kn"], end=end, deg=fleet if fleet is not None else seen["from_deg"], station=seen["station"], utc=seen["utc"])
+    utc = seen["utc"] or datetime.fromtimestamp(race.d["legs"]["signal_utc_us"] / 1e6, timezone.utc).isoformat()     # without wind, the start says when it was
+    return dict(kn=seen["speed_kn"], end=end, deg=fleet if fleet is not None else seen["from_deg"], station=seen["station"], utc=utc)
 
 
 def look(race, tracks):
@@ -142,7 +143,7 @@ def drawing(leg):
 
 def wind_words(w):
     if w["kn"] is None:
-        return "Wind not known"
+        return "Wind speed not known" + (f", from {w['deg']:.0f}\u00b0" if w["deg"] is not None else "")
     speed = f"{w['kn']:.0f} kn" if w["end"] is None or round(w["end"]) == round(w["kn"]) else f"{w['kn']:.0f} to {w['end']:.0f} kn"
     return speed + (f" from {w['deg']:.0f}\u00b0" if w["deg"] is not None else "")
 

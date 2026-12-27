@@ -23,6 +23,9 @@ class WinnersTest(unittest.TestCase):
         self.assertEqual(winners.short_tide("0.7 kn towards the north-west, against you*"), "0.7 kn NW, against")
         self.assertEqual(winners.short_tide(None), "n/a")
 
+    def test_a_race_without_a_wind_file(self):
+        self.assertEqual(winners.wind_words(dict(kn=None, end=None, deg=123.4)), "Wind speed not known, from 123\u00b0")
+
 
 if __name__ == "__main__":
     unittest.main()
