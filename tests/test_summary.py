@@ -86,6 +86,34 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(summary.finished(r), "DNF")
         self.assertEqual(summary.headline(r), "")
 
+    def test_a_side_is_named_only_when_more_than_half_took_it(self):
+        words = lambda left, middle, right: summary.leader_words(dict(count=dict(left=left, middle=middle, right=right), boats=left + middle + right))
+        self.assertEqual([words(8, 1, 1), words(0, 0, 9), words(5, 5, 0), words(4, 1, 5)], ["8 of 10 left", "All 9 right", "5 left, 5 middle", "4 left, 1 middle, 5 right"])
+
+    def test_the_side_that_paid_is_told_next_to_the_top_ten(self):
+        # We were right of the middle on both, but left of the top ten when we lost and right of them when we gained.
+        for bl, cost, said in ((-9.0, -4.0, "Left"), (9.0, 4.0, "Right")):
+            r = race([bl])
+            r.legs[0]["side"] = dict(cost=cost, paid="right", ours=100.0)
+            self.assertEqual(r.hot()[0]["why"], f"{said} of the top ten, and right paid.")
+
+    def test_a_loss_is_not_called_best(self):
+        r = race()
+        r.behind = {1: None, 10: None}
+        leg = lambda title, total: dict(title=title, total=total, kind="beat")
+        r.legs = [leg("Beat 1", -60.0), leg("Beat 2", -53.0)]
+        self.assertIn("The smallest loss was Beat 2", summary.headline(r))
+        r.legs[1]["total"] = 4.0
+        self.assertIn("The best was Beat 2", summary.headline(r))
+
+    def test_the_finish_note_names_only_races_in_the_report(self):
+        def made(name, rank, runs):
+            r = race()
+            r.name, r.data, r.legs = name, dict(cohorts=dict(results=[dict(race_rank=rank)])), [dict(kind="run")] * runs
+            return r
+        self.assertEqual(summary.finish_words([made("Race 8", None, 2), made("Race 9", None, 2)]), "Finish is by GPS.")
+        self.assertEqual(summary.finish_words([made("Race 1", 3, 2), made("Race 5", None, 1)]), "Finish is by GPS, except Race 1. Race 5 had one run.")
+
     def test_words(self):
         self.assertEqual([summary.ordinal(n) for n in (1, 2, 3, 11, 12, 21, 56)], ["1st", "2nd", "3rd", "11th", "12th", "21st", "56th"])
         self.assertEqual([summary.signed(v) for v in (3.4, -3.6, .2, None)], ["+3", "\u22124", "0", "n/a"])

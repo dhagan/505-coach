@@ -66,7 +66,8 @@ def last_tack(race, leg):
             side[next((p["side"] for p in mine[turns[-1]:] if p["side"]), "not known")] += 1
     if len(out) < PEERS:
         return None
-    return f"Last tack {median(out):.0f} BL from the mark, coming in on {said(side, ('port', 'starboard', 'not known')).lower()}"
+    came = " and ".join(f"{side[w]} on {w}" for w in ("port", "starboard") if side[w])
+    return f"Last tack {median(out):.0f} BL from the mark, coming in: {came or 'not known'}"
 
 
 def gate(race, leg):
@@ -177,7 +178,7 @@ def glance(found):
             f"<p>Find the wind closest to tomorrow's. Where most of the top ten took one side first and a side clearly paid, they were on it {right} of {len(judged)} times. This is what happened, not a forecast.</p>"
             f'<table class="all"><tr><th></th><th>Wind</th>{"".join(f"<th>{n}</th>" for n in slots)}<th>Tide*</th></tr>{"".join(rows)}</table>'
             '<p><span class="chip yes">L ✓</span> most went left first, and left paid. <span class="chip no">R ✗</span> most went right, and it didn\'t pay. <span class="chip">L</span> no side clearly paid.</p>'
-            f'<p>Left and right are the way they were looking: upwind on beats, downwind on runs. First means a third of the way through the leg. Wind speed is from {escape(station or "no station")}, not on the course. Direction is from the fleet. '
+            f'<p>Left and right are the way they were looking: upwind on beats, downwind on runs. First means a third of the way through the leg. Wind speed is from {escape(station or "no station")}, not on the course. Direction is from the fleet. On the maps the dark line is the race\'s winner, where the GPS has it. '
             '* A model, or a best guess.</p></section>')
 
 

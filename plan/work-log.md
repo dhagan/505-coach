@@ -413,3 +413,9 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Run: all ten races, two passes, 32 minutes; all ten pass the check back to GPS points; reports 68 seconds. USA 9266 and USA 8867 reports also made. 559 tests, OK.
 - Not proven: the download was tested only with made-up scripts, because TracTrac can't be reached from this workspace. Wind for a new day is still added by hand.
 - The PDFs for the other eight American boats in `artifacts/2026-12-27/` are the older version.
+
+## 2026-12-28 (Tokyo) - Race 1 review with the owner, first round
+- Owner wanted it ultra clear that mark losses compare how we rounded with how the fastest boats rounded. Added a mark roundings table to each race: our cost, the top ten's at the same mark, and the difference. Marks that can't be measured say so, which he accepted. 18 of our 41 roundings are measured.
+- Owner asked for a tighter debrief without repeats. Each race is now two pages. Of the full debrief, only the top of the beat, the gate and the leaders' best speed and angle are added. The full debrief is still built for reference.
+- The full debrief's first line now says the mark gaps are a running total. Open question to him: 127 or 221 BL behind the winner.
+- Independent check of the report numbers merged (`ffff94d`): core numbers confirmed, wrong side words in the tracks fixed. Four method questions are open.
