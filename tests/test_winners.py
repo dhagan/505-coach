@@ -19,6 +19,13 @@ class WinnersTest(unittest.TestCase):
         self.assertEqual(winners.mark_of(leg(dict(left=9), None)), ("L", None))
         self.assertEqual(winners.mark_of(leg(dict(left=5, right=5), "right")), ("Split", None))
 
+    def test_the_last_tack(self):
+        race = type("R", (), {})()
+        race.leaders = ["A", "B", "C"]
+        pieces = lambda sail, side: [dict(sail=sail, leg=1, kind="tack", side=None, left_m=101.0), dict(sail=sail, leg=1, kind="straight", side=side, left_m=0.0)]
+        race.d = dict(pieces=dict(pieces=[p for sail, side in zip("ABC", ("port", "starboard", "port")) for p in pieces(sail, side)]))
+        self.assertEqual(winners.last_tack(race, 1), "Last tack 20 BL from the mark, coming in: 2 on port and 1 on starboard")
+
     def test_the_tide_line(self):
         self.assertEqual(winners.short_tide("0.7 kn towards the north-west, against you*"), "0.7 kn NW, against")
         self.assertEqual(winners.short_tide(None), "n/a")
