@@ -388,3 +388,9 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner asked for a deep think on the graph: flexible, durable, accurate, fast, and open to new questions. Interviewed him, read outside sources, and tested a throwaway chain and index on all ten races. Design and results in `artifacts/2026-12-27/GRAPH.md`.
 - Pieces can add up exactly to the leg. Sideways distance times shift explains part of who gained on beats with a trusted shift; not proven on the rest. The first piece of Beat 1 is not solved.
 - Requirements N33 to N36 added. No product code changed.
+
+## 2026-12-27 (Tokyo) - Chain, gains and phone tracks
+- Built `coach/chain.py`, `coach/gains.py` and `coach/trackview.py`, with tests. Pieces add up to the leg and legs match the short report closely. The gate boat stands in for leaders who had not started, which fixes the first piece of Beat 1.
+- Corrected: runs were already measured looking downwind. The report's wording was unclear and is fixed.
+- Owner pointed out that boats ahead pull away. Tested and supported on beats, not on runs. Compared with the ten boats nearest us, most of our downwind loss goes away. See N42.
+- Checks: 550 tests, OK, 1 skipped, before the phone PDF was added; the affected tests run again after it.

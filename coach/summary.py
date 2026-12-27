@@ -704,7 +704,7 @@ def sides(races):
     head = (f'<section class="flow"><h1>Which side paid, race by race</h1><p class="lead">A side clearly paid on {len(clear)} of {len(rows)} beats and runs. '
             f"You were on it in {us} of {len(told)}, and the leaders' middle boat in {them}.</p>")
     return (head + table(["Race", "Leg", "Side that paid*", "Leaders went", "You", "#BL to you", "Why"], rows, "allsides")
-            + '<p class="soft">* What each 100 BL further that way was worth, across the fleet and by more than luck. Left and right are looking up the leg. '
+            + '<p class="soft">* What each 100 BL further that way was worth, across the fleet and by more than luck. Left and right are as you look at the next mark. '
             "\"BL to you\" is an estimate.</p></section>")
 
 

@@ -147,6 +147,10 @@ report() {
     set --; for n in $RACES; do set -- "$@" "$(folder "$n")" "$(tracks "$n")"; done
     if "$PYTHON" -m coach.summary ${BOAT:+--boat "$BOAT"} "$REPORT.html" "$@" >"$LOGS/report.log" 2>&1; then echo "Report:   $REPORT.html"
     else echo "Report:   FAILED, see $LOGS/report.log"; FAILED="$FAILED report"; return; fi
+    set --; for n in $RACES; do set -- "$@" "$(folder "$n")" "$(tracks "$n")" "$(course "$n")"; done
+    if "$PYTHON" -m coach.trackview ${BOAT:+--boat "$BOAT"} "$REPORT-tracks.html" "$@" >"$LOGS/tracks.log" 2>&1 &&
+       "$PYTHON" -m coach.trackview --paper ${BOAT:+--boat "$BOAT"} "$REPORT-tracks-paper.html" "$@" >>"$LOGS/tracks.log" 2>&1; then echo "Tracks:   $REPORT-tracks.html"
+    else echo "Tracks:   FAILED, see $LOGS/tracks.log"; FAILED="$FAILED tracks"; fi
     "$PYTHON" -m coach.status >"$LOGS/status.log" 2>&1 && echo "Dashboard: .private/races/status.html" || FAILED="$FAILED dashboard"
     [ "$PDF" = no ] && return
     if [ -z "$CHROME" ]; then
@@ -158,8 +162,12 @@ report() {
     [ -n "$CHROME" ] || { echo "PDF:      no browser found. Open the report and print it to PDF."; return; }
     here=$(pwd -W 2>/dev/null || pwd)
     case $REPORT in /*) out=$REPORT ;; *) out=$here/$REPORT ;; esac
-    "$CHROME" --headless --disable-gpu ${CHROME_FLAGS:-} --no-pdf-header-footer --print-to-pdf="$out.pdf" "file://$out.html" >"$LOGS/pdf.log" 2>&1
-    [ -s "$REPORT.pdf" ] && echo "PDF:      $REPORT.pdf" || echo "PDF:      not made, see $LOGS/pdf.log. Open the report and print it instead."
+    for x in "" "-tracks"; do
+        from=$out$x.html; [ -z "$x" ] || from=$out-tracks-paper.html
+        rm -f "$REPORT$x.pdf"
+        "$CHROME" --headless --disable-gpu ${CHROME_FLAGS:-} --no-pdf-header-footer --print-to-pdf="$out$x.pdf" "file://$from" >"$LOGS/pdf$x.log" 2>&1
+        [ -s "$REPORT$x.pdf" ] && echo "PDF:      $REPORT$x.pdf" || echo "PDF:      $REPORT$x.pdf not made, see $LOGS/pdf$x.log. Open the page and print it instead."
+    done
 }
 
 for s in weather build check report test; do

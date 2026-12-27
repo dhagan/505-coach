@@ -49,9 +49,15 @@ Settled with the owner. Built only where it says so.
 | N34 | Higher or lower and faster or slower upwind, deeper or higher and faster or slower downwind. No labels on the plot; a short code in the table at most, such as HF | Settled |
 | N35 | New questions are asked by picking simple filters. No AI | Settled |
 | N36 | Where the GPS can't settle something, show the best guess with an asterisk | Settled |
+| N37 | The winners are the race's top ten. The planning page shows, for each leg: the first side they took and whether it paid, their gate and laylines, all matched to wind and tide, and one map of their tracks | Settled |
+| N38 | On runs, left and right are named looking downwind, like the gates. On beats, looking upwind | Already so in the measurements. The wording said "up the leg", which misled; fixed |
+| N40 | Rich tracks for a phone: readable, not crowded, detail on a tap | Built: `coach/trackview.py`, one page for all races |
+| N41 | The tracks as a PDF a phone can show: one leg a page, the plot on top and the pieces underneath | Built |
+| N42 | Boats that are ahead pull away, so a loss to the top ten is not all ours. Compare with the boats around us as well | Raised by the owner. Tested: see below. Not built |
 
-**Still open**
+**The rich get richer, tested on all ten races.** On every one of the ten second beats, boats further up at the mark before gained more, even after allowing for how good they are: about 5 BL for each 10 places. On runs there was no clear pattern (11 of 19). Being ahead may also just mean having a good day, so this is a link and not proof of cleaner air.
 
-- Sides of the course on runs: looking upwind, as now, or downwind like the gates?
+Against the ten boats nearest us at the mark before, our runs come out at +21 BL in total, not -408, and our second beats at -82, not -283. We beat those neighbours on 11 of 19 runs. So slower progress downwind is true against the regatta's leaders, and not against the boats around us.
+| N39 | The nightly report is ready within an hour of the last race | Settled. Building takes 2 to 4 minutes; getting the tracks is the unknown |
 
 **Found on the way:** Race 10, Run 2 has two gybes in a row onto port, the second at the gate. One was missed, or the second is the rounding. A check that turns alternate would catch this.

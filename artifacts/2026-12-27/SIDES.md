@@ -2,7 +2,7 @@
 
 A side clearly paid on 18 of 39 beats and runs. We were on it in 6 of those, and the leaders' middle boat in 11.
 
-"Side that paid" shows what each 100 BL further that way was worth. It is measured across the whole fleet, allowing for how good each boat is, and counted only when it is more than luck. Leaders are the race's top ten. Left and right are looking up the leg. "BL to us" is an estimate.
+"Side that paid" shows what each 100 BL further that way was worth. It is measured across the whole fleet, allowing for how good each boat is, and counted only when it is more than luck. Leaders are the race's top ten. Left and right are as you look at the next mark. "BL to us" is an estimate.
 
 | Race | Leg | Side that paid | Leaders went | We were | BL to us | Why |
 |---|---|---|---|---|---:|---|

@@ -15,6 +15,8 @@ When it ends you have:
 | File | What it is |
 |---|---|
 | `.private/reports/summary.html` and `.pdf` | The short report: a summary and a hotspot map for each race, then which side paid, then the regatta summary |
+| `.private/reports/summary-tracks.pdf` | Every beat and run on its own phone-size page: the plot, then what each piece gained or lost |
+| `.private/reports/summary-tracks.html` | The same tracks to tap through |
 | `.private/races/<race>/debrief.html` | The full debrief, 49 questions |
 | `.private/races/<race>/tracks.html` | Tracks and hotspots, larger |
 | `.private/races/status.html` | The dashboard |

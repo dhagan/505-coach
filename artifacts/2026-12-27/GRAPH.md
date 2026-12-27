@@ -1,6 +1,6 @@
 # The graph: what we need and why
 
-Design proposal, 27 December 2026. Tested with throwaway code on all ten Hayling races. Nothing is built into the product yet.
+Design proposal, 27 December 2026. Tested with throwaway code on all ten Hayling races. The chain (`coach/chain.py`) and the gains (`coach/gains.py`) are now built, and the phone track page reads from them.
 
 ## In short
 
@@ -62,7 +62,7 @@ Assumed, as these were not answered: pieces add up exactly to the leg, and filte
 | Four gybes | -4 |
 | **The leg** | **-114** |
 
-The report today says -128 for this leg, because its leaders and its line down the leg are chosen slightly differently. One definition has to win. Proposed: this one.
+The test measured each leader's own time on the leg. The built version follows the typical leader's clock through the whole race, so legs add up as well as pieces. It gives -128 here, the same as the report.
 
 ## What a shift is worth*
 
@@ -115,7 +115,7 @@ Port and starboard should alternate. Where they don't, the piece keeps our best 
 
 ## Not solved yet
 
-- **The first piece of Beat 1.** Boats leave a gate start at different times and places. The test gave us a false +52 BL in Race 10. The start needs its own rule before this piece can be trusted.
+- **The first piece of Beat 1: solved.** The test gave us a false +52 BL in Race 10. The gate boat now stands in for a leader who had not started yet, as it climbs the course opening the gate. Beat 1 comes out at -41, against -45 in the report.
 - **Same water, different wind.** A leader on the other side of the course may have had other wind. The BL holds; the reason may not.
 - **Port downwind looked worse for us:** -261 BL against -96 on starboard, after the first beat is left out. Four races make most of it, and two races go the other way, so it is a question, not a habit.
 
