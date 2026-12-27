@@ -20,6 +20,7 @@ from statistics import mean, median
 
 from . import debrief, habits, index, ledger, questions, settings
 from .debrief_rules.advice import LINES
+from .debrief_rules.result import CONFIG
 from .gate import dot, norm, sub
 from .gybes import middle
 from .lengths import BL, rate
@@ -225,6 +226,19 @@ class Race:
             if ours and len(theirs) >= PEERS and pace:
                 out.append((median(theirs) - ours[0]) * pace / BL)
         return fsum(out) if out else None
+
+    def roundings(self):
+        """Each mark rounding: what ours cost, what the top ten's usually cost at the same mark, and how many of them we could measure."""
+        rows, out = self.d["roundings"]["roundings"], []
+        for ours in (r for r in rows if r["sail"] == self.me):
+            theirs = [r for r in rows if r["controls"] == ours["controls"] and r["sail"] in self.leaders and r["lost_m"] is not None]
+            row = dict(leg=self.title.get(ours["controls"][0], ""), mark=self.marks_said(ours["marks"]), ours=None if ours["lost_m"] is None else ours["lost_m"] / BL,
+                       theirs=median(r["lost_m"] for r in theirs) / BL if len(theirs) >= PEERS else None, boats=len(theirs), better=None, even=False, why=ours["reason"])
+            if row["ours"] is not None and row["theirs"] is not None:
+                row["better"] = row["theirs"] - row["ours"]
+                row["even"] = abs(ours["lost_s"] - median(r["lost_s"] for r in theirs)) <= CONFIG["rounding_resolution_s"]
+            out.append(row)
+        return out
 
     def side(self, k, pace):
         source = self.d["courseside" if self.kinds[k] == "beat" else "gybes"]
@@ -521,7 +535,7 @@ def summary(race):
                     + [dash if not l["turns"] else f'<td class="n">{l["turns"]["ours"]}, theirs {l["turns"]["theirs"]:g}</td>'])
     out.append(table(["Leg", "Place", "#Top ten", "#Near you", "#Start", "#Speed", "#Angle", "#Turns", "#Marks", "#Rest", "#Tacks or gybes"], rows, "legs"))
     reaches = [signed(l["total"]) for l in race.legs if l["kind"] == "reach" and l["total"] is not None]
-    out.append('<p class="soft">+ gained, \u2212 lost. Near you is the ten boats that began the leg closest to you. The other columns say what the top ten figure is made of. Rest is side, wind, lanes and anything we could not measure.'
+    out.append('<p class="soft">+ gained, \u2212 lost. Near you is the ten boats that began the leg closest to you. The other columns say what the top ten figure is made of. Marks is your roundings against the top ten\'s at the same marks, not a running total. Rest is side, wind, lanes and anything we could not measure.'
                + (f" Reaches: {', '.join(reaches)}." if reaches else "")
                + (" * Lengths at the leaders' pace, as we have no start time." if any(l["borrowed"] for l in race.legs) else "") + "</p>")
     for k, v in race.shifts.items():
@@ -598,7 +612,7 @@ def panels(race):
 
 
 def draw(l, lead, own, spots, turns, length, race):
-    W, H, pad = 330, 190, 12
+    W, H, pad = 330, 150, 12
     xs = [p[0] for *_, piece in [*lead, *own] for p in piece] or [0]
     ys = [p[1] for *_, piece in [*lead, *own] for p in piece] + [0, length]
     span = max(max(abs(min(xs)), abs(max(xs))) * 2 / (W - 2 * pad), (max(ys) - min(ys)) / (H - 2 * pad))
@@ -629,6 +643,25 @@ def draw(l, lead, own, spots, turns, length, race):
             f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{escape(l["title"])}: our track over the leaders\' tracks">{"".join(g)}</svg></figure>')
 
 
+NOT_MEASURED = (("before the mark", "you turned too close before it"), ("after the mark", "you turned too close after it"), ("already past", "no clean way in or out"), ("GPS", "GPS missing"))
+
+
+def rounded(race):
+    """How we rounded each mark against how the top ten rounded the same mark."""
+    rows, blank = [], '<td class="n soft">\u2013</td>'
+    cost = lambda v: blank if v is None else f'<td class="n">{v:.1f}</td>'
+    for r in race.roundings():
+        if r["ours"] is None:
+            said = "Not measured: " + next((words for key, words in NOT_MEASURED if key in (r["why"] or "")), "the GPS is not clear")
+        elif r["better"] is None:
+            said = "Too few of the top ten measured"
+        else:
+            said = "Even" if r["even"] else f"You were {abs(r['better']):.1f} BL {'better' if r['better'] > 0 else 'worse'}"
+        rows.append([f"<b>{r['leg']}</b>, {escape(r['mark'])}", cost(r["ours"]), cost(r["theirs"]), said, str(r["boats"])])
+    return ("<h2>Mark roundings: how you rounded against how the top ten rounded</h2>" + table(["At the end of", "#Yours cost", "#Theirs cost", "The difference", "Top ten boats measured"], rows, "round")
+            + '<p class="soft">Just the rounding, a few boat lengths in and out. BL lost earlier in the race are not in it. Even is within 2 seconds, the best the GPS can tell.</p>') if rows else ""
+
+
 def map_page(race):
     rows = []
     for l in race.legs:
@@ -645,7 +678,7 @@ def map_page(race):
     if rows:
         out.append("<h2>Port and starboard: what each side gained or lost, and how you sailed it</h2>" + table(["Leg", "Port, next to the top ten", "#BL", "Starboard, next to the top ten", "#BL"], rows, "sail"))
         out.append('<p class="soft">BL is all your straight sailing on that side, turns left out. Speed and angle count only the minutes when three or more of the top ten were on the same leg and side. Tide not removed.</p>')
-    return "".join(out) + leaders_went(race) + "</section>"
+    return "".join(out) + rounded(race) + leaders_went(race) + "</section>"
 
 
 def event(races):
@@ -762,7 +795,7 @@ th,td{text-align:left;padding:3pt 6pt 3pt 0;border-bottom:.6pt solid var(--rule)
 .allsides{font-size:9pt;line-height:1.2}.allsides td{padding-top:1.35pt;padding-bottom:1.35pt}.allsides td:nth-child(1){width:26pt}.allsides td:nth-child(2){width:40pt}.allsides td:nth-child(3){width:82pt}.allsides td:nth-child(4){width:80pt}.allsides td:nth-child(5){width:68pt}.allsides td:nth-child(6){width:52pt;padding-right:12pt}
 .sail td:nth-child(3),.sail th:nth-child(3){padding-right:18pt}.sail td:nth-child(1){width:46pt}
 .fix,.hot,.sides,.sail,.legs,.often,.habit,.event{font-size:9.5pt}.legs td,.hot td,.fix td,.sides td,.sail td,.often td,.event td,.habit td{padding-top:2pt;padding-bottom:2pt}.fix{font-size:9pt;line-height:1.2}.fix td{padding-top:1.6pt;padding-bottom:1.6pt}.fix td:nth-child(1){width:122pt}.fix td:nth-child(2){width:88pt}.fix td:nth-child(3){width:28pt;padding-right:12pt}
-.asked td{padding-top:3pt}.asked td:nth-child(3){padding-right:24pt}.asked td:nth-child(1){width:250pt}.often td,.habit td,.event td{padding-top:1.3pt!important;padding-bottom:1.3pt!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 24pt;align-items:start}.habit thead{display:none}.habit td:nth-child(1){width:130pt}
+.round td:nth-child(3){padding-right:18pt}.round td{padding-top:1.3pt;padding-bottom:1.3pt}.asked td{padding-top:3pt}.asked td:nth-child(3){padding-right:24pt}.asked td:nth-child(1){width:250pt}.often td,.habit td,.event td{padding-top:1.3pt!important;padding-bottom:1.3pt!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 24pt;align-items:start}.habit thead{display:none}.habit td:nth-child(1){width:130pt}
 .dot{display:inline-block;width:14pt;height:14pt;border-radius:50%;color:#fff;font-size:9pt;font-weight:700;text-align:center;line-height:14pt}.dot.g{background:var(--gain)}.dot.l{background:var(--loss)}
 .gt{color:var(--gain);font-weight:700}.lt{color:var(--loss);font-weight:700}
 .maps{display:grid;grid-template-columns:1fr 1fr;gap:4pt 12pt}figure{margin:0;break-inside:avoid}figcaption{font-size:9.5pt}svg{width:100%;height:auto;border:.6pt solid var(--rule)}

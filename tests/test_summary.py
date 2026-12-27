@@ -57,6 +57,21 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(r.places([30 * S]), "Beat 1, before the first turn")
         self.assertEqual(r.places([0, "leg 1"]), "Start; Beat 1")
 
+    def test_a_rounding_is_set_against_the_top_ten_at_the_same_mark(self):
+        r = race([0.0])
+        r.controls = {}
+        row = lambda sail, control, bl, seconds, why=None: dict(sail=sail, controls=[control], marks=["Mark 1"], lost_m=None if bl is None else bl * summary.BL, lost_s=seconds, reason=why)
+        r.d["roundings"]["roundings"] = [row("US", 2, 9.0, 12), row("A", 2, 4.0, 6), row("B", 2, 5.0, 7), row("C", 2, 6.0, 8), row("SLOW", 2, 90.0, 99), row("A", 3, 70.0, 80),
+                                         row("US", 3, None, None, "GPS is missing near the mark")]
+        good, lost = r.roundings()
+        self.assertAlmostEqual(good["ours"], 9.0)
+        self.assertAlmostEqual(good["theirs"], 5.0)                # only the top ten, only this mark
+        self.assertAlmostEqual(good["better"], -4.0)
+        self.assertEqual((good["boats"], good["even"]), (3, False))
+        page = summary.rounded(r)
+        self.assertIn("You were 4.0 BL worse", page)
+        self.assertIn("Not measured: GPS missing", page)
+
     def test_every_approved_fix_has_a_name(self):
         self.assertEqual(set(summary.MISTAKES), set(summary.LINES))
 

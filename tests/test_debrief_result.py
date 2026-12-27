@@ -73,7 +73,7 @@ class ResultTest(Case):
 
     def test_published_place_gap_and_every_mark(self):
         r = self.rows(places=places(self.times()))["R1"]
-        self.assertEqual(r["answer"], "5th (published), 1:35 behind the winner. Mark 1 5th +50s, Gate 2 5th +1:15.")
+        self.assertEqual(r["answer"], "5th (published), 1:35 behind the winner. Behind the first boat when we got there: Mark 1 5th +50s, Gate 2 5th +1:15.")
         self.assertIn("Winner AAA 1", r["how_we_know"])
 
     def test_published_place_is_kept_apart_from_gps_place(self):
@@ -226,9 +226,9 @@ class RoundingTest(Case):
         return self.rows(roundings=dict(roundings=[self.rounding(s, x) for s, x in fleet(ours, race, overall).items()]))["R6"]
 
     def test_clean_slow_and_below_resolution(self):
-        self.assertIn("lost 12 BL (6 in, 6 out), slower than both leader groups (race 8, overall 8)", self.answer(12)["answer"])
+        self.assertIn("lost 12 BL (6 in, 6 out), slower than both leader groups (theirs: race 8, overall 8)", self.answer(12)["answer"])
         self.assertIn("lost 4 BL (2 in, 2 out), cleaner than both leader groups", self.answer(4)["answer"])
-        self.assertIn("no clear difference (race 8, overall 8)", self.answer(9.9)["answer"])
+        self.assertIn("no clear difference (theirs: race 8, overall 8)", self.answer(9.9)["answer"])
         self.assertIn("no clear difference", self.answer(10)["answer"])
         self.assertIn("loss too small to measure", self.answer(1.9)["answer"])
         self.assertIn("about 2s", self.answer(12)["how_we_know"])

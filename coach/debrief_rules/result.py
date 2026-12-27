@@ -204,8 +204,8 @@ def result(self):
         marks.append(f"{name} {'tied ' if tied else ''}{nth(r['place'])}"+(f" +{far} ({clock(gap)})" if gap and (far:=apart(self,k,gap)).endswith("BL") else f" +{clock(gap)}" if gap else ""))
         evidence+=[ref("places","mark_places",i)]+([ref("places","mark_places",j)] if j!=i else [])
     how.append(BASIS.rstrip("."))
-    if marks: how+=["Mark gaps are to the first boat there"+(" with a finish place" if placed else "")]+cut
-    put(self,"R1",sentence([head,", ".join(marks)]),sentence(how),evidence)
+    if marks: how+=["Mark gaps are the running total behind the first boat there, not what the rounding cost"+(" with a finish place" if placed else "")]+cut
+    put(self,"R1",sentence([head,"Behind the first boat when we got there: "+", ".join(marks) if marks else ""]),sentence(how),evidence)
 
 
 def start(self):
@@ -359,10 +359,11 @@ def roundings(self, lead):
         if len(calls)==2 and len(set(calls.values()))==1: text+=", no clear difference" if not calls["race"] else f", {words[calls['race']]} both leader groups"
         elif calls: text+=", "+", ".join(f"{words[s]} {g} leaders" for g,s in calls.items())+("; the groups disagree" if len(calls)==2 else "")
         else: text+=", too few leaders measured to compare"
-        if calls: text+=" ("+", ".join(f"{g} {metres[g][0]/BL:.0f}" for g in calls)+")"
+        if calls: text+=" (theirs: "+", ".join(f"{g} {metres[g][0]/BL:.0f}" for g in calls)+")"
         parts.append(text); how.append(f"Leaders measured at {name}: {lead.had(seconds)}")
     if not parts:
         return self.missing("R6",sentence(f"{n}: {why}" for n,why in skipped) or "No mark rounding found for us.")
+    parts.insert(0,"How we rounded against how the leaders rounded the same mark, not a running total")
     if skipped: parts.append("not measured: "+", ".join(n for n,_ in skipped))
     put(self,"R6",sentence(parts),sentence([f"Progress lost against our own sailing just before and after, so every boat loses some. One rounding is good to about {limit}s, "
              "so a difference is only called beyond that, with time and distance agreeing"]+how+[f"{n}: {why}" for n,why in skipped]),evidence)
