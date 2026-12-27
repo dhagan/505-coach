@@ -21,7 +21,7 @@ from .gybes import middle
 from .legs import StaticMark, full_course
 from .lengths import rate
 from .results import private_output, write_private
-from .storage_benchmark import load_observations
+from .observations import load_observations
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = ("race", "overall")

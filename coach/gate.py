@@ -9,7 +9,7 @@ from math import cos, radians, hypot, sqrt, isfinite
 from pathlib import Path
 from statistics import median
 
-from .storage_benchmark import load_observations, micros
+from .observations import load_observations, micros
 
 SEC = 1_000_000
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "gate-defaults.json"

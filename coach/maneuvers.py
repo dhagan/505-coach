@@ -21,7 +21,7 @@ from .gate import read_config as read_gate_config
 from .lengths import BL
 from .legs import SCHEMA as LEG_SCHEMA
 from .legs import full_course, iso, write_private
-from .storage_benchmark import load_observations
+from .observations import load_observations
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "maneuvers-defaults.json"
 SCHEMA = "maneuver-phases-1"

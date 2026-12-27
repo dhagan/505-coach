@@ -19,7 +19,7 @@ from .gate import (SEC, analyze, build_paths, digest, dot, lerp, moving_segment_
                    mul, norm, partition, sub)
 from .gate import read_config as read_gate_config
 from .races import source_of, start_time
-from .storage_benchmark import load_observations, micros
+from .observations import load_observations
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "legs-defaults.json"
 SCHEMA = "leg-event-graph-1"

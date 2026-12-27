@@ -15,7 +15,7 @@ from .gate import SEC, build_paths, cross, digest, norm, sub
 from .gate import read_config as read_gate_config
 from .lengths import BL
 from .legs import StaticMark, full_course, sailed, write_private
-from .storage_benchmark import load_observations
+from .observations import load_observations
 from .tacks import fleet_shift, read_config as read_tacks_config
 from .tacks import sailing, split_tacks, weighted_median
 

@@ -8,34 +8,31 @@ On the first leg boats leave a gate at different times. A leader who had not sta
 gate boat, which climbs the course as it opens the gate; so the start is its own number, before the first piece.
 """
 from collections import defaultdict
-import json
 from math import atan2, cos, degrees, radians, sin
-from pathlib import Path
 from statistics import median
 
-from .gate import SEC, digest, norm, sub
+from .gate import SEC, norm, sub
 from .lengths import BL
 from .places import passages
-from .race_inputs import run
 
-DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "gains-defaults.json"
-SCHEMA, METHOD = "gains-1", "same-water-gains-1"
 GATE_BOAT = "PIN"
 LEAST_OVERLAP_S, LEAST_SPEED, LEAST_ANGLE = 20, .1, 2.0
-
-
-def read_config(path=None):
-    cfg = json.loads(Path(path or DEFAULTS).read_bytes())
-    if set(cfg) != set(json.loads(DEFAULTS.read_text())) or cfg["schema_version"] != "gains-config-1":
-        raise ValueError("invalid gains configuration schema")
-    if any(type(cfg[k]) is not int or cfg[k] < 1 for k in ("leaders", "minimum_group")):
-        raise ValueError("gains limits must be positive whole numbers")
-    return cfg, digest(path or DEFAULTS)
 
 
 def leaders_of(cohorts):
     rank = lambda m: m.get("race_rank") or m.get("gps_finish") or 999
     return [m["tracker_sail"] for m in sorted((m for m in cohorts["race"] if m.get("tracker_sail")), key=lambda m: (rank(m), m["tracker_sail"]))]
+
+
+def top(cohorts, many):
+    """Compare each boat with the race's leaders."""
+    order = leaders_of(cohorts)
+    return lambda sail, begins: [s for s in order if s != sail and s in begins][:many]
+
+
+def nearest(many):
+    """Compare each boat with those that began the leg closest to it in time."""
+    return lambda sail, begins: sorted((s for s in begins if s != sail), key=lambda s: (abs(begins[s] - begins[sail]), s))[:many]
 
 
 def ladder(ref, ends):
@@ -89,12 +86,12 @@ def code(like, sailing):
     return (way if abs(angle) >= LEAST_ANGLE else "") + (("F" if speed > 0 else "S") if abs(speed) >= LEAST_SPEED else "")
 
 
-def compare(chain, event_graph, refs, cohorts, boats, marks, cfg):
-    nodes = {n["id"]: n for n in event_graph["nodes"]}
+def compare(chain, refs, rivals, boats, marks, cfg, sailed=True):
+    """`rivals(sail, {sail: when it began the leg})` names the boats to compare one boat with on one leg."""
     kept = defaultdict(list)
     for p in chain["pieces"]:
         kept[p["leg"], p["sail"]].append(p)
-    order, out, legs = leaders_of(cohorts), [], []
+    out, legs = [], []
     for leg in sorted({k for k, _ in kept}):
         spans = {s: (ps[0]["start_us"], ps[-1]["end_us"]) for (k, s), ps in kept.items() if k == leg}
         ends = [(p[0], q[0]) for s, (a, b) in spans.items() if (p := boats[s].at(a)) and (q := boats[s].at(b))]
@@ -103,6 +100,7 @@ def compare(chain, event_graph, refs, cohorts, boats, marks, cfg):
         along, low, high = ladder(refs[leg], ends)
         gate = marks.get(GATE_BOAT) if leg == 1 else None
         window = (min(a for a, _ in spans.values()), max(a for a, _ in spans.values()))
+        begins = {s: a for s, (a, _) in spans.items()}
         origin = {s: along(p[0]) for s, (a, _) in spans.items() if (p := boats[s].at(a))}
         for sail in sorted(spans):
             pieces, (begin, end) = kept[leg, sail], spans[sail]
@@ -121,8 +119,8 @@ def compare(chain, event_graph, refs, cohorts, boats, marks, cfg):
             if len(levels) != len(pieces) or first >= high:
                 continue
             times = {}
-            for other in [s for s in order if s != sail][:cfg["leaders"]]:
-                if other not in spans or other not in origin:
+            for other in rivals(sail, begins):
+                if other not in origin:
                     continue
                 a, b = spans[other]
                 got = passages(boats[other], a, b, along, levels)
@@ -151,26 +149,10 @@ def compare(chain, event_graph, refs, cohorts, boats, marks, cfg):
             for i, p in enumerate(pieces):
                 each = [((t[i + 1] - t[i]) - (mine[i + 1] - mine[i])) for t in times.values()]
                 bl = behind[i + 1] - behind[i]
-                like = like_for_like(p, theirs, boats, refs[leg]["axis_deg"], cfg["minimum_group"]) if p["side"] else None
+                like = like_for_like(p, theirs, boats, refs[leg]["axis_deg"], cfg["minimum_group"]) if sailed and p["side"] else None
                 out.append(dict(id=p["id"], bl=bl, agree=sum((v > 0) == (bl > 0) for v in each) / len(each), leaders=len(times),
                                 covered_m=(levels[i + 1] if i + 1 < len(levels) else high) - levels[i],
                                 left_m=high - (levels[i + 1] if i + 1 < len(levels) else high), like=like, code=code(like, p["sailing"])))
             row.update(status="measured", start_bl=behind[0] if leg == 1 else None, pieces_bl=behind[-1] - behind[0], total_bl=behind[-1] - (behind[0] if leg > 1 else 0),
                        leaders=sorted(times))
     return legs, out
-
-
-def analyse(event_graph, maneuvers, cohorts, boats, marks, tacks_cfg, cfg):
-    from . import chain
-    made = chain.analyse(event_graph, maneuvers, cohorts, boats, marks, tacks_cfg, chain.read_config()[0])
-    refs = {r["leg"]: r for r in maneuvers["leg_references"]}
-    legs, rows = compare(made, event_graph, refs, cohorts, boats, marks, cfg)
-    return dict(schema_version=SCHEMA, method=METHOD, race=event_graph["race"], review_status="unreviewed",
-                limitations=["The leaders sailed the same stretch of the leg, but may have been on the other side of it in other wind.",
-                             "Boat lengths are at the boat's own pace on that leg.",
-                             "A leader still waiting to start is stood in for by the gate boat."],
-                config=cfg, legs=legs, pieces=rows)
-
-
-if __name__ == "__main__":
-    run(__doc__, read_config, analyse)

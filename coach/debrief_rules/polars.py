@@ -88,7 +88,7 @@ def answer_change(self, target, found):
     said, evidence, proven = [], [], []
     for kind, (i, b) in found.items():
         both, parts = b[kind]["both"], []
-        for word, name in zip(WORDS[kind], ("higher", "lower")):
+        for word, name in zip(WORDS[kind], ("higher", "lower" if kind == "beat" else "deeper")):
             t = both[word]
             parts.append(f"2° {name}, {moved(t['speed_change_kn'], t['vmg_change_kn'])}" if t else f"2° {name}, not searched")
         said.append(f"{kind.capitalize()} in {b['wind_band_kn']} kn: {'; '.join(parts)}.")
@@ -123,7 +123,7 @@ def answer_ours(self, target, found):
             parts += [f"no clear gap to {NAMES[g]}" for g in rows if g not in clear]
             r = next(iter(clear.values()))
             angle, speed = r["angle_delta_deg"], r["speed_delta_kn"]
-            how = ([f"{abs(angle):.0f}° {'lower' if angle > 0 else 'higher'}"] if abs(angle) >= 1 else []) + (
+            how = ([f"{abs(angle):.0f}° {'higher' if angle <= 0 else 'deeper' if 'downwind' in name else 'lower'}"] if abs(angle) >= 1 else []) + (
                 [f"{abs(speed):.1f} kn {'faster' if speed > 0 else 'slower'}"] if abs(speed) >= 0.1 else [])
             said.append(f"{name.capitalize()}: {' and '.join(parts)}" + (f" ({', '.join(how)})" if how else "") + ".")
     if level:

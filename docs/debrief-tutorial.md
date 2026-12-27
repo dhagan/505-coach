@@ -4,6 +4,26 @@ Four short parts: build a debrief, follow one answer back to the water, change o
 
 There is a second tutorial, [change one setting and see what follows](tutorial.md), on a made-up race. It needs no tracks.
 
+## The map
+
+`sh run.sh` runs these steps in order. The dashboard shows the same map with how the last run went. This tutorial is how it works.
+
+| | Step in `run.sh` | What happens | Python in `coach/` |
+|---|---|---|---|
+| 1 | fetch | **Get the tracks.** New races from TracTrac: the course file and every boat's track | `fetch` |
+| 2 | weather | **Get the wind and tide ready.** Station readings and tide models, checked against a list | `environment`, `environment_batch`, `tide` |
+| 3 | build | **Read the tracks.** Every GPS point, checked and put in order | `kml`, `ingest`, `inspect_track`, `fleet_inventory`, `observations` |
+| 4 | build | **Find the race.** Results, start gate, marks and legs | `race`, `races`, `config`, `cohorts`, `course_context`, `gate`, `legs`, `split_check`, `race_inputs` |
+| 5 | build | **Find the turns.** Tacks, gybes, roundings, port and starboard | `maneuvers`, `tacks`, `chain` |
+| 6 | build | **Measure.** One file for each thing we measure | `lengths`, `start`, `straightline`, `heldspeed`, `turncost`, `roundings`, `places`, `timesplit`, `courseside`, `gybes`, `gatechoice`, `laylines`, `topcone`, `conditions`, `windcheck`, `fleet_wind`, `shifts`, `polar_curve`, `targets`, `inversion`, `habits`, `ledger` |
+| 7 | build | **Answer the questions.** The full debrief. Fixed rules pick the words | `debrief`, `debrief_rules`, `target_card`, `overlay`, `results`, `replay` |
+| 8 | check | **Follow every answer back.** From each answer to the GPS points under it | `evidence` |
+| 9 | report | **Work out what each piece was worth.** Against the top ten and the boats near you, and the wind shifts* | `index`, `gains`, `shiftcost` |
+| 10 | report | **Make the pages.** Short report, tracks, where the winners went, questions, and the dashboard | `summary`, `trackview`, `winners`, `questions`, `runmap`, `status` |
+| 11 |  | **Behind every step.** Settings, keeping steps up to date, and the older pages for looking inside | `settings`, `pipeline`, `dashboard`, `viewer`, `tutorial`, `tutorial_stage` |
+
+The one record behind the short report, the tracks, the planning page and the questions is `pieces.json` in each race folder. It holds every boat's race cut into pieces: straight parts on port or starboard, turns and roundings. Each piece has what it gained or lost.
+
 ## 1. Build a debrief
 
 You need three things:
@@ -80,15 +100,9 @@ Some settings are used earlier, while the race is being measured. Those need `co
 
 ## 4. See where the project stands
 
-```sh
-python -m coach.status
-```
+The dashboard is `.private/races/status.html`. Every run makes it again. It starts with the map above and how each step went last time, then which races have a debrief, which questions get an answer, whether each race passes the lineage check, and the state of every task.
 
-This writes the dashboard, `.private/races/status.html`: which races have a debrief, which questions get an answer, whether each race passes the lineage check, and the state of every task. It reads the files each time, so run it again after a build. It is also on the home page as "Where we are".
-
-**Tracks and hotspots** is linked from the debrief: the leaders' tracks over ours, with dots where we gained or lost most.
-
-There is also a developer dashboard, for one race's calculation stages: `python -m coach.dashboard`.
+There is also an older page for one race's calculation stages: `python -m coach.dashboard`.
 
 ## Where things are
 

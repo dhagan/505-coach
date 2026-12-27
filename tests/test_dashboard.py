@@ -207,7 +207,7 @@ class DashboardTest(unittest.TestCase):
                 if a.startswith("@") and a != "@out":
                     self.assertIn(a[1:].rstrip("*"), {*s.inputs, *s.upstream})
         legs = pipeline.code_files(ROOT, "coach.legs")
-        self.assertLessEqual({"coach/gate.py", "coach/storage_benchmark.py", "coach/kml.py"}, set(legs))
+        self.assertLessEqual({"coach/gate.py", "coach/observations.py", "coach/kml.py"}, set(legs))
 
 
 if __name__ == "__main__":

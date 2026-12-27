@@ -1,2 +1,0 @@
-# Optional benchmark dependency only; not a production architecture decision.
-pyarrow==25.0.1

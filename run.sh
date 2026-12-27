@@ -7,11 +7,12 @@ usage() {
     cat <<'T'
 Usage: sh run.sh [options] [step ...]
 
-Steps, in this order. With none given, all of them run:
+Steps, in this order. With none given, all but fetch run:
+  fetch     get new races from TracTrac. With -N it runs by itself if EVENT_PAGE is set
   weather   get the wind and tide files ready (skipped if already done)
   build     build each race, twice, so races can be compared
   check     follow every answer back to its GPS points
-  report    write the summary report and the dashboard
+  report    write the short report, the tracks, where the winners went, the questions page and the dashboard
 
   test      run the project's own tests. Only when asked for
 
@@ -42,9 +43,9 @@ while getopts "b:r:N1c:o:nh" opt; do
     esac
 done
 shift $((OPTIND - 1))
-STEPS=${*:-"weather build check report"}
+STEPS=$*
 for s in $STEPS; do
-    case $s in weather|build|check|report|test) ;; *) echo "Unknown step: $s"; usage; exit 2 ;; esac
+    case $s in fetch|weather|build|check|report|test) ;; *) echo "Unknown step: $s"; usage; exit 2 ;; esac
 done
 
 . ./config/run.conf
@@ -54,6 +55,10 @@ if [ -n "$CONF" ]; then
 elif [ -f .private/run.conf ]; then
     CONF=.private/run.conf
     . ./.private/run.conf
+fi
+if [ -z "$STEPS" ]; then
+    STEPS="weather build check report"
+    [ $NIGHT = no ] || [ -z "${EVENT_PAGE:-}" ] || STEPS="fetch $STEPS"
 fi
 BOAT=${ASK_BOAT:-${BOAT:-}}
 [ -z "$BOAT" ] || REPORT=.private/reports/$(echo "$BOAT" | tr 'A-Z ' 'a-z-')
@@ -70,6 +75,27 @@ folder() { echo ".private/races/$(fill "$RACE_NAME" "$1")"; }
 course() { for f in "$TRACKS_ROOT"/$(fill "$COURSE_FILE" "$1"); do [ -f "$f" ] && { echo "$f"; return; }; done; }
 LOGS=.private/logs; FAILED=""
 
+# Remember how each step went, for the dashboard: step|ok or failed|seconds|when it ended
+remember() {
+    { [ ! -f "$LOGS/last-run.txt" ] || grep -v "^$1|" "$LOGS/last-run.txt"; echo "$1|$2|$3|$(date -u '+%Y-%m-%d %H:%M UTC')"; } >"$LOGS/last-run.new"
+    mv "$LOGS/last-run.new" "$LOGS/last-run.txt"
+}
+
+fetch() {
+    [ -n "${EVENT_PAGE:-}" ] || { echo "Tracks:   set EVENT_PAGE in .private/run.conf first."; FAILED="$FAILED fetch"; return; }
+    if "$PYTHON" -m coach.fetch "$EVENT_PAGE" "$TRACKS_ROOT" "$FETCH_TOOLS" ${FETCH_PYTHON:+--python "$FETCH_PYTHON"} >"$LOGS/fetch.log" 2>&1; then echo "Tracks:   $(grep "New races" "$LOGS/fetch.log")"
+    else echo "Tracks:   not everything arrived, see $LOGS/fetch.log. Carrying on with what is here."; FAILED="$FAILED fetch"; fi
+}
+
+case " $STEPS " in *" fetch "*)
+    if [ $DRY = no ]; then
+        mkdir -p "$LOGS"; began=$(date +%s); fetch
+        case $FAILED in *fetch*) went=failed ;; *) went=ok ;; esac
+        remember fetch $went $(($(date +%s) - began))
+        [ "$STEPS" != fetch ] || { [ $went = ok ]; exit; }
+    fi ;;
+esac
+
 BUILD=$RACES
 if [ $NIGHT = yes ]; then
     have=""; new=""
@@ -79,7 +105,10 @@ if [ $NIGHT = yes ]; then
         [ -f "$(folder "$n")/debrief.json" ] || new="$new $n"
     done
     RACES=${have# }; BUILD=${new# }; PASSES=1
-    [ -n "$RACES" ] || { echo "No race has tracks and a course file yet under $TRACKS_ROOT."; exit 1; }
+    if [ -z "$RACES" ]; then
+        echo "No race has tracks and a course file yet under $TRACKS_ROOT."
+        [ $DRY = yes ] && [ -n "${EVENT_PAGE:-}" ] && exit 0; exit 1
+    fi
 fi
 
 echo "Settings: config/run.conf${CONF:+, then $CONF}"
@@ -139,19 +168,29 @@ check() {
     done
 }
 
+# page MODULE LABEL NAME ARGUMENTS: write one page and say where it is
+page() {
+    module=$1; label=$2; out=$REPORT${3:+-$3}.html; log=$LOGS/$module.log; shift 3
+    rm -f "$out"
+    [ $module = winners ] || set -- "$@" ${BOAT:+--boat "$BOAT"}
+    if "$PYTHON" -m "coach.$module" "$out" "$@" >"$log" 2>&1; then echo "$label $out"
+    else echo "$label FAILED, see $log"; FAILED="$FAILED $module"; fi
+}
+
 report() {
     mkdir -p "$(dirname "$REPORT")"; rm -f "$REPORT.html" "$REPORT.pdf"
     old=""; now=$("$PYTHON" -m coach.settings --built)
     for n in $RACES; do [ "$(cat "$(folder "$n")/settings.txt" 2>/dev/null)" = "$now" ] || old="$old $n"; done
     [ -z "$old" ] || echo "Note:     built with other settings, so build again: sh run.sh -r \"${old# }\" build"
-    set --; for n in $RACES; do set -- "$@" "$(folder "$n")" "$(tracks "$n")"; done
-    if "$PYTHON" -m coach.summary ${BOAT:+--boat "$BOAT"} "$REPORT.html" "$@" >"$LOGS/report.log" 2>&1; then echo "Report:   $REPORT.html"
-    else echo "Report:   FAILED, see $LOGS/report.log"; FAILED="$FAILED report"; return; fi
     set --; for n in $RACES; do set -- "$@" "$(folder "$n")" "$(tracks "$n")" "$(course "$n")"; done
-    if "$PYTHON" -m coach.trackview ${BOAT:+--boat "$BOAT"} "$REPORT-tracks.html" "$@" >"$LOGS/tracks.log" 2>&1 &&
-       "$PYTHON" -m coach.trackview --paper ${BOAT:+--boat "$BOAT"} "$REPORT-tracks-paper.html" "$@" >>"$LOGS/tracks.log" 2>&1; then echo "Tracks:   $REPORT-tracks.html"
-    else echo "Tracks:   FAILED, see $LOGS/tracks.log"; FAILED="$FAILED tracks"; fi
-    "$PYTHON" -m coach.status >"$LOGS/status.log" 2>&1 && echo "Dashboard: .private/races/status.html" || FAILED="$FAILED dashboard"
+    if ! "$PYTHON" -m coach.index "$@" >"$LOGS/pieces.log" 2>&1; then echo "Pieces:   FAILED, see $LOGS/pieces.log"; FAILED="$FAILED report"; return; fi
+    page trackview "Tracks:  " tracks "$@"
+    page trackview "Tracks:  " tracks-paper --paper "$@"
+    set --; for n in $RACES; do set -- "$@" "$(folder "$n")" "$(tracks "$n")"; done
+    page summary "Report:  " "" "$@"
+    page winners "Winners: " winners "$@"
+    set --; for n in $RACES; do set -- "$@" "$(folder "$n")"; done
+    page questions "Questions:" questions "$@"
     [ "$PDF" = no ] && return
     if [ -z "$CHROME" ]; then
         for c in google-chrome chromium chromium-browser chrome msedge "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
@@ -162,9 +201,10 @@ report() {
     [ -n "$CHROME" ] || { echo "PDF:      no browser found. Open the report and print it to PDF."; return; }
     here=$(pwd -W 2>/dev/null || pwd)
     case $REPORT in /*) out=$REPORT ;; *) out=$here/$REPORT ;; esac
-    for x in "" "-tracks"; do
-        from=$out$x.html; [ -z "$x" ] || from=$out-tracks-paper.html
+    for x in "" "-tracks" "-winners"; do
+        from=$out$x.html; [ "$x" != "-tracks" ] || from=$out-tracks-paper.html
         rm -f "$REPORT$x.pdf"
+        [ -f "$from" ] || continue
         "$CHROME" --headless --disable-gpu ${CHROME_FLAGS:-} --no-pdf-header-footer --print-to-pdf="$out$x.pdf" "file://$from" >"$LOGS/pdf$x.log" 2>&1
         [ -s "$REPORT$x.pdf" ] && echo "PDF:      $REPORT$x.pdf" || echo "PDF:      $REPORT$x.pdf not made, see $LOGS/pdf$x.log. Open the page and print it instead."
     done
@@ -172,8 +212,12 @@ report() {
 
 for s in weather build check report test; do
     case " $STEPS " in *" $s "*)
-        if [ $s = test ]; then "$PYTHON" -m unittest discover -s tests || FAILED="$FAILED tests"; else $s; fi ;;
+        before=$FAILED; began=$(date +%s)
+        if [ $s = test ]; then "$PYTHON" -m unittest discover -s tests || FAILED="$FAILED tests"; else $s; fi
+        [ "$before" = "$FAILED" ] && went=ok || went=failed
+        remember $s $went $(($(date +%s) - began)) ;;
     esac
 done
+"$PYTHON" -m coach.status >"$LOGS/status.log" 2>&1 && echo "Dashboard: .private/races/status.html" || FAILED="$FAILED dashboard"
 if [ -n "$FAILED" ]; then echo "Finished with problems:$FAILED"; exit 1; fi
 echo "Finished."

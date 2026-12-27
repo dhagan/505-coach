@@ -7,7 +7,7 @@ from pathlib import Path
 import os
 
 from .races import source_of, start_time
-from .storage_benchmark import micros
+from .observations import micros
 
 DEFAULT_MARKS=("Committee Vessel","PIN","Mark 1")
 

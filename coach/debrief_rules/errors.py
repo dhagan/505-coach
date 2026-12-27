@@ -80,6 +80,7 @@ class Errors:
 
     def found(self, key, *when):
         """A mistake we name, and where: a time in microseconds, or words such as "leg 4"."""
+        self.r.moments.setdefault(key, []).extend(w for w in when if w is not None)
         self.r.mistakes.setdefault(key, []).extend(w for w in (w if isinstance(w, str) or w is None else self.where(w) for w in when) if w)
 
     def where(self, us):
@@ -396,6 +397,7 @@ def angle_rule(x, kind, id):
         proof += blocks
         seen, after = {g: v[0] for g, v in made.items()}, {g: v[1] for g, v in made.items()}
     # Beat: a wider angle is low, a closer one is high, which on a beat is pinching. Same signs on a run.
+    wide = "lower" if kind == "beat" else "deeper"
     words = {1: "too low", -1: "pinching" if kind == "beat" else "too high"}
     states, parts, boats, thin, unclear = {}, [], {}, [], False
     for side in ("port", "starboard"):
@@ -408,7 +410,7 @@ def angle_rule(x, kind, id):
             way = clear(b["angle_deg"], b["angle_error"], x.cfg["angle_deg"], x.cfg)
             gain = clear(b["progress_mps"], b["progress_error"], x.cfg["progress_mps"], x.cfg)
             states[side, g] = way, gain
-            turn = ("same angle" if abs(b["angle_deg"]) < x.cfg["angle_deg"] else "angle too variable to call") if not way else f"{abs(b['angle_deg']):.0f}° {'lower' if way > 0 else 'higher'}"
+            turn = ("same angle" if abs(b["angle_deg"]) < x.cfg["angle_deg"] else "angle too variable to call") if not way else f"{abs(b['angle_deg']):.0f}° {wide if way > 0 else 'higher'}"
             if way and (pace := clear(b["speed_mps"], b["speed_error"], x.cfg["progress_mps"], x.cfg)):
                 turn += f" and {'faster' if pace > 0 else 'slower'}"
             made = "no clear gain or loss" if not gain else (
@@ -436,7 +438,7 @@ def angle_rule(x, kind, id):
         for word in ("too low", "pinching", "too high"):
             if any(f.startswith(word) for f in faults):
                 x.found(f"{id} {word}", *(f"on {side}" for side in ("port", "starboard") if any(f.startswith(f"{word} on {side}") for f in faults)))
-        lead = "Yes, " + "; ".join(faults) + "."
+        lead = "Yes, " + "; ".join(f if kind == "beat" else f.replace("too low", "too deep") for f in faults) + "."
     elif any(v[0] for v in states.values()):
         lead = "No clear cost from our angle."
     else:

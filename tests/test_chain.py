@@ -58,8 +58,8 @@ class GainsTest(unittest.TestCase):
                 cuts = [cuts[0], cuts[2]]
             pieces += [dict(id=f"{s}/{a}", sail=s, leg=leg, kind="straight", side="port", start_us=a, end_us=b, sailing="beat") for a, b in zip(cuts, cuts[1:])]
         cohorts = dict(race=[dict(tracker_sail=s, race_rank=i + 1) for i, s in enumerate("ABC")])
-        return gains.compare(dict(pieces=pieces), dict(nodes=[]), {leg: dict(turn_label="tack", axis_deg=0.0)}, cohorts, boats, marks or {},
-                             dict(leaders=10, minimum_group=3))
+        return gains.compare(dict(pieces=pieces), {leg: dict(turn_label="tack", axis_deg=0.0)}, gains.top(cohorts, 10), boats, marks or {},
+                             dict(minimum_group=3))
 
     def test_pieces_add_up_to_the_leg(self):
         legs, rows = self.fleet(2, 4.0)

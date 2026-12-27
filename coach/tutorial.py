@@ -17,7 +17,6 @@ import tempfile
 from datetime import datetime
 
 from . import dashboard, pipeline
-from .gate import SEC
 from .pipeline import CURRENT, RACE1, ROOT, STALE, Input, Stage
 
 SETTINGS, SETTING, NEW_VALUE = "config/tacks-defaults.json", "header_threshold_deg", 4

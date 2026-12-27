@@ -215,7 +215,7 @@ class AngleTest(Case):
     def test_angle_is_a_fault_only_with_lost_progress(self):
         for id, high in (("E7", "pinching"), ("E12", "too high")):
             self.says(self.angle(id, side(-4, -.202, -.3)), f"Yes, {high} on port.", "4° higher and slower", "lost 14 BL in 6 min")
-            self.says(self.angle(id, side(4, -.202, .3)), "Yes, too low on port.", "4° lower and faster")
+            self.says(self.angle(id, side(4, -.202, .3)), f"Yes, too {'low' if id == 'E7' else 'deep'} on port.", f"4° {'lower' if id == 'E7' else 'deeper'} and faster")
             self.says(self.angle(id, side(-4, .202, .3)), "No clear cost from our angle", "gained 14 BL")
             self.says(self.angle(id, side(4, 0, .3)), "No clear cost from our angle", "no clear gain or loss")
             self.says(self.angle(id, side(1)), "No, our angle was about the same.")

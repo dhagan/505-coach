@@ -74,7 +74,7 @@ def ref(source, key, i):
 
 class Report:
     def __init__(self, data, subject):
-        self.data, self.subject, self.mistakes = data, subject, {}
+        self.data, self.subject, self.mistakes, self.moments = data, subject, {}, {}
         self.result = {q["id"]:dict(**q, answer="Not enough data",
                          how_we_know="Required evidence or an agreed rule is missing.",
                          how_sure="Not enough data", evidence=[]) for q in questions()}

@@ -17,7 +17,7 @@ from .gate import read_config as read_gate_config
 from .legs import full_course, write_private
 from .maneuvers import SCHEMA as MANEUVER_SCHEMA
 from .maneuvers import boat_legs, limit_scale, wrap
-from .storage_benchmark import load_observations
+from .observations import load_observations
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "tacks-defaults.json"
 SCHEMA = "tack-analysis-1"

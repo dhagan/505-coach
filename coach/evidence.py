@@ -25,7 +25,7 @@ from . import debrief
 from .ingest import normalize
 from .kml import read_kml
 from .results import write_private
-from .storage_benchmark import micros
+from .observations import micros
 
 SCHEMA = "evidence-check-1"
 STATES = ("traced", "fleet", "published", "across", "station", "incomplete", "broken")

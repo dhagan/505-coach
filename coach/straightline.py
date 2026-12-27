@@ -14,7 +14,7 @@ from statistics import median
 from .gate import SEC, build_paths, digest
 from .gate import read_config as read_gate_config
 from .legs import full_course, sailed, write_private
-from .storage_benchmark import load_observations
+from .observations import load_observations
 from .tacks import read_config as read_tacks_config
 from .tacks import sailing, split_tacks
 

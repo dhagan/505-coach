@@ -71,7 +71,7 @@ def answer(self):
             same = r["from_speed"] * r["vmg"], r["from_angle"] * r["vmg"]
             cause = "speed" if same[0] > 0 >= same[1] else "angle" if same[1] > 0 >= same[0] else (
                 "both, mostly " + ("speed" if same[0] >= same[1] else "angle"))
-            how = [f"{abs(r['angle']):.0f}° {'lower' if r['angle'] > 0 else 'higher'}"] if abs(r["angle"]) >= .5 else ["the same angle"]
+            how = [f"{abs(r['angle']):.0f}° {'higher' if r['angle'] <= 0 else 'lower' if kind == 'upwind' else 'deeper'}"] if abs(r["angle"]) >= .5 else ["the same angle"]
             how.append(f"{abs(r['speed']):.1f} kn {'faster' if r['speed'] > 0 else 'slower'}" if abs(r["speed"]) >= .05 else "the same speed")
             why.append(f"{kind.capitalize()} against the {NAMES[g]}: {cause}. We sailed {' and '.join(how)}.")
     if why:

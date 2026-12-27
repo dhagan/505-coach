@@ -1,14 +1,11 @@
 import hashlib
-import importlib.util
 import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from coach import storage_benchmark
-from coach.storage_benchmark import (JsonStore, SqliteStore, ParquetStore, choose_params,
-                                     write_json, write_sqlite, write_parquet, QUERIES)
+from coach import observations
 
 
 def fixture():
@@ -33,37 +30,6 @@ def fixture():
     return {"tracks":tracks, "fixes":fixes, "edges":edges}
 
 
-class StorageParityTests(unittest.TestCase):
-    def compare(self, first, second):
-        data = fixture()
-        params = choose_params(data, "USA 1")
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            stores = []
-            try:
-                for i, (writer, cls) in enumerate((first, second)):
-                    p = root / str(i)
-                    p.mkdir()
-                    writer(data, p)
-                    stores.append(cls(p))
-                for name, n in (("fix",1),("window",2),("gaps",1),("trace",1)):
-                    a, b = (getattr(s, name)(params) for s in stores)
-                    self.assertEqual(a, b, name)
-                    self.assertEqual(len(a), n)
-                self.assertEqual(stores[0].fix(params)[0][-1], "hash-a")
-                self.assertEqual(stores[0].gaps(params)[0][-1], "time threshold")
-            finally:
-                for s in stores:
-                    s.close()
-
-    def test_json_and_sqlite_exact_observation_parity(self):
-        self.compare((write_json, JsonStore), (write_sqlite, SqliteStore))
-
-    @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "optional PyArrow benchmark dependency not installed")
-    def test_json_and_parquet_exact_observation_parity(self):
-        self.compare((write_json, JsonStore), (write_parquet, ParquetStore))
-
-
 class SavedTracksTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -78,8 +44,8 @@ class SavedTracksTest(unittest.TestCase):
 
     def load(self):
         """(what came back, how many times the original files were read)"""
-        with mock.patch.object(storage_benchmark, "read_tracks", side_effect=lambda *_: fixture()) as read:
-            return storage_benchmark.load_observations(self.inventory, self.raw), read.call_count
+        with mock.patch.object(observations, "read_tracks", side_effect=lambda *_: fixture()) as read:
+            return observations.load_observations(self.inventory, self.raw), read.call_count
 
     def test_read_once_and_the_copy_is_exact(self):
         self.assertEqual(self.load(), (fixture(), 1))

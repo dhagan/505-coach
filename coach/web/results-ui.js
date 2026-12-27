@@ -364,7 +364,7 @@
     const give = e => e === null ? "" : " (± " + e.toFixed(e < 1 ? 2 : 1) + ")";
     const signed = (v, d) => (Number(v.toFixed(d)) > 0 ? "+" : Number(v.toFixed(d)) < 0 ? "−" : "") + Math.abs(v).toFixed(d);
     // A smaller angle to the wind is higher, on either point of sail.
-    const angle = v => Math.abs(v) < .05 ? "same" : Math.abs(v).toFixed(1) + "° " + (v > 0 ? "lower" : "higher");
+    const angle = (v, kind) => Math.abs(v) < .05 ? "same" : Math.abs(v).toFixed(1) + "° " + (v <= 0 ? "higher" : kind === "run" ? "deeper" : "lower");
     const verdict = (r, word) => (word === "upwind" ? "Upwind" : "Downwind") + ", against the " + name(r.cohort) + ": " + (
       r.result.status === "clear_difference" ? "you did worse on " + r.result.weaker + " than on " + (r.result.weaker === "port" ? "starboard" : "port") + "." :
       r.result.status === "unknown" ? "we cannot compare your two tacks, because there was " + r.result.reason + "." :
@@ -376,7 +376,7 @@
           el("thead", {}, el("tr", {}, ...["Against", "Tack", "Speed, m/s", "Angle to the wind", (word === "upwind" ? "Upwind" : "Downwind") + " progress, m/s", "Metres gained or lost", "Time compared"].map(h => el("th", {scope: "col"}, h)))),
           el("tbody", {}, ...rows.filter(r => r.kind === kind).flatMap(r => ["starboard", "port"].map(side => { const x = r[side];
             return el("tr", {}, el("th", {scope: "row"}, name(r.cohort)), el("td", {}, SIDE[side]),
-              ...(x.seconds ? [signed(x.speed_mps, 2) + give(x.speed_error), angle(x.angle_deg) + give(x.angle_error), signed(x.progress_mps, 2) + give(x.progress_error), signed(x.progress_metres, 0) + " m", M.duration(x.seconds) + ", " + x.tacks + (x.tacks === 1 ? " tack" : " tacks")] : ["Too few boats", "", "", "", ""]).map(t => el("td", {}, t))); })))))]),
+              ...(x.seconds ? [signed(x.speed_mps, 2) + give(x.speed_error), angle(x.angle_deg, kind) + give(x.angle_error), signed(x.progress_mps, 2) + give(x.progress_error), signed(x.progress_metres, 0) + " m", M.duration(x.seconds) + ", " + x.tacks + (x.tacks === 1 ? " tack" : " tacks")] : ["Too few boats", "", "", "", ""]).map(t => el("td", {}, t))); })))))]),
       ...straightLegs(boat)];
   }
 

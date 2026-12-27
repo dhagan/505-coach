@@ -25,7 +25,7 @@ from statistics import mean, median
 from . import fleet_wind, polar_curve
 from .polar_curve import KINDS, SIDES
 from .results import write_private
-from .storage_benchmark import load_observations
+from .observations import load_observations
 from .straightline import mean_and_error
 from .tide import newest, stamp, through_water
 

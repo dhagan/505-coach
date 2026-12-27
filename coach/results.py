@@ -15,7 +15,7 @@ from .laylines import SCHEMA as LAYLINES_SCHEMA
 from .legs import SCHEMA as LEGS_SCHEMA
 from .replay import build_payload as replay_payload
 from .replay import digest
-from .storage_benchmark import load_observations
+from .observations import load_observations
 from .topcone import SCHEMA as TOPCONE_SCHEMA
 from .turncost import SCHEMA as TURNCOST_SCHEMA
 from .places import SCHEMA as PLACES_SCHEMA

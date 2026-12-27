@@ -121,6 +121,8 @@ Port and starboard should alternate. Where they don't, the piece keeps our best 
 
 ## How to build it
 
+**All six are built** (27 December). The record is `pieces.json` in each race folder, made by `coach/index.py`. The shift check was made stricter: the wind from half the fleet has to explain who gained in the other half, both ways round. The same three beats pass.
+
 1. The chain and its checks, for every boat
 2. The index, and proof that today's answers still come out, with every difference explained
 3. The short report reads from them: turn names, arrows on the plot, gains by piece

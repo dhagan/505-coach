@@ -25,7 +25,7 @@ Tests are written `file: test_name`, where `gate` means [tests/test_gate.py](../
 | R03 Progress gaps, VMC/VMG | T13 | none | none | none | **open**: T10a leg times are a prerequisite only |
 | R04 Wind | T11 | [environment.py](../coach/environment.py) (inputs only) | See T11a–T11d | [environment inventory](validation/environment-source-inventory.md) | **open**: no inference, confidence, correction or abstention |
 | R05 Maneuvers and roundings | T10b | [legs.py](../coach/legs.py) (boundaries only) | See T10a | [race1-legs.md](validation/race1-legs.md) | **open**: no tacks, gybes or phases on this branch |
-| R06 Moving gate | T09 | [gate.py](../coach/gate.py), [course_context.py](../coach/course_context.py), [gate_regression.py](../coach/gate_regression.py) | See T09 contract | [gate-regression.md](validation/gate-regression.md) | **partial**: geometry only. Event sailing instructions not retrieved, so the "official rule" check cannot be done |
+| R06 Moving gate | T09 | [gate.py](../coach/gate.py), [course_context.py](../coach/course_context.py), removed 27 December, evidence kept below | See T09 contract | [gate-regression.md](validation/gate-regression.md) | **partial**: geometry only. Event sailing instructions not retrieved, so the "official rule" check cannot be done |
 | R07 Findings and questions | T14 | none | none | none | **open** |
 | R08 Upload-to-debrief time | T15 | none | none | none | **open**: no workflow to time; target TBD |
 | R09 GPS-only | T08, T11, T20 | [ingest.py](../coach/ingest.py), [replay.py](../coach/replay.py), [legs.py](../coach/legs.py) | replay: `test_sources_and_missing`; legs: `test_whole_course_in_order` (GPS-only fixtures) | [replay.md](validation/replay.md), [race1-legs.md](validation/race1-legs.md) | **partial**: ground speed, distance and leg time need no other sensor. The rest of the workflow does not exist |
@@ -65,7 +65,7 @@ Tests are written `file: test_name`, where `gate` means [tests/test_gate.py](../
 | No motion across gaps | T04, T08–T10 | [ingest.py](../coach/ingest.py), [gate.py](../coach/gate.py), [legs.py](../coach/legs.py) | ingest: `test_gap`; gate: `test_gap_no_bridge_and_source_lineage`; legs: `test_sailed_excludes_gaps`, `test_gap_at_mark_reported_and_not_bridged` | [race1-fleet.md](validation/race1-fleet.md) | **verified**; gap limits differ by module (C8) |
 | Source, method, units and uncertainty on every event and metric | T10, T13 | [legs.py](../coach/legs.py), [gate.py](../coach/gate.py) | legs: `test_closest_point_is_analytic_and_keeps_lineage` | [race1-legs.md](validation/race1-legs.md) | **partial**: events carry sources and a time bracket; no numeric uncertainty or confidence on legs |
 | One empirical polar | T12a | none | none | none | **open**; has no R number |
-| UI, analysis and data contracts separate | T08, T20 | [replay.py](../coach/replay.py) | replay: `test_safe_html_embedding` | none | **partial**: replay reads a versioned payload. Gate, legs and replay all load data through `storage_benchmark.py` |
+| UI, analysis and data contracts separate | T08, T20 | [replay.py](../coach/replay.py) | replay: `test_safe_html_embedding` | none | **partial**: replay reads a versioned payload. Gate, legs and replay all load data through `observations.py` |
 | Run manifest: inputs, config, code revision, outputs | T16a | [config.py](../coach/config.py), [legs.py](../coach/legs.py), [gate.py](../coach/gate.py) | config: `test_independent_overrides_and_provenance` | Hashes in the validation JSON files | **partial**: no module records code revision or its own output hash |
 | Delivery gate: one complete race | T19 | none | none | none | **open** |
 
@@ -120,11 +120,11 @@ From [prototype-acceptance.md](prototype-acceptance.md).
 | Event graph assembly: node and edge links, leg status, elapsed time | `graph()`, `full_course()` in [legs.py](../coach/legs.py) | R05, T10a |
 | Full gate analysis: scenarios, pathfinder exclusion | `analyze()` in [gate.py](../coach/gate.py) | R06 |
 | Ambiguous passage and multiple crossings | `limit_passage()`, `crossings()` in [gate.py](../coach/gate.py) | R06 |
-| Ten-race regression and Race 6 recovery | [gate_regression.py](../coach/gate_regression.py) | R06 |
+| Ten-race regression and Race 6 recovery | Removed 27 December (in the project history) | R06 |
 | Tied or incomplete ranks; alias-file validation | `read_results()`, `read_aliases()` in [cohorts.py](../coach/cohorts.py) | R02.11 |
 | Results provenance block | command-line block in [cohorts.py](../coach/cohorts.py) | R02.12 |
 | Individual reference with no usable track | `reconcile()` in [cohorts.py](../coach/cohorts.py) | R02.4 |
-| Verified loading: source hash and count checks | `load_observations()` in [storage_benchmark.py](../coach/storage_benchmark.py) | All real-data stages |
+| Verified loading: source hash and count checks | `load_observations()` in [observations.py](../coach/observations.py) | All real-data stages |
 | Refusal to write under `docs/`; input hash mismatch | [replay.py](../coach/replay.py), [gate.py](../coach/gate.py), [legs.py](../coach/legs.py) | Privacy, T08 |
 
 ## 3. Contradictions

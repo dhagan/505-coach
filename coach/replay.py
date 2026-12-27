@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from .storage_benchmark import load_observations
+from .observations import load_observations
 
 WEB = Path(__file__).resolve().parent / "web"
 

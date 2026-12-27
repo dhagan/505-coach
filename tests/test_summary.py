@@ -7,32 +7,32 @@ from coach.lengths import BL
 S = 1_000_000
 
 
-def race(ours, theirs, leg=2):
-    """A race with only what the hotspots need: our time and the leaders' over each step of one leg."""
+def race(ours=(), leg=2):
+    """A race with only what the hotspots need: what each of our pieces gained, one a minute, and nothing measured beside them."""
     r = summary.Race.__new__(summary.Race)
-    clock = lambda took: [sum(took[:n]) * S for n in range(len(took) + 1)]
-    r.me, r.leaders, r.length, r.kinds = "US", ["A", "B", "C"], {leg: 505.0}, {leg: "beat"}
-    r.steps = {("US", leg): clock(ours), **{(s, leg): clock(theirs) for s in "ABC"}}
-    r.d = dict(turncost=dict(turns=[]), laylines=dict(boat_legs=[]), roundings=dict(roundings=[]), straightline=dict(blocks=[]))
-    r.legs = [dict(leg=leg, tenths=r.tenths(leg, BL), start=None, side=None)]
+    r.me, r.leaders, r.kinds, r.title = "US", ["A", "B", "C"], {leg: "beat"}, {leg: "Beat 1"}
+    r.pieces = [dict(leg=leg, kind="straight" if n % 2 == 0 else "tack", title=f"Tack {n // 2 + 1}, port to starboard" if n % 2 else f"Port {n}", bl=bl, near_bl=0.0,
+                     start_us=n * 60 * S, end_us=(n + 1) * 60 * S, doubts=[]) for n, bl in enumerate(ours)]
+    r.worth = {}
+    r.d = dict(turncost=dict(turns=[]), laylines=dict(boat_legs=[]), roundings=dict(roundings=[]), straightline=dict(blocks=[]),
+               gatechoice=dict(gates=[dict(name="Gate 3", marks=[dict(name="Gate 3S", looking_downwind="right")]), dict(name="Gate 5", marks=None)]))
+    r.legs = [dict(leg=leg, start=None, side=None)]
     return r
 
 
 class SummaryTest(unittest.TestCase):
-    def test_hotspots_are_short_and_never_overlap(self):
-        found = race([14, 14, 14, 14, 14, 10, 7, 10, 10, 10], [10] * 10).hot()
-        # At one length a second: five tenths of 4 lost make a stretch of three and one of two, not one of five.
-        self.assertEqual([(r["first"], r["end"], round(r["bl"])) for r in found], [(0, 3, -12), (3, 5, -8), (6, 7, 3)])
+    def test_hotspots_are_the_pieces_that_mattered_most(self):
+        found = race([-12.0, 1.0, -8.0, None, 3.0, -1.0]).hot()
+        self.assertEqual([(r["title"], r["bl"], r["way"]) for r in found], [("Port 0", -12.0, -1), ("Port 2", -8.0, -1), ("Port 4", 3.0, 1)])
         self.assertEqual([r["n"] for r in found], [1, 2, 3])
         self.assertIn("not proven", found[0]["why"])
 
-    def test_too_few_leaders_gives_no_hotspots(self):
-        r = race([14] * 10, [10] * 10)
-        r.leaders = ["A", "B"]
-        self.assertEqual(r.tenths(2, BL), [])
+    def test_downwind_is_deeper_never_lower(self):
+        p = dict(kn=0.0, deg=4.0)
+        self.assertEqual((summary.sailed(p, True), summary.sailed(p, False)), ("4\u00b0 lower, same speed", "4\u00b0 deeper, same speed"))
 
     def test_speed_and_angle_add_up_to_the_gap(self):
-        r = race([10] * 10, [10] * 10)
+        r = race()
         block = lambda sail, speed, angle, made: dict(sail=sail, leg=2, slot=1, side="port", start_us=0, end_us=60 * S, seconds=60.0,
                                                      speed_mps=speed, angle_deg=angle, progress_mps=made)
         r.d["straightline"]["blocks"] = [block("US", 3.2, 50.0, 2.05), *(block(s, 3.0, 45.0, 2.12) for s in "ABC")]
@@ -50,20 +50,20 @@ class SummaryTest(unittest.TestCase):
         self.assertAlmostEqual(summary.fit(rows), -.5)
         self.assertIsNone(summary.fit(rows[:5]))
 
-    def test_mistakes_are_placed_by_leg_and_share(self):
-        r = race([10] * 10, [10] * 10)
-        r.title = {1: "Beat 1", 4: "Beat 2"}
-        self.assertEqual(r.places(["leg 4, 91% in, 255 m to the mark"]), "Beat 2, 91%")
-        self.assertEqual(r.places(["leg 1, 0% in, 2229 m to the mark"]), "Start")
-        self.assertEqual(r.places(["leg 1, 62% in, 847 m to the mark", "leg 1, 80% in, 454 m to the mark", "Gate 3S"]), "Beat 1, 62% and 80%; Gate 3S")
+    def test_mistakes_are_placed_by_turn(self):
+        r = race([0.0] * 5, leg=1)
+        self.assertEqual(r.places([100 * S]), "Beat 1, tack 1")                   # in the tack
+        self.assertEqual(r.places([130 * S, 190 * S, "Gate 3S"]), "Beat 1, tack 1 and tack 2; Gate 3, right mark")
+        self.assertEqual(r.places([30 * S]), "Beat 1, before the first turn")
+        self.assertEqual(r.places([0, "leg 1"]), "Start; Beat 1")
 
     def test_every_approved_fix_has_a_name(self):
         self.assertEqual(set(summary.MISTAKES), set(summary.LINES))
 
     def test_a_race_not_finished_gets_a_short_page(self):
-        r = race([10] * 10, [10] * 10)
+        r = race()
         r.name, r.finish, r.legs = "Race 9", {"US": 999}, [dict(total=None, kind="beat")]
-        r.behind = None
+        r.behind = {1: None, 10: None}
         r.data = dict(cohorts=dict(results=[dict(tracker_sail="US", scoring_code=None)]))
         self.assertFalse(summary.raced(r))
         self.assertIn("Race 9: no finish", summary.no_race(r))

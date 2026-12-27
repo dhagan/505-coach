@@ -10,8 +10,7 @@ import json
 from math import isfinite
 from pathlib import Path
 
-from .gate import SEC, digest
-from .race_inputs import run
+from .gate import digest
 from .tacks import sailing
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "chain-defaults.json"
@@ -109,7 +108,3 @@ def analyse(event_graph, maneuvers, cohorts, boats, marks, tacks_cfg, cfg):
                 limitations=["Port and starboard come from the fleet's two courses over ground, not measured wind.",
                              "A turn is the time the boat was swinging. Slowing before it and speeding up after it are in the straight parts."],
                 config=cfg, pieces=rows)
-
-
-if __name__ == "__main__":
-    run(__doc__, read_config, analyse)

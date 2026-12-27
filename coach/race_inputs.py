@@ -6,7 +6,7 @@ from pathlib import Path
 from .gate import build_paths, digest
 from .gate import read_config as read_gate_config
 from .legs import StaticMark, full_course, write_private
-from .storage_benchmark import load_observations
+from .observations import load_observations
 from .tacks import read_config as read_tacks_config
 
 
