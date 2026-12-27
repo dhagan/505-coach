@@ -80,9 +80,9 @@ class Leaders:
         return ", ".join(f"{self.name[g]} {found[g][1]} of {self.size[g]}" for g in GROUPS)
 
 
-def put(self, id, answer, how, evidence):
+def put(self, id, answer, how, evidence, sure=None):
     """A boat in both leader groups is evidence once."""
-    self.put(id,answer,how,list({(e["artifact"],e["pointer"]):e for e in evidence}.values()))
+    self.put(id,answer,how,list({(e["artifact"],e["pointer"]):e for e in evidence}.values()), sure)
 
 
 def refs(found):
@@ -205,7 +205,8 @@ def result(self):
         evidence+=[ref("places","mark_places",i)]+([ref("places","mark_places",j)] if j!=i else [])
     how.append(BASIS.rstrip("."))
     if marks: how+=["Mark gaps are the running total behind the first boat there, not what the rounding cost"+(" with a finish place" if placed else "")]+cut
-    put(self,"R1",sentence([head,"Behind the first boat when we got there: "+", ".join(marks) if marks else ""]),sentence(how),evidence)
+    put(self,"R1",sentence([head,"Behind the first boat when we got there: "+", ".join(marks) if marks else ""]),sentence(how),evidence,
+        dict(clear=published is not None and not code and finish is not None, direct=True, whole=all(c["control"] in mine for c in controls)))
 
 
 def start(self):
@@ -224,7 +225,7 @@ def start(self):
     share=r.get("crossing_share")
     text+=f", at {share:.0%} of our settled speed" if share is not None else ". Crossing speed can't be compared"
     put(self,"R2",sentence([text]),"The likely GPS crossing behind the gate boat, not official. Speed is over the ground"
-             +("." if share is not None else "; no settled speed on that tack to compare with."),evidence)
+             +("." if share is not None else "; no settled speed on that tack to compare with."),evidence,dict(clear=r.get("order") is not None,direct=True,whole=share is not None))
     parts=[]; measured=False
     least=self.data["start"].get("config",{}).get("minimum_neighbours",3)
     for wait in (60,120):

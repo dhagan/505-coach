@@ -72,6 +72,15 @@ class SummaryTest(unittest.TestCase):
         self.assertIn("You were 4.0 BL worse", page)
         self.assertIn("Not measured: GPS missing", page)
 
+    def test_a_short_answer_names_legs_and_drops_percentages(self):
+        r = race([0.0], leg=5)
+        said = summary.plain(r, "Yes, 1: gybe 1 on leg 5, 55% in, 1422 m to the mark, cost 9.4 BL; our others usually cost 3.8. We took Gate 3S; theirs 2 BL (race top 10), usual boat: 0.0 BL (race top 10, 4 of 8 overstood).")
+        self.assertEqual(said, "Yes, 1: gybe 1 on Beat 1, cost 9.4 BL; your others usually cost 3.8. You took Gate 3, right mark; top ten 2 BL, usual boat: 0.0 BL (4 of 8 overstood).")
+
+    def test_every_mistake_question_has_a_short_name(self):
+        self.assertEqual(set(summary.SHORT) | {"E16", "E17"}, {f"E{n}" for n in range(1, 18)})
+        self.assertLessEqual(set(summary.ASKS), set(summary.MISTAKES))
+
     def test_every_approved_fix_has_a_name(self):
         self.assertEqual(set(summary.MISTAKES), set(summary.LINES))
 

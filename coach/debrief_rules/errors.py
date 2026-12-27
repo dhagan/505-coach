@@ -188,7 +188,7 @@ def rolled(x):
         text += f" We rolled {'; '.join(names)}."
     x.put("E2", text, f"Rolled is sitting in a boat's wind shadow or back wind for {cfg.get('bad_air_lengths', 5):g} BL and then tacking away. Shadow is within "
           f"{cfg.get('shadow_lengths', 6):g} BL downwind of a boat; back wind is within {cfg.get('backwind_lengths', 3):g} BL of one ahead and to leeward (proposed). "
-          "Wind is estimated from the fleet, and GPS is good to about a boat length.", [ref("start", "starts", i)] + [ref("start", "starts", j) for j, _ in beaten], dict(clear=bool(left), direct=False))
+          "Wind is estimated from the fleet, and GPS is good to about a boat length.", [ref("start", "starts", i)] + [ref("start", "starts", j) for j, _ in beaten], dict(clear=True, direct=False))
 
 
 def first_tack(x):
@@ -221,7 +221,8 @@ def first_tack(x):
         else:
             text += " What it cost could not be measured."
     x.put("E3", text, "GPS shows that we tacked, not that we had to. Any cost is the turn alone, not the side it took us to. "
-          f"Early means {limit:g} BL or more sooner. Lengths are at each boat's own settled speed. Data from {x.counts(group)}.", proof)
+          f"Early means {limit:g} BL or more sooner. Lengths are at each boat's own settled speed. Data from {x.counts(group)}.", proof,
+          dict(clear=early != SPLIT and all(abs(v[0] - ours - limit) >= 1 for v in group.values()), direct=True, whole=x.whole(group)))
 
 
 def headers(x):
@@ -321,7 +322,7 @@ def cone(x):
 def corners(x):
     paid = {l["leg"]: (i, l) for i, l in rows(x.r.data.get("courseside", {}), "legs")}
     lay = {r["leg"]: (i, r) for i, r in x.own("laylines", "boat_legs")}
-    found, parts, proof = [], [], []
+    found, parts, proof, firm = [], [], [], True
     for i, r in x.own("tacks", "boat_legs"):
         leg = r["leg"]
         if leg not in paid or leg not in lay or not paid[leg][1].get("line_m"):
@@ -338,6 +339,7 @@ def corners(x):
         result = paid[leg][1].get("paid") or {}
         good = result.get("side") if result.get("status") == "clear" else None
         early = left >= x.cfg["corner_share"]
+        firm &= abs(left - x.cfg["corner_share"]) >= .05                    # not on the limit itself
         found.append((f"leg {leg}", NO if not early or good == side else YES if good else UNSURE))
         parts.append(f"Leg {leg}: " + (f"at the {side} edge with {left:.0%} of the beat's length still to sail; " + (
             f"the {good} paid." if good else "neither side clearly paid.") if early else
@@ -352,7 +354,7 @@ def corners(x):
         x.found("E6", *(label for label, v in found if v == YES))
     x.put("E6", " ".join([headline(found)] + parts), "The edge is the estimated layline. A corner means reaching it with "
           f"{x.cfg['corner_share']:.0%} or more of the beat's length still to sail (proposed). A side that paid is a link "
-          "across the fleet, not proof.", proof)
+          "across the fleet, not proof.", proof, dict(clear=firm and not gone and all(v in (YES, NO) for _, v in found), direct=False))
 
 
 def angles(x):
@@ -489,12 +491,12 @@ def overstood(x):
         text += " Theirs, usual boat: " + " and ".join(
             f"{v:.1f} BL extra ({x.names[g]}, {k} of {n} overstood)" for g, (v, k, n) in usual.items()) + "."
     x.put("E8", text, f"Laylines are estimated from the fleet's courses. A loss under {short} BL is left out.",
-          [ref("laylines", "boat_legs", i) for i, _ in lay] + (proof if usual else []), dict(clear=not vague, direct=False))
+          [ref("laylines", "boat_legs", i) for i, _ in lay] + (proof if usual else []), dict(clear=bool(total("overstood")) or not vague, direct=False))
 
 
 def roundings(x):
     """Width in, width out and speed out are judged apart: a wide boat may still come out fast."""
-    faults, proof, seen, counts, parts = {}, [], [], [], []
+    faults, proof, seen, counts, parts, firm, whole = {}, [], [], [], [], True, True
     measures = (("width_in_m", "wide in", lambda a, b: a > max(b, x.cfg["wide_in_lengths"] * BL), lambda v: f"{v / BL:.1f} BL"),
                 ("width_out_m", "wide out", lambda a, b: a > max(b, x.cfg["wide_out_lengths"] * BL), lambda v: f"{v / BL:.1f} BL"),
                 ("speed_out_mps", "slow out", lambda a, b: b - a >= x.cfg["slow_out_share"] * b, lambda v: f"{v * KNOT:.1f} kn"))
@@ -513,6 +515,12 @@ def roundings(x):
             proof += [ref("roundings", "roundings", i)] + x.proof(group)
             counts.append(min(v[1] for v in group.values()))
             flags = {g: bad(r[key], v[0]) for g, v in group.items()}
+            if key != "speed_out_mps":                                          # widths are good to about a length
+                wide = x.cfg["wide_in_lengths" if key == "width_in_m" else "wide_out_lengths"] * BL
+                firm &= all(abs(r[key] - max(v[0], wide)) >= BL for v in group.values())
+            else:
+                firm &= not any(flags.values())                                 # there is no agreed error for speed out
+            whole &= x.whole(group)
             if any(flags.values()):
                 only = "" if all(flags.values()) else f" against the {x.names[next(g for g in flags if flags[g])]} only"
                 text = f"{word}{only}, {label(r[key])}, {x.beside(group, label)}"
@@ -535,7 +543,8 @@ def roundings(x):
     if absent:
         parts.append(f"Not everything measured at {join(list(dict.fromkeys(absent)))}.")
     x.put("E10", " ".join([lead] + parts), f"GPS on the boat and the mark. Wide is over {x.cfg['wide_in_lengths']:g} BL in or {x.cfg['wide_out_lengths']:g} BL out, and wider than theirs: "
-          f"three in four of the regatta's top three were inside that. Slow out is {x.cfg['slow_out_share']:.0%} under theirs (proposed). At least {min(counts)} boats of each group had data at each mark.", unique(proof))
+          f"three in four of the regatta's top three were inside that. Slow out is {x.cfg['slow_out_share']:.0%} under theirs (proposed). At least {min(counts)} boats of each group had data at each mark.", unique(proof),
+          dict(clear=firm, direct=True, whole=whole and not absent))
 
 
 def lost_out(x, r, same):
@@ -583,7 +592,7 @@ def gate(x):
     if any(v == YES for _, v in found):
         x.found("E11", *(label for label, v in found if v == YES))
     x.put("E11", " ".join([headline(found)] + parts), "Rests on a wind direction estimated from the fleet, good to a few degrees. "
-          "Traffic, room and tide are not known.", proof)
+          "Traffic, room and tide are not known.", proof, dict(clear=all(v in (YES, NO) for _, v in found), direct=False))
 
 
 def run_side(x):
@@ -613,13 +622,13 @@ def run_side(x):
     if any(v == YES for _, v in found):
         x.found("E14", *(label for label, v in found if v == YES))
     x.put("E14", " ".join([headline(found)] + parts), "Left and right looking downwind, on our average position. "
-          "A side that paid is a link across the fleet, not proof.", proof)
+          "A side that paid is a link across the fleet, not proof.", proof, dict(clear=all(v in (YES, NO) for _, v in found), direct=False))
 
 
 def slow_turns(x):
     """A turn is slow when it cost well over our own usual, by more than one turn can be measured to."""
     noise = x.r.data.get("turncost", {}).get("noise") or {}
-    place, slow, checked, thin, proof, usuals = {}, [], [], [], [], []
+    place, slow, checked, thin, proof, usuals, near = {}, [], [], [], [], [], []
     turns = {k: [] for k in ("tack", "gybe")}
     for i, t in x.own("turncost", "turns"):
         n = place[t["leg"], t["kind"]] = place.get((t["leg"], t["kind"]), 0) + 1
@@ -635,7 +644,9 @@ def slow_turns(x):
         proof += [ref("turncost", "turns", i) for i, _, _ in found]
         for i, t, n in found:
             usual = max(0, median(o["lost_m"] for j, o, _ in found if j != i))      # a gain is only noise
-            if t["lost_m"] - usual > limit:
+            over = t["lost_m"] - usual - limit
+            near.append((over > 0, abs(over) < x.cfg[f"{kind}_noise_m"]))
+            if over > 0:
                 x.found(f"slow_{kind}", t.get("start_us"))
                 at = x.where(t["start_us"]) if t.get("start_us") is not None else None
                 slow.append(f"{kind} {n} on {at + ',' if at else 'leg ' + str(t['leg'])} cost {t['lost_m'] / BL:.1f} BL; our others usually cost {usual / BL:.1f}")
@@ -648,4 +659,4 @@ def slow_turns(x):
         text += f" Too few measured {join(thin)} to judge."
     x.put("E15", text, f"Slow is over {x.cfg['slow_tack_lengths']:g} BL more than our usual tack, or {x.cfg['slow_gybe_lengths']:g} BL more than our usual gybe: "
           f"nine in ten of the regatta's top three were inside that. One tack is good to about {x.cfg['tack_noise_m'] / BL:.1f} BL, one gybe to {x.cfg['gybe_noise_m'] / BL:.0f}. "
-          f"Checked {join(checked)}.", proof)
+          f"Checked {join(checked)}.", proof, dict(clear=not any(close for was_slow, close in near if was_slow or not slow), direct=True, whole=not thin))
