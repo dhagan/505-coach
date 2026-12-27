@@ -1,6 +1,6 @@
 # Status
 
-As of 28 December 2026. All of it is merged into `main`.
+As of 28 December 2026. `main` has everything up to the morning. The changes under Since the merge are on the build branch.
 
 **In short:** the code is finished except for trying it for real. What is left needs you.
 
@@ -14,6 +14,12 @@ As of 28 December 2026. All of it is merged into `main`.
 - The nightly run, alone. A practice night with two new races took 8 min 33 s, without the download.
 - Another regatta: works on a made-up one, by filling in one small file.
 - 591 tests pass.
+
+## Since the merge
+
+- The phone tracks and the report now give the same speed and angle for the same piece. The report's numbers did not change.
+- A damaged track leaves out only that boat, and the pages name it. A good copy arriving later rebuilds the race.
+- A fuller wind file replaces the one saved at lunch, if what was already recorded is the same in both.
 
 ## Not tried for real
 
@@ -29,9 +35,6 @@ As of 28 December 2026. All of it is merged into `main`.
 
 ## Small choices
 
-- **Speed and angle in the tracks.** They use a different method from the report, and 27 of 104 pieces differ. The check backs the report's.
-- **Missed turns.** A few are missed, such as one tack in Race 6 Beat 1. Races 7 to 10 miss some gybes.
-- **Asterisked pieces** are in the leg totals. Leave them in or take them out?
-- **A damaged track** stops its whole race. Leave out only that boat?
-- **A wind file saved at lunch** blocks that day's fuller one. Take the longer file if the start of it matches?
+- **Asterisked pieces** are in the leg totals. Leave them in or take them out? It changes seven of USA 9252's legs, most of all Race 2 Beat 2 (-128 or -90 BL) and Race 8 Beat 1 (-56 or -26 BL).
 - **Leaders.** The short report uses the top ten, the full debrief the top 15.
+- **Damaged tracks.** One no longer stops a race. With more than seven, the race is left out. Is seven right?

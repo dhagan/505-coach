@@ -435,3 +435,9 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - French Nationals: owner parked them, tracks not downloaded. Nothing about them is in this repository.
 - Remade the short report for the other eight American boats in the three-page shape. In `artifacts/2026-12-28/US team`.
 - Started, each on its own branch and copy: missed tacks and gybes (`work/turns`), tracks and report on one speed and angle method (`work/tracks`), a damaged track leaves out one boat and a fuller wind file is accepted (`work/damaged`).
+
+## 2026-12-28 (Tokyo) - Tracks method and damaged tracks combined
+- `work/tracks`: tracks and short report share one speed and angle method (`gains.matched`); the old method and its short code are removed. Report text unchanged. Leg totals with and without asterisked pieces measured for the owner: seven USA 9252 legs differ.
+- `work/damaged`: a damaged track leaves out one boat and is named on the pages; more than seven stops the race (10 leaders less the 3 needed; owner to confirm). Fuller wind file accepted when earlier readings are unchanged. Tried on a copy of Race 1; normal Race 1 identical.
+- Combining the two by hand broke the tracks page's script: 1 page instead of 38, while every test passed. Fixed, and `tests/test_web_pages.py` now reads every page's script.
+- 600 tests, OK.
