@@ -1,5 +1,6 @@
 """The chain and the gains, on a made-up fleet that sails straight lines."""
 import unittest
+from unittest import mock
 
 from coach import chain, gains
 from coach.gate import SEC, PathTrack
@@ -31,6 +32,14 @@ class ChainTest(unittest.TestCase):
         self.assertEqual(missed[-1]["doubts"], ["changed side without a turn"])
         mixed = chain.link([part(0, 60, "port"), part(60, 100, "starboard")], [], True, CFG)
         self.assertEqual(mixed[0]["doubts"], ["side not clear"])
+
+    def test_a_turn_the_gps_does_not_settle_is_a_doubt_not_a_turn(self):
+        parts, node = [part(0, 60, "port"), part(60, 100, "starboard")], dict(id="b", sail="US", source_id="x")
+        found = dict(maneuvers=[dict(sail="US", type="unresolved_turn", phases=None, start_us=58 * SEC, end_us=61 * SEC, id="m1")])
+        with mock.patch.object(chain, "sailing", return_value=({3: dict(turn_label="gybe")}, {3: [(node, node, parts, None)]})):
+            piece, = chain.analyse(dict(race="R"), found, None, None, None, None, CFG)["pieces"]
+        self.assertEqual((piece["kind"], piece["after_turn"]), ("straight", 0))
+        self.assertIn(chain.TURN_MISSED[2], piece["doubts"])
 
     def test_turns_are_cut_to_the_leg_and_never_overlap(self):
         got = chain.link([part(10, 100, "port")], [turn(0, 20, "rounding"), turn(40, 60), turn(55, 70), turn(95, 120, "rounding")], True, CFG)

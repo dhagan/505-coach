@@ -20,6 +20,7 @@ import re
 from statistics import mean, median
 
 from . import courseside, debrief, habits, index, ledger, questions, settings
+from .chain import TURN_MISSED
 from .debrief_rules.advice import LINES
 from .debrief_rules.result import CONFIG
 from .gate import dot, norm, sub
@@ -220,7 +221,8 @@ class Race:
         ours, theirs = cost(self.me), [c for s in self.leaders if (s, k) in self.steps and (c := cost(s))[2]]
         if not ours[2] or (self.me, k) not in self.steps or len(theirs) < PEERS:
             return None
-        return dict(ours=ours[0], theirs=median(c[0] for c in theirs), bl=(median(c[1] for c in theirs) - ours[1]) / BL)
+        doubt = any(d in TURN_MISSED for p in self.pieces if p["leg"] == k for d in p["doubts"])
+        return dict(ours=ours[0], theirs=median(c[0] for c in theirs), bl=(median(c[1] for c in theirs) - ours[1]) / BL, doubt=doubt)
 
     def marks(self, k, pace):
         """Getting away from the mark before this leg and getting into the one at its end, against the leaders."""
@@ -554,7 +556,7 @@ def summary(race):
         dash = '<td class="n soft">\u2013</td>'
         rows.append([f"{l['title']}{'*' if l['borrowed'] else ''}", ordinal(l["place"]), num(l["total"]).replace('class="n', 'class="n big'), num(l["near"])]
                     + [dash if p is None else num(p) for p in parts]
-                    + [dash if not l["turns"] else f'<td class="n">{l["turns"]["ours"]}, theirs {l["turns"]["theirs"]:g}</td>'])
+                    + [dash if not l["turns"] else f'<td class="n">{l["turns"]["ours"]}{"*" if l["turns"]["doubt"] else ""}, theirs {l["turns"]["theirs"]:g}</td>'])
     out.append(table(["Leg", "Place", "#Top ten", "#Near you", "#Start", "#Speed", "#Angle", "#Turns", "#Marks", "#Rest", "#Tacks or gybes"], rows, "legs"))
     reaches = [signed(l["total"]) for l in race.legs if l["kind"] == "reach" and l["total"] is not None]
     out.append('<p class="soft">+ gained, \u2212 lost. Near you is the ten boats that began the leg closest to you. The other columns split up the top ten figure. Marks is your roundings against theirs. Rest is side, wind, lanes and what we could not measure.'

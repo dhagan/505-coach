@@ -15,6 +15,7 @@ from .tacks import sailing
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "chain-defaults.json"
 SCHEMA, METHOD = "chain-1", "boat-chain-1"
+TURN_MISSED = ("same side after a turn", "changed side without a turn", "a turn the GPS does not settle")
 KINDS = {"tack": "tack", "gybe": "gybe", "mark_rounding": "rounding"}
 
 
@@ -69,7 +70,7 @@ def link(parts, turns, sided, cfg):
             elif p["known_share"] < cfg["minimum_known_share"]:
                 doubts.append("side not clear")
             if last and p["side"] and last["side"] and (p["side"] == last["side"]) == (turned is not None):
-                doubts.append("same side after a turn" if turned else "changed side without a turn")
+                doubts.append(TURN_MISSED[0 if turned else 1])
             last, turned = p, None
         p["doubts"] = doubts
     return out
@@ -85,11 +86,13 @@ def check(pieces, begin, end):
 
 def analyse(event_graph, maneuvers, cohorts, boats, marks, tacks_cfg, cfg):
     refs, work = sailing(event_graph, maneuvers, boats, tacks_cfg)
-    turns = defaultdict(list)
+    turns, unsettled = defaultdict(list), defaultdict(list)
     for m in maneuvers["maneuvers"]:
         if m["type"] in KINDS and m["phases"]:
             x = m["phases"]["execution"]
             turns[m["sail"]].append((x["start_us"], x["end_us"], KINDS[m["type"]], m["id"]))
+        elif m["type"] == "unresolved_turn":
+            unsettled[m["sail"]].append((m["start_us"], m["end_us"]))
     rows = []
     for leg in sorted(work):
         label = refs[leg]["turn_label"]
@@ -101,6 +104,8 @@ def analyse(event_graph, maneuvers, cohorts, boats, marks, tacks_cfg, cfg):
             number = 0
             for p in pieces:
                 number += p["kind"] in ("tack", "gybe")
+                if label and p["kind"] == "straight" and any(a < p["end_us"] and b > p["start_us"] for a, b in unsettled[boat["sail"]]):
+                    p["doubts"].append(TURN_MISSED[2])
                 rows.append(dict(id=f"{boat['id']}/piece/{p['start_us']}", sail=boat["sail"], source_id=boat["source_id"], leg=leg,
                                  leg_id=node["id"], sailing={"tack": "beat", "gybe": "run"}.get(label, "reach"),
                                  turn=number if p["kind"] in ("tack", "gybe") else None, after_turn=number, **p))

@@ -3,9 +3,10 @@
 Turns are found from course over ground alone. A turn is called a tack or gybe
 only where the fleet's own courses show a two-sided leg and an opposed one, told
 apart by speed or by the first leg after a gate start being upwind; every other
-turn stays unclassified with its reason. Where the fleet's two courses are close
-together, as on a run in light wind, a smaller turn also counts if it crosses the
-middle and the boat holds each side.
+turn stays unclassified with its reason. A turn that is too slow or too untidy for
+those limits also counts if the boat held one side before it and the other after it.
+Where the fleet's two courses are close together, as on a run in light wind, the
+limits shrink with them.
 """
 import argparse
 from bisect import bisect_left, bisect_right
@@ -25,7 +26,7 @@ from .observations import load_observations
 
 DEFAULTS = Path(__file__).resolve().parents[1] / "config" / "maneuvers-defaults.json"
 SCHEMA = "maneuver-phases-1"
-METHOD = "course-change-phases-4"
+METHOD = "course-change-phases-5"
 PHASES = ("entry", "execution", "recovery")
 USABLE = ("candidate", "ambiguous")
 
@@ -186,6 +187,9 @@ def find_turns(run, cfg, minimum_rate):
         done = {k: (run.course[k] - before) / sweep for k in range(lo - 1, min(hi + 1, m))}
         begin = next((k for k, p in done.items() if abs(p) > margin), lo)
         end = max(max((k + 1 for k, p in done.items() if abs(p - 1) > margin), default=0), begin + 1)
+        # Where the boat first reached the later course, and last held the earlier one.
+        reached = next((k for k, p in done.items() if k >= begin and p >= 1 - margin), end)
+        left = max((k + 1 for k, p in done.items() if k < reached and p <= margin), default=begin)
         # A chord that cuts the corner is short, so a speed dip next to the turn is
         # part of it even when its direction already matches a steady course.
         slowest = min(run.speed[begin:end])
@@ -193,7 +197,7 @@ def find_turns(run, cfg, minimum_rate):
         early = begin - 2 >= floor and dip(begin - 1, begin - 2)
         late = end + 1 < ceil and dip(end, end + 1)
         begin, end = begin - early, end + late
-        turns.append(dict(turn, i=begin, j=end, before=before, after=after,
+        turns.append(dict(turn, i=begin, j=end, left=left, reached=reached, before=before, after=after,
                           start_us=run.t[begin], end_us=run.t[end]))
     return turns
 
@@ -296,28 +300,30 @@ def held(run, i, j, axis, way, cfg):
     return max(0, median(x for x, _ in offsets)) if on >= cfg["narrow_held_share"] * (run.t[j] - run.t[i]) else 0
 
 
-def narrow_turn(run, turn, bounds, ref, cfg):
-    """True for a turn between two close courses that crosses the axis with each side held.
+def sides_held(before, i, after, j, way, bounds, ref, cfg):
+    """True if the boat held one side up to fix i of one run and the other side from fix j of another, or of the same.
 
     A boat often runs nearly straight down the middle just before or after a light-wind gybe,
     so only one of the two sides has to be a clear one. `bounds` are the leg's start and end;
-    sailing outside them says nothing about its sides.
+    sailing outside them says nothing about its sides. `way` is the sign of the later side.
     """
-    scale = limit_scale(ref, cfg)
+    if ref["turn_label"] is None:
+        return False
+    scale, hold = limit_scale(ref, cfg), cfg["narrow_hold_lengths"] * BL
+    lo, hi = before.sailed_from(i, hold, -1), after.sailed_from(j, hold, 1)
+    if lo is None or hi is None or before.t[lo] < bounds[0] or after.t[hi] > bounds[1]:
+        return False
+    weak, strong = sorted((held(before, lo, i, ref["axis_deg"], -way, cfg),
+                           held(after, j, hi, ref["axis_deg"], way, cfg)))
+    return (weak >= cfg["narrow_weaker_side_deg"] * scale and
+            cfg["minimum_side_deg"] * scale <= strong <= cfg["maximum_side_deg"])
+
+
+def changed_sides(run, turn, bounds, ref, cfg):
+    """True for a turn between two sides that the boat held, whatever its course did in between."""
     sweep = turn["after"] - turn["before"]
-    if scale == 1 or ref["turn_label"] is None or abs(sweep) < cfg["minimum_turn_deg"] * scale:
-        return False
-    a = wrap(turn["before"] - ref["axis_deg"])
-    end, side = a + sweep, cfg["minimum_side_deg"] * scale
-    if a * end >= 0 or max(abs(a), abs(end)) > cfg["maximum_side_deg"]:
-        return False
-    hold, way = cfg["narrow_hold_lengths"] * BL, 1 if sweep > 0 else -1
-    lo, hi = run.sailed_from(turn["i"], hold, -1), run.sailed_from(turn["j"], hold, 1)
-    if lo is None or hi is None or run.t[lo] < bounds[0] or run.t[hi] > bounds[1]:
-        return False
-    weak, strong = sorted((held(run, lo, turn["i"], ref["axis_deg"], -way, cfg),
-                           held(run, turn["j"], hi, ref["axis_deg"], way, cfg)))
-    return strong >= side and weak >= cfg["narrow_weaker_side_deg"] * scale
+    return (cfg["minimum_turn_deg"] * limit_scale(ref, cfg) <= abs(sweep) < cfg["loop_rotation_deg"] and
+            sides_held(run, turn["i"], run, turn["j"], 1 if sweep > 0 else -1, bounds, ref, cfg))
 
 
 def crossings(before, sweep, axis, side):
@@ -484,10 +490,23 @@ def place_roundings(runs, groups, cfg):
     return placed, failed
 
 
+def part_quick_pairs(items, crosses):
+    """Give two quick turns there and back room for their own phases, where the boat reached each side.
+
+    Settling after the first runs into the second, so each is cut to the swing itself.
+    """
+    for a, b in zip(items, items[1:]):
+        x, y = a["parts"][-1], b["parts"][0]
+        end, begin = min(x["j"], max(x["reached"], x["i"] + 1)), max(y["i"], min(y["left"], y["j"] - 1))
+        if (y["i"] - x["j"] < 2 <= begin - end and not a["controls"] and not b["controls"]
+                and crosses(x) and crosses(y)):
+            x["j"], y["i"] = end, begin
+
+
 def join_close(items):
     """Order one run's items and join any without room for separate phases between them."""
     out = []
-    for it in sorted(items, key=lambda it: it["parts"][0]["i"]):
+    for it in items:
         if out and it["parts"][0]["i"] - out[-1]["parts"][-1]["j"] < 2:
             out[-1]["controls"] += it["controls"]
             out[-1]["parts"] += [x for x in it["parts"] if x not in out[-1]["parts"]]
@@ -507,19 +526,30 @@ def wiggle(it, leg, refs, cfg):
                 for p in it["parts"]))
 
 
-def narrow_turns(run, known, leg_at, refs, cfg):
-    """Gentler or smaller turns that count only because their leg's two courses are close together.
+def separate(run, turn, cfg):
+    """A turn that went most of the way round, as the separate turns it was made of.
+
+    A penalty turn or a stop can end just before a tack, and the two were joined.
+    """
+    if abs(turn["after"] - turn["before"]) < cfg["loop_rotation_deg"]:
+        return [turn]
+    parts = [x for x in find_turns(run, {**cfg, "same_turn_gap_s": 0}, cfg["turn_rate_deg_s"])
+             if x["i"] < turn["j"] and x["j"] > turn["i"]]
+    return parts if len(parts) > 1 else [turn]
+
+
+def gentle_turns(run, known, leg_at, refs, cfg):
+    """Turns too slow or too small for the usual limits, between two sides the boat held.
 
     They must leave room for separate phases beside every turn already `known`.
     """
-    scales = sorted({limit_scale(r, cfg) for r in refs.values()} - {1.0})
+    rates = {cfg["turn_rate_deg_s"] * limit_scale(r, cfg) for r in refs.values()} - {cfg["turn_rate_deg_s"]}
     out = []
-    for scale in scales:
-        for x in find_turns(run, cfg, cfg["turn_rate_deg_s"] * scale):
+    for rate in sorted(rates, reverse=True) + [cfg["rounding_turn_rate_deg_s"]]:
+        for x in find_turns(run, cfg, rate):
             n, a, b, _ = leg_at((x["start_us"] + x["end_us"]) / 2)
-            if (limit_scale(refs[n], cfg) == scale and
-                    all(x["i"] - y["j"] >= 2 or y["i"] - x["j"] >= 2 for y in known) and
-                    narrow_turn(run, x, (a, b), refs[n], cfg)):
+            if (all(x["i"] - y["j"] >= 2 or y["i"] - x["j"] >= 2 for y in known + out) and
+                    changed_sides(run, x, (a, b), refs[n], cfg)):
                 out.append(x)
     return out
 
@@ -539,16 +569,20 @@ def analyse_boat(key, sail, path, legs, refs, cfg):
             items = placed[r]
             taken = [(it["parts"][0]["i"], max(x["j"] for x in it["parts"])) for it in items]
             minor = []
-            for x in find_turns(run, cfg, cfg["turn_rate_deg_s"]):
+            quick = [p for x in find_turns(run, cfg, cfg["turn_rate_deg_s"]) for p in separate(run, x, cfg)]
+            for x in quick:
                 if any(x["i"] < j and x["j"] > i for i, j in taken):
                     continue
                 if abs(x["after"] - x["before"]) < cfg["minimum_turn_deg"]:
                     minor += [x] * (abs(x["after"] - x["before"]) >= cfg["minimum_rounding_turn_deg"])
                     continue
                 items.append(dict(controls=[], parts=[x]))
-            extra = narrow_turns(run, [x for it in items for x in it["parts"]], leg_at, refs, cfg)
+            extra = gentle_turns(run, [x for it in items for x in it["parts"]], leg_at, refs, cfg)
             items += [dict(controls=[], parts=[x]) for x in extra]
             small += sum(not any(x["i"] < y["j"] and x["j"] > y["i"] for y in extra) for x in minor)
+            items.sort(key=lambda it: it["parts"][0]["i"])
+            part_quick_pairs(items, lambda x: classify(x["before"], x["after"] - x["before"], refs[leg_at(
+                (x["start_us"] + x["end_us"]) / 2)[0]], cfg)[1] is None)
             keep = []
             for it in join_close(items):
                 if wiggle(it, leg_at(run.t[it["i"]])[0], refs, cfg):
@@ -577,8 +611,10 @@ def analyse_boat(key, sail, path, legs, refs, cfg):
             i, j = bisect_left(a.t, a.t[-1] - window), bisect_right(b.t, b.t[0] + window) - 1
             change = wrap(steady(b, 0, max(j, 1)) - steady(a, min(i, len(a.course) - 1), len(a.course)))
             at_mark = any(g[0][1] <= b.t[0] and g[-1][1] >= a.t[-1] for g, _ in failed)
-            if abs(change) >= cfg["minimum_turn_deg"] and not at_mark:
-                records.append(unresolved(a.t[-1], b.t[0], [], leg_at(a.t[-1]),
+            leg = leg_at(a.t[-1])
+            sided = sides_held(a, len(a.t) - 1, b, 0, 1 if change > 0 else -1, leg[1:3], refs[leg[0]], cfg)
+            if (abs(change) >= cfg["minimum_turn_deg"] or sided) and not at_mark:
+                records.append(unresolved(a.t[-1], b.t[0], [], leg,
                                           f"course changed across a break ({why}); number and timing of turns unknown",
                                           [a.rows[-1], b.rows[0]]))
     records.sort(key=lambda r: (r["start_us"], r["end_us"], r["type"]))
@@ -617,12 +653,14 @@ def describe(run, it, chain, leg_at, refs, cfg):
         plain = len(it["controls"]) == 1 and all(
             p["contains"] in ("no_axis_crossing", "unknown") for p in r["components"])
         return dict(r, type="mark_rounding", composite=not plain)
-    if len(it["parts"]) > 1:
-        return dict(r, type="unclassified_turn", reason="successive turns with no steady course between them")
     ref = refs[leg[0]]
-    label, reason = classify(it["before"], sweep, ref, cfg)
-    if reason and narrow_turn(run, it["parts"][0], leg[1:3], ref, cfg):
-        return dict(r, type=ref["turn_label"], reason=None, basis="narrow_courses_held")
+    if len(it["parts"]) > 1:
+        label, reason = "unclassified_turn", "successive turns with no steady course between them"
+        once = sum(p["contains"] != "no_axis_crossing" for p in r["components"]) <= 1
+    else:
+        (label, reason), once = classify(it["before"], sweep, ref, cfg), True
+    if reason and once and changed_sides(run, it, leg[1:3], ref, cfg):
+        return dict(r, type=ref["turn_label"], reason=None, basis="sides_held")
     return dict(r, type=label, reason=reason)
 
 

@@ -241,7 +241,7 @@ class ManeuversTest(unittest.TestCase):
         # 34 degrees, then a slow one that starts almost dead downwind: both under the usual limits.
         for steps in ([(20, 90), (3, 3), (-14, 90)], [(26, 60), (7, 45), (-3, 6), (-14, 6), (-25, 90)]):
             gybe, = self.light(steps)
-            self.assertEqual((gybe["type"], gybe["reason"], gybe["basis"]), ("gybe", None, "narrow_courses_held"))
+            self.assertEqual((gybe["type"], gybe["reason"], gybe["basis"]), ("gybe", None, "sides_held"))
             self.check_phases(gybe, self.paths["USA 1"])
         # The same small turn where the fleet's courses are far apart is still not a gybe.
         self.assertEqual(self.light([(20, 90), (3, 3), (-14, 90)], half=45), [])
@@ -253,6 +253,56 @@ class ManeuversTest(unittest.TestCase):
                       [(26, 90), (6, 3), (-14, 15)],                      # too near the end of the run to say
                       [(20, 90), *[(-14, 3), (16, 3)] * 8, (20, 60)]):    # swings about without holding a side
             self.assertEqual([m for m in self.light(steps) if m["type"] == "gybe"], [], steps)
+
+    def beat(self, *middle):
+        """USA 1's turns on a beat that begins on 45 deg, after checking their phases and that sides alternate."""
+        steps, times = voyage([(45, 3, 120), *middle])
+        found = [m for m in self.race(steps, times) if m["leg"] == 1 and m["type"] != "mark_rounding"]
+        for m in found:
+            self.check_phases(m, self.paths["USA 1"])
+        for a, b in zip(found, found[1:]):
+            self.assertLessEqual(a["end_us"], b["start_us"])
+            if a["type"] == b["type"] == "tack":
+                self.assertLess(a["course_change_deg"] * b["course_change_deg"], 0)
+        return found
+
+    def test_slow_or_shallow_gybe_counts_when_both_sides_are_held(self):
+        gentle = [(225 - 6 * k, 6, 3) for k in range(1, 15)]                   # 2 deg/s, under the usual rate
+        for run, basis in (([(225, 6, 90), *gentle, (135, 6, 90)], None),
+                           ([(225, 6, 90), (200, 5, 3), (172, 5, 60), (135, 6, 60)], "sides_held")):   # out of it almost dead downwind
+            found = self.race(*voyage(run_steps=run))
+            gybe, = [m for m in found if m["leg"] == 2 and m["type"] == "gybe"]
+            self.assertEqual((gybe["reason"], gybe.get("basis")), (None, basis))
+            self.check_phases(gybe, self.paths["USA 1"])
+
+    def test_slow_gybe_across_a_break_stays_unresolved(self):
+        gentle = [(225 - 7.8 * k, 6, 3) for k in range(1, 12)]
+        steps, times = voyage(run_steps=[(225, 6, 90), *gentle, (135, 6, 90)])
+        found = [m for m in self.race(steps, times, drop=(82 + 30 + 5,)) if m["leg"] == 2]
+        self.assertEqual([(m["type"], m["phases"]) for m in found], [("unresolved_turn", None)])
+
+    def test_slow_bends_without_two_held_sides_are_not_gybes(self):
+        out, back = [(225 - 6 * k, 6, 3) for k in range(1, 10)], [(171 + 6 * k, 6, 3) for k in range(1, 10)]
+        for run in ([(225, 6, 90), *out[:7], (183, 6, 90)],                     # never crosses
+                    [(225, 6, 90), *out, *back, (225, 6, 90)]):                 # crosses and comes straight back
+            self.assertNotIn("gybe", [m["type"] for m in self.race(*voyage(run_steps=run))])
+
+    def test_untidy_tack_counts_once(self):
+        for middle in ([(0, 1, 3), (260, 1, 9)],                                # falls off too far before it gets going
+                       [(330, 1, 3), (240, 1, 3), (270, 1.5, 3), (300, 2, 3)]):  # and comes back up in one go
+            tacks = [m for m in self.beat(*middle, (315, 3, 114)) if m["type"] == "tack"]
+            self.assertEqual([m["basis"] for m in tacks], ["sides_held"])
+
+    def test_tack_straight_after_a_full_circle(self):
+        circle = [(45 - 90 * k, 1.5, 3) for k in range(1, 5)]
+        found = self.beat(*circle, (45, 2.8, 18), (0, 1, 3), (315, 3, 114))
+        self.assertEqual([m["type"] for m in found], ["unclassified_turn", "tack"])
+        self.assertAlmostEqual(found[-1]["course_change_deg"], -90, places=3)
+        self.assertNotIn("tack", [m["type"] for m in self.beat(*circle, (45, 3, 120))])     # the circle alone
+
+    def test_tack_and_back_again_are_two(self):
+        found = self.beat((0, 1, 3), (321, 2.5, 3), (314, 3, 3), (327, 3, 3), (318, 3, 3), (323, 3, 3), (0, 1, 3), (45, 3, 90))
+        self.assertEqual([m["type"] for m in found], ["tack", "tack"])
 
     def test_limits_shrink_only_between_close_courses(self):
         scale = lambda a, b: limit_scale(dict(modes_deg=[a, b]), self.cfg)
