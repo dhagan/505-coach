@@ -40,11 +40,12 @@ Settled with the owner. None of these are built yet.
 | N25 | Turns are numbered with arrows on the plot: T1 S→P, G1 P→S. Tables use words | Settled |
 | N26 | No "middle of the top ten". The finish is given behind the winner and behind 10th. Legs say "the top ten" | Settled |
 | N27 | Assumptions and conventions are easy to find, readable and few. What can be a setting is one | Proposed: one short `config/coach.conf`, and a box of conventions and settings used at the end of the report |
+| N28 | Downwind, say "deeper", not "lower" | Settled |
+| N29 | Gates are named as you look at them coming down the run. The right gate is the right-hand turn | Settled. The gate choice is already worked out looking downwind; make the wording say so everywhere |
 
 **Still open**
 
-- Downwind: "deeper" or "lower"?
-- Gates left and right: looking upwind, as the report does now, or downwind?
+- Sides of the course on runs: looking upwind, as now, or downwind like the gates?
 - Which settings belong in the short file.
 
 **Found on the way:** Race 10, Run 2 has two gybes in a row onto port, the second at the gate. One was missed, or the second is the rounding. A check that turns alternate would catch this.
