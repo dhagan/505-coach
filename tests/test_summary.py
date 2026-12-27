@@ -87,10 +87,12 @@ class SummaryTest(unittest.TestCase):
     def test_a_race_not_finished_gets_a_short_page(self):
         r = race()
         r.name, r.finish, r.legs = "Race 9", {"US": 999}, [dict(total=None, kind="beat")]
-        r.behind = {1: None, 10: None}
+        r.behind, r.tracked = {1: None, 10: None}, True
         r.data = dict(cohorts=dict(results=[dict(tracker_sail="US", scoring_code=None)]))
         self.assertFalse(summary.raced(r))
         self.assertIn("Race 9: no finish", summary.no_race(r))
+        r.tracked = False
+        self.assertIn("There is no track for you", summary.no_race(r))
         r.data["cohorts"]["results"][0]["scoring_code"] = "DNF"
         self.assertEqual(summary.finished(r), "DNF")
         self.assertEqual(summary.headline(r), "")

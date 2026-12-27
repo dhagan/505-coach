@@ -23,7 +23,8 @@ import time
 import webbrowser
 import zlib
 
-from . import conditions, debrief, habits, overlay, races, target_card, targets, windcheck
+from . import cohorts, conditions, debrief, habits, overlay, races, target_card, targets, windcheck
+from .course_context import name_start_marks
 from .environment import race_day
 from .fleet_inventory import MANIFEST_FIELDS, make_manifest
 from .gate import digest
@@ -75,12 +76,6 @@ def find_course(tracks):
 
 def slug(value):
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
-
-
-def folder_name(value):
-    if slug(value) != value:
-        raise argparse.ArgumentTypeError("use small letters, numbers and dashes")
-    return value
 
 
 def read_tracks(tracks):
@@ -156,8 +151,21 @@ def read_manifest(tracks, files):
     return [r for r in rows if r["source_kml_gz"] in here], whole, notes
 
 
-def prepare(tracks, course, root=ROOT, name=None):
-    """Check the files belong together and copy the small ones. Returns the race's description. `name` is the folder to build it in."""
+def read_standings(path):
+    """The owner's list of overall places, or what is wrong with it."""
+    try:
+        cohorts.read_results(path, None)
+        return Path(path).read_bytes()
+    except (OSError, ValueError) as exc:
+        raise Stop(f"The standings cannot be used: {exc}\n{path} needs the columns overall_rank and sail, every place from 1 once, "
+                   "and sails written as USA 9252.") from None
+
+
+def prepare(tracks, course, root=ROOT, folder=None, gate_boat=None, standings=None):
+    """Check the files belong together and copy the small ones. Returns the race's description.
+
+    `folder` is where the race is built; the last three are for a regatta that config/races.json does not list.
+    """
     files, title = read_tracks(tracks)
     match = TITLE.fullmatch(title)
     event_name, race_name = match.groups() if match else (title, title)
@@ -168,16 +176,27 @@ def prepare(tracks, course, root=ROOT, name=None):
             raise Stop(f"The tracks and the course file are from different races.\n  Tracks: {title}\n"
                        f"  Course: {document(meta['eventName'], meta['raceName'])}")
         event, race = races.find(meta["raceId"])
+        if race is None:
+            try:
+                raw = name_start_marks(raw, gate_boat)
+            except (ValueError, KeyError) as exc:
+                raise Stop(f"The course file cannot be used: {exc}.") from None
     if event is None:                           # same event, so its standings still apply
         event = next((e for e in races.read_registry() if e["event"] == event_name), None)
         race = next((r for r in event["races"] if r["race"] == race_name), None) if event else None
     rows, whole, notes = read_manifest(tracks, files)
     if bad := damaged(tracks, rows):
         raise Stop("Damaged, or not the file that was downloaded: " + ", ".join(sorted(bad)) + ". Get this race's tracks again.")
-    race_id = name or (race["id"] if race else slug(f"{event_name} {race_name}"))
+    race_id = Path(folder).name if folder else race["id"] if race else slug(f"{event_name} {race_name}")
     if not race_id:
         raise Stop("The tracks do not name their race.")
-    folder = Path(root).resolve() / ".private" / "races" / race_id
+    folder = Path(folder or Path(root) / ".private" / "races" / race_id).resolve()
+    if (folder / "race.json").is_file():
+        there = json.loads((folder / "race.json").read_text(encoding="utf-8"))
+        if (there["event"], there["race"]) != (event_name, race_name):
+            raise Stop(f"{folder} already holds {there['event']}, {there['race']}. Give this regatta its own REGATTA and OUT in its settings.")
+    results = event["results"] if event else None
+    listed = read_standings(standings) if standings else None
     inputs = folder / "inputs"
     if inputs.exists():
         shutil.rmtree(inputs)                   # only ever holds copies made here
@@ -188,6 +207,9 @@ def prepare(tracks, course, root=ROOT, name=None):
         writer.writerows(rows)
     if whole:
         (inputs / "manifest.csv").write_bytes(whole)
+    if listed:
+        (inputs / "standings.csv").write_bytes(listed)
+        results = dict(file=str(inputs / "standings.csv"), aliases=None, source="the standings file", as_of="not stated", status="provisional")
     if raw:
         (inputs / "course.json").write_bytes(raw)
         for p in sorted((course.parent / "splits").glob("[0-9][0-9].csv")):
@@ -199,7 +221,7 @@ def prepare(tracks, course, root=ROOT, name=None):
     if raw and races.start_time(meta)[1]:
         notes.append("The course file's start time is wrong. The start used here is our estimate from the gate boat's track, not official.")
     return dict(id=race_id, event=event_name, race=race_name, title=title, folder=folder, tracks=Path(tracks).resolve(),
-                results=event["results"] if event else None, score_column=race["score_column"] if race else None,
+                results=results, score_column=race["score_column"] if race and not listed else None,
                 has_course=bool(raw), pinned=bool(raw and races.find(meta["raceId"])[1]), notes=notes,
                 boats=len(rows), track_bytes=sum(p.stat().st_size for p in files))
 
@@ -385,10 +407,10 @@ def debrief_extras(race, ready, weather, across=None):
     return made, notes, problems
 
 
-def build(tracks, course=None, root=ROOT, say=print, environment=None, name=None):
-    """Run everything that is possible for one race and record what happened."""
+def build(tracks, course=None, root=ROOT, say=print, environment=None, boat=None, **regatta):
+    """Run everything that is possible for one race and record what happened. `boat` is ours, when not the usual one."""
     clock, started = time.perf_counter(), datetime.now(timezone.utc)
-    race = prepare(tracks, course, root, name)
+    race = prepare(tracks, course, root, **regatta)
     folder = race["folder"]
     prepared = time.perf_counter() - clock
     for name in ("results.html", "race.json", "debrief.html", "debrief.json", "evidence.json"):  # an older page must not pass for this run's
@@ -397,7 +419,7 @@ def build(tracks, course=None, root=ROOT, say=print, environment=None, name=None
     bases = dict(repo=root, inputs=folder / "inputs", fleet=race["tracks"])
 
     def attempt(finish_order, only=None):
-        stages = race_stages(race["title"], race["results"], race["score_column"], finish_order)
+        stages = race_stages(race["title"], race["results"], race["score_column"], finish_order, subject=boat)
         names = [s.name for s in stages if s.name not in LEFT_OUT and
                  (race["has_course"] or s.name in ("fleet_inventory", "cohorts", "replay"))]
         titles = {s.name: s.title for s in stages}
@@ -447,6 +469,8 @@ def build(tracks, course=None, root=ROOT, say=print, environment=None, name=None
         missing.append(unmatched)
     missing += extra_problems
     cohorts = load("cohorts") if "cohorts" in ready else {}
+    if regatta.get("standings") and (lost := [m["sail"] for m in cohorts.get("results", []) if m["identity_match"] == "unmatched"]):
+        extra_notes.append(f"In the standings, but no track under that sail: {', '.join(lost)}.")
     record = dict(
         schema_version=SCHEMA, id=race["id"], event=race["event"], race=race["race"],
         started_utc=started.isoformat(timespec="seconds").replace("+00:00", "Z"),
@@ -499,7 +523,10 @@ def main():
     p.add_argument("course", nargs="?", help="course.json from the race viewer; found by itself when it is alongside")
     p.add_argument("--environment", help="private folder of wind and tide files made by coach.weather "
                                          "(default: .private/environment)")
-    p.add_argument("--name", type=folder_name, help="the folder in .private/races to build it in (default: from the race's own name)")
+    p.add_argument("--folder", help="where to build it (default: .private/races/<race>)")
+    p.add_argument("--boat", help="our sail number at this regatta (default: config/analysis-defaults.json)")
+    p.add_argument("--gate-boat", help="the course file's name for the start mark that opens the gate, when it is not PIN")
+    p.add_argument("--standings", help="overall places so far: a CSV with the columns overall_rank and sail")
     p.add_argument("--open", action="store_true", help="open the page when it is ready")
     a = p.parse_args()
     try:
@@ -513,7 +540,7 @@ def main():
         if not course and asked:
             course = ask("Now drag the course file onto this window and press Enter. "
                          "If you do not have one, just press Enter.") or None
-        record, shown = build(tracks, course, environment=a.environment, name=a.name)
+        record, shown = build(tracks, course, environment=a.environment, boat=a.boat, folder=a.folder, gate_boat=a.gate_boat, standings=a.standings)
         report(record, shown)
     except Stop as exc:
         raise SystemExit(f"\n{exc}")

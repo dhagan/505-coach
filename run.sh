@@ -9,7 +9,7 @@ Usage: sh run.sh [options] [step ...]
 
 Steps, in this order. With none given, all but fetch run:
   fetch     get new races from TracTrac. With -N it runs by itself if EVENT_PAGE is set
-  weather   get the wind and tide files ready, new ones too. Drop a new day's file in .private/weather
+  weather   get the wind and tide files ready, new ones too. Drop a new day's file in the weather folder in OUT
   build     build each race, twice, so each one knows about all the others
   check     follow every answer back to its GPS points
   report    write the short report, the tracks, where the winners went, the questions page and the dashboard
@@ -61,8 +61,9 @@ if [ -z "$STEPS" ]; then
     [ $NIGHT = no ] || [ -z "${EVENT_PAGE:-}" ] || STEPS="fetch $STEPS"
 fi
 BOAT=${ASK_BOAT:-${BOAT:-}}
-[ -z "$BOAT" ] || REPORT=.private/reports/$(echo "$BOAT" | tr 'A-Z ' 'a-z-')
-RACES=${ASK_RACES:-$RACES}; PASSES=${ASK_PASSES:-$PASSES}; REPORT=${ASK_REPORT:-$REPORT}
+REPORT=${REPORT:-$OUT/reports/summary}
+[ -z "$BOAT" ] || REPORT=$(dirname "$REPORT")/$(echo "$BOAT" | tr 'A-Z ' 'a-z-')
+PASSES=${ASK_PASSES:-$PASSES}; REPORT=${ASK_REPORT:-$REPORT}
 
 if [ -z "$PYTHON" ]; then
     for p in python3 python py; do "$p" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1 && { PYTHON=$p; break; }; done
@@ -71,22 +72,23 @@ fi
 
 fill() { echo "$1" | sed "s/{n}/$2/g"; }
 tracks() { echo "$TRACKS_ROOT/$(fill "$TRACKS_DIR" "$1")"; }
-folder() { echo ".private/races/$(fill "$RACE_NAME" "$1")"; }
+folder() { echo "$OUT/races/$REGATTA-race-$1"; }
 # The number of every race that has a tracks folder
 found() {
     before=${TRACKS_DIR%%"{n}"*}; after=${TRACKS_DIR##*"{n}"}
     for d in "$TRACKS_ROOT/$before"*"$after"; do [ -d "$d" ] && { d=${d#"$TRACKS_ROOT/$before"}; echo "${d%"$after"}"; }; done | grep '^[1-9][0-9]*$'
 }
-built() { [ -f "$(folder "$1")/settings.txt" ]; }     # written last, so a build that broke does not count
 in_order() { printf '%s\n' "$@" | sort -n -u | tr '\n' ' ' | sed 's/^ *//; s/ *$//'; }
 course() { for f in "$TRACKS_ROOT"/$(fill "$COURSE_FILE" "$1"); do [ -f "$f" ] && { echo "$f"; return; }; done; }
-LOGS=.private/logs; FAILED=""
+# Is it built, with the standings we have now? settings.txt is written last, so a build that broke does not count
+built() { [ -f "$(folder "$1")/settings.txt" ] && { [ -z "$STANDINGS" ] || cmp -s "$STANDINGS" "$(folder "$1")/inputs/standings.csv"; }; }
+LOGS=$OUT/logs; FAILED=""
 failed() { case " $FAILED " in *" $1 "*) ;; *) FAILED="$FAILED $1" ;; esac; }      # each name once
 
 # Only one run at a time: two would write over each other's files
-LOCK=.private/run.lock
+LOCK=$OUT/run.lock
 lock() {
-    mkdir -p .private
+    mkdir -p "$OUT"
     if ! mkdir "$LOCK" 2>/dev/null; then
         other=$(cat "$LOCK/pid" 2>/dev/null)
         if [ -z "$other" ] || kill -0 "$other" 2>/dev/null; then
@@ -122,21 +124,26 @@ case " $STEPS " in *" fetch "*)
     fi ;;
 esac
 
-BUILD=$RACES
-if [ $NIGHT = yes ]; then
+if [ -n "$STANDINGS" ] && [ ! -f "$STANDINGS" ]; then echo "No standings file at $STANDINGS."; exit 1; fi
+RACES=${ASK_RACES:-$RACES}
+if [ $NIGHT = yes ] || [ -z "$RACES" ]; then            # every race that has arrived
     [ -n "$ASK_RACES" ] || RACES=$(in_order $RACES $(found))
-    have=""; new=""
+    have=""
     for n in $RACES; do
         [ -d "$(tracks "$n")" ] || continue
         [ -n "$(course "$n")" ] || { echo "Race $n:   LEFT OUT, it has tracks but no course file under $TRACKS_ROOT"; failed "race-$n"; continue; }
         have="$have $n"
-        built "$n" || new="$new $n"
     done
-    RACES=${have# }; BUILD=${new# }
+    RACES=${have# }
     if [ -z "$RACES" ]; then
         echo "No race has tracks and a course file yet under $TRACKS_ROOT."
         [ $DRY = yes ] && [ -n "${EVENT_PAGE:-}" ] && exit 0; exit 1
     fi
+fi
+BUILD=$RACES
+if [ $NIGHT = yes ]; then
+    new=""; for n in $RACES; do built "$n" || new="$new $n"; done
+    BUILD=${new# }
 fi
 
 echo "Settings: config/run.conf${CONF:+, then $CONF}"
@@ -158,7 +165,7 @@ mkdir -p "$LOGS"
 
 weather() {
     set --; for n in $RACES; do c=$(course "$n"); [ -z "$c" ] || set -- "$@" "$c"; done
-    "$PYTHON" -m coach.weather "$WEATHER_LIST" .private/weather-list.json .private/environment $WEATHER_DIRS .private/weather \
+    "$PYTHON" -m coach.weather "$WEATHER_LIST" "$OUT/weather-list.json" "$OUT/environment" $WEATHER_DIRS "$OUT/weather" \
         --download "${WEATHER_GET:-}" --courses "$@" >"$LOGS/weather.log" 2>&1
     went=$?
     case $went in 0|3) sed 's/^/Weather:  /' "$LOGS/weather.log" ;; *) echo "Weather:  FAILED, see $LOGS/weather.log" ;; esac
@@ -169,7 +176,7 @@ weather() {
 late_files() {
     set --; for n in $RACES; do ! built "$n" || set -- "$@" "$(folder "$n")" "$(tracks "$n")"; done
     [ $# -gt 0 ] || return
-    "$PYTHON" -m coach.due "$@" >"$LOGS/due.log" 2>&1 || { echo "Build:    could not tell which races have new files, see $LOGS/due.log"; failed "build"; return; }
+    "$PYTHON" -m coach.due "$OUT/environment" "$@" >"$LOGS/due.log" 2>&1 || { echo "Build:    could not tell which races have new files, see $LOGS/due.log"; failed "build"; return; }
     for n in $RACES; do
         late=$(sed -n "s/^$(basename "$(folder "$n")"): //p" "$LOGS/due.log")
         [ -z "$late" ] || { echo "Race $n:   $late, so it is built again"; BUILD=$(in_order $BUILD "$n"); }
@@ -185,7 +192,8 @@ why() {
 
 build_race() {
     log=$LOGS/race-$1.log; mkdir -p "$(folder "$1")"; rm -f "$(folder "$1")/settings.txt"
-    if "$PYTHON" -m coach.race "$(tracks "$1")" "$(course "$1")" --name "$(basename "$(folder "$1")")" >"$log" 2>&1; then
+    if "$PYTHON" -m coach.race "$(tracks "$1")" "$(course "$1")" --folder "$(folder "$1")" --environment "$OUT/environment" \
+        ${OUR_BOAT:+--boat "$OUR_BOAT"} ${GATE_BOAT:+--gate-boat "$GATE_BOAT"} ${STANDINGS:+--standings "$STANDINGS"} >"$log" 2>&1; then
         "$PYTHON" -m coach.settings --built >"$(folder "$1")/settings.txt"
         echo "Race $1:   pass $pass of $PASSES done. $(grep Took "$log")"
         [ "$pass" -gt 1 ] || sed -n "s/^  - Left out/Race $1:   PART MISSING, left out/p" "$log"
@@ -212,7 +220,7 @@ check() {
     for n in $BUILD; do
         built "$n" || continue                # it has been named already
         r=$(folder "$n"); rm -f "$r/evidence.json"
-        "$PYTHON" -m coach.evidence "$r" "$(tracks "$n")" --habits .private/races/habits.json --json "$r/evidence.json" >"$LOGS/check-$n.log" 2>&1
+        "$PYTHON" -m coach.evidence "$r" "$(tracks "$n")" --habits "$OUT/races/habits.json" --json "$r/evidence.json" >"$LOGS/check-$n.log" 2>&1
         if [ $? -eq 0 ] && tail -1 "$LOGS/check-$n.log" | grep -q PASS; then echo "Race $n:   every answer traces back to its GPS points"
         else echo "Race $n:   CHECK FAILED, see $LOGS/check-$n.log"; failed "check-$n"; fi
     done
@@ -230,7 +238,7 @@ page() {
 # Every page, for these races. BROKEN is the log of the first one that did not work
 pages() {
     BROKEN=""; these=$1
-    set --; for n in $these; do set -- "$@" "$(folder "$n")" "$(tracks "$n")" "$(course "$n")"; done
+    set --; for n in $these; do set -- "$@" "$(folder "$n")" "$(tracks "$n")" "$(folder "$n")/inputs/course.json"; done
     if ! "$PYTHON" -m coach.index "$@" >"$LOGS/pieces.log" 2>&1; then echo "Pieces:   FAILED, see $LOGS/pieces.log"; BROKEN=$LOGS/pieces.log; return; fi
     page trackview "Tracks:  " tracks "$@"
     page trackview "Tracks:  " tracks-paper --paper "$@"
@@ -296,6 +304,6 @@ for s in weather build check report test; do
         remember $s $went $(($(date +%s) - began)) ;;
     esac
 done
-"$PYTHON" -m coach.status >"$LOGS/status.log" 2>&1 && echo "Dashboard: .private/races/status.html" || failed "dashboard"
+"$PYTHON" -m coach.status "$OUT/races" >"$LOGS/status.log" 2>&1 && echo "Dashboard: $OUT/races/status.html" || failed "dashboard"
 if [ -n "$FAILED" ]; then echo "Finished with problems:$FAILED"; exit 1; fi
 echo "Finished."

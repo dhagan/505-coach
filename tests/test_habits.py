@@ -87,6 +87,14 @@ class HabitsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no finished races"):
             self.run_races()
 
+    def test_a_rival_without_a_tracker_in_one_race_is_still_a_rival(self):
+        name, other = made_race("Race 2")
+        for m in other["cohorts"]["overall"]:
+            m["sail"] = m["tracker_sail"]
+        gone = other["cohorts"]["overall"][-1]
+        gone["tracker_sail"] = None
+        self.assertIn(gone["sail"], self.run_races(made_race("Race 1"), (name, other))["rivals"])
+
     def write(self, folder, name, event="Cup", finished=True):
         title, made = made_race(name)
         place = Path(folder) / name.lower().replace(" ", "-")

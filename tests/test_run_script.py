@@ -55,7 +55,7 @@ class RunScriptTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             conf = self.settings(Path(tmp))
             with open(conf, "a") as f:
-                f.write('RACES="1 2 3"\nRACE_NAME="no-such-race-{n}"\n')
+                f.write('RACES="1 2 3"\nREGATTA="no-such-regatta"\n')
             code, text = self.run_it("-N", "-n", "-c", conf)
             self.assertEqual(code, 0, text)
             self.assertIn("Races:    1 2\n", text)
@@ -100,7 +100,7 @@ class NightTest(unittest.TestCase):
         for n in (1, 2, 11):
             self.race(n)
         (self.root / ".private").mkdir()
-        (self.root / ".private" / "run.conf").write_text('TRACKS_ROOT="tracks"\nRACES="1 2"\nRACE_NAME="r-{n}"\nPYTHON="./python"\nPDF=no\nWEATHER_DIRS=""\n')
+        (self.root / ".private" / "run.conf").write_text('TRACKS_ROOT="tracks"\nRACES="1 2"\nREGATTA="r"\nPYTHON="./python"\nPDF=no\nWEATHER_DIRS=""\n')
 
     def race(self, n, course=True):
         (self.root / f"tracks/race{n}-fleet").mkdir(parents=True)
@@ -116,7 +116,7 @@ class NightTest(unittest.TestCase):
         done = subprocess.run(["sh", "run.sh", *(args or ["-N"])], capture_output=True, text=True, cwd=self.root)
         asked = (self.root / "asked.txt").read_text().splitlines()
         self.assertFalse((self.root / ".private/run.lock").exists())
-        return done.returncode, done.stdout + done.stderr, [a.split("--name ")[1] for a in asked if "coach.race " in a]
+        return done.returncode, done.stdout + done.stderr, [a.split("--folder .private/races/")[1].split()[0].replace("-race", "") for a in asked if "coach.race " in a]
 
     def test_builds_what_is_new_once_and_all_but_the_last_again(self):
         code, text, built = self.night()
@@ -130,13 +130,13 @@ class NightTest(unittest.TestCase):
 
     def test_a_race_whose_wind_arrived_is_built_again(self):
         self.night()
-        (self.root / "due.txt").write_text("r-2: its wind is new\n")
+        (self.root / "due.txt").write_text("r-race-2: its wind is new\n")
         code, text, built = self.night()
         self.assertIn("Race 2:   its wind is new, so it is built again", text)
         self.assertEqual((code, built), (0, ["r-2"]), text)
 
     def test_a_race_that_does_not_build(self):
-        self.breaks("coach.race*r-2")
+        self.breaks("coach.race*r-race-2?--env*")
         self.race(3, course=False)
         code, text, built = self.night()
         self.assertEqual((code, built), (1, ["r-1", "r-2", "r-11", "r-1"]), text)
@@ -147,7 +147,7 @@ class NightTest(unittest.TestCase):
         self.assertEqual(self.night()[2], ["r-2"])               # the next run tries it again, and only it
 
     def test_a_race_that_breaks_the_report(self):
-        self.breaks("coach.summary*r-2*")
+        self.breaks("coach.summary*r-race-2*")
         code, text, _ = self.night()
         self.assertEqual(code, 1)
         self.assertIn("Race 2:   LEFT OUT of the report: made-up reason", text)

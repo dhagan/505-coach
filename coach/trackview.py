@@ -85,7 +85,7 @@ def main():
     data = [build(*a.race[i:i + 3], a.boat) for i in range(0, len(a.race), 3)]
     data = [d for d in data if d["legs"]]
     if not data:
-        raise SystemExit(f"No legs to draw for {a.boat or 'our boat'}")
+        raise SystemExit(f"No legs to draw{f' for {a.boat}' if a.boat else ''}")
     text = PAGE.read_text(encoding="utf-8").replace("{{TITLE}}", escape(f"{data[0]['boat']} tracks"))
     text = text.replace("{{PAPER}}", "true" if a.paper else "false")
     text = text.replace("{{DATA}}", json.dumps(data, separators=(",", ":"), allow_nan=False).replace("</", "<\\/"))

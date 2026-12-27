@@ -288,12 +288,10 @@ class PrepareTest(RaceCase):
             w = csv.DictWriter(f, list(rows[0]))
             w.writeheader()
             w.writerows(rows)
-        self.assertEqual(race.prepare(self.tracks, None, self.base / "out", "my-race-12")["folder"].name, "my-race-12")
+        self.assertEqual(race.prepare(self.tracks, None, self.base / "out", folder=self.base / "my-race-12")["folder"].name, "my-race-12")
         whole = (self.tracks / "GER-2.kml.gz").read_bytes()
         (self.tracks / "GER-2.kml.gz").write_bytes(whole[:len(whole) // 2])
         self.assertIn("GER-2.kml.gz. Get", self.stop(self.tracks, None))
-        with self.assertRaises(race.argparse.ArgumentTypeError):
-            race.folder_name("../elsewhere")
 
     def test_unreadable_track_is_named_when_there_is_no_manifest(self):
         (self.tracks / "GBR-7.kml.gz").write_bytes(b"broken")

@@ -190,9 +190,11 @@ def analyse(races, subject, cfg):
     """`races` is [(name, {analysis: output})] in the order sailed."""
     if not races:
         raise ValueError("no finished races to compare")
-    groups = {tuple(sorted(m["tracker_sail"] for m in made["cohorts"]["overall"])) for _, made in races}
-    if len(groups) != 1:
+    # The same official boats in every race. One of them may have had no tracker in some races.
+    leaders = [made["cohorts"]["overall"] for _, made in races]
+    if len({tuple(sorted(m.get("sail") or m["tracker_sail"] for m in group)) for group in leaders}) != 1:
         raise ValueError("the overall top boats are not the same in every race")
+    rivals = sorted({m["tracker_sail"] for group in leaders for m in group if m["tracker_sail"]})
     out = measure_rows([(name, compare_race(made, subject, cfg)) for name, made in races], cfg)
     by = {m["key"]: m for m in out}
     ranked = sorted((by[k] for k, (_, also) in PRACTICE.items() if by[k]["effect"] == "worse"
@@ -200,7 +202,7 @@ def analyse(races, subject, cfg):
     practise = [dict(key=m["key"], topic=PRACTICE[m["key"]][0], seconds=m["middle"], same_way=m["same_way"],
                      counted=m["counted"]) for m in ranked[:2]]
     return dict(schema_version=SCHEMA, method=METHOD, review_status="unreviewed", subject=subject, config=cfg,
-                rivals=list(groups.pop()), races=[name for name, _ in races], measures=out, practise=practise,
+                rivals=rivals, races=[name for name, _ in races], measures=out, practise=practise,
                 limitations=["Each race counts once, however many legs it had.",
                              f"A pattern is called repeated when a fair coin would do as well at most {cfg['chance_limit']:.0%} "
                              f"of the time. With {len(MEASURES)} measures, about one could pass by luck alone.",

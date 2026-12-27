@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 from .index import read
+from .races import by_number, number
 from .results import write_private
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,8 +50,8 @@ def rows_of(race):
     """Every piece of one race with the words the filters use."""
     legs, kn = {l["leg"]: l for l in race["legs"]}, race["wind"]["speed_kn"]
     wind = None if kn is None else "light" if kn < LIGHT else "strong" if kn > STRONG else "medium"
-    number = race["race"].split()[-1]
-    return [dict(sail=p["sail"], race=number, leg=legs[p["leg"]]["kind"], number=legs[p["leg"]]["name"].split()[-1], piece=p["kind"], side=p["side"],
+    name = number(race["race"])
+    return [dict(sail=p["sail"], race=name, leg=legs[p["leg"]]["kind"], number=legs[p["leg"]]["name"].split()[-1], piece=p["kind"], side=p["side"],
                  part=p["part"], wind=wind, top=p["bl"], near=p["near_bl"], doubt=bool(p["doubts"])) for p in race["pieces"]]
 
 
@@ -61,7 +62,7 @@ def answer(rows, sail, picked, split):
         if (r["sail"] == sail and r[worth] is not None and r[split] is not None and ("races" not in picked or r["race"] in picked["races"])
                 and all(r[k] == picked[k] for k in CHOICES if k in picked)):
             found[r[split]].append(r)
-    order = CHOICES.get(split) or sorted(found, key=int)
+    order = CHOICES.get(split) or sorted(found, key=by_number)
     out = []
     for value in order:
         if value in found:
@@ -79,7 +80,7 @@ def page(folders, boat=None):
     fields = ("race", "leg", "number", "piece", "side", "part", "wind")
     packed = [[sails.index(r["sail"]), *(r[f] for f in fields), *(None if r[k] is None else round(r[k], 2) for k in AGAINST), int(r["doubt"])] for r in rows]
     data = dict(sails=sails, me=boat or read(folders[0], "cohorts")["subject"], fields=["sail", *fields, *AGAINST, "doubt"], rows=packed, choices=CHOICES,
-                races=sorted({r["race"] for r in rows}, key=int), saved=[dict(words=w, picked=p, split=s) for w, p, s in saved()])
+                races=sorted({r["race"] for r in rows}, key=by_number), saved=[dict(words=w, picked=p, split=s) for w, p, s in saved()])
     text = (WEB / "questions.html").read_text(encoding="utf-8").replace("{{CODE}}", (WEB / "questions.js").read_text(encoding="utf-8"))
     return text.replace("{{DATA}}", json.dumps(data, separators=(",", ":"), allow_nan=False).replace("</", "<\\/"))
 

@@ -203,14 +203,15 @@ def download(stations, days, known, folder, get=urllib.request.urlopen):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("list")
+    p.add_argument("list", help="the files we know are right, or empty for a regatta with no list")
     p.add_argument("own_list")
     p.add_argument("out")
     p.add_argument("folders", nargs="+")
     p.add_argument("--download", default="", help="stations to get race days from, by name")
     p.add_argument("--courses", nargs="*", default=[], help="the races' course files, for the days")
     a = p.parse_args()
-    listing, drop_in, days = json.loads(Path(a.list).read_text(encoding="utf-8")), a.folders[-1], race_days(a.courses)
+    listing = json.loads(Path(a.list).read_text(encoding="utf-8")) if a.list else dict(sources=[], station_positions={})
+    drop_in, days = a.folders[-1], race_days(a.courses)
     Path(drop_in).mkdir(parents=True, exist_ok=True)
     known, new, problems = prepare(listing, a.own_list, a.out, a.folders)
     if a.download:
@@ -223,7 +224,7 @@ def main():
         print("PROBLEM: " + line)
     for day in days:
         if not any(kind != "tide" and when == day.isoformat() for kind, when in known):
-            print(f"no wind file for {day.day} {day:%B}, so wind speed is not known. Put {file_name(FIRST_CHOICE, day)} in {drop_in} and run again")
+            print(f"no wind file for {day.day} {day:%B}, so wind speed is not known" + (f". Put {file_name(FIRST_CHOICE, day)} in {drop_in} and run again" if a.list else ""))
     print(f"{len(known)} files ready")
     raise SystemExit(PROBLEMS if problems else 0)
 

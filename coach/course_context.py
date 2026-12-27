@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime
 import hashlib
 import json
+from math import cos, hypot, radians
 from pathlib import Path
 import os
 
@@ -28,6 +29,29 @@ def course_route(raw):
     if len(controls) < 2 or controls[0]["kind"] != "line" or controls[-1]["kind"] != "line":
         raise ValueError("route must run from a start line to a finish line")
     return controls
+
+
+def name_start_marks(raw, gate_boat=None):
+    """The course with its start marks called what the gate step looks for. TracTrac calls them something else at some regattas.
+
+    `gate_boat` is the file's own name for the mark that opened the gate. Without it, other names stop the build.
+    """
+    data = json.loads(raw)
+    marks = course_route(raw)[0]["marks"]
+    if gate_boat is None and {"PIN", "Committee Vessel"} == set(marks):
+        return raw
+    if gate_boat not in marks:
+        start = start_time(data["metadata"])[0]
+        signal = datetime.fromisoformat(start.replace("Z", "+00:00")).timestamp() * 1000
+        def sailed(name):
+            seen = [p for m in data["viewer_mark_positions"] if m["name"].strip() == name for p in m["positions"] if 0 <= p["timestamp"] - signal <= 120000]
+            return hypot(*(111195 * (seen[-1][k] - seen[0][k]) * w for k, w in (("latitude", 1), ("longitude", cos(radians(seen[0]["latitude"])))))) if seen else 0
+        raise ValueError("the start marks are called " + " and ".join(f'"{m}" (it moved {sailed(m):.0f} m in the two minutes after the signal)' for m in marks)
+                         + ". Set GATE_BOAT in the regatta's settings to the one that opened the gate")
+    called = {m: "PIN" if m == gate_boat else "Committee Vessel" for m in marks}
+    for item in [p for i in data["metadata"]["mapItems"] for p in i["positionedItems"]] + data["viewer_mark_positions"]:
+        item["name"] = called.get(item["name"].strip(), item["name"])
+    return json.dumps(data, ensure_ascii=False).encode()
 
 
 def extract(raw, *, repo,commit,path,expected_blob,before_s=180,after_s=420,names=DEFAULT_MARKS,expected_race=None,anchor="signal",optional_marks=()):

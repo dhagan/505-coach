@@ -1,12 +1,12 @@
 """Which built races have to be built again, because their wind, tide or tracks have arrived or changed since.
 
-    python -m coach.due RACE_FOLDER TRACKS [RACE_FOLDER TRACKS ...]      prints "folder name: why" for each one
+    python -m coach.due WEATHER_FOLDER RACE_FOLDER TRACKS [RACE_FOLDER TRACKS ...]      prints "folder name: why" for each one
 """
 import argparse
 import json
 from pathlib import Path
 
-from .race import ROOT, Stop, WEATHER, read_manifest, weather_changed
+from .race import Stop, read_manifest, weather_changed
 
 
 def tracks_changed(folder, tracks):
@@ -31,9 +31,10 @@ def due(pairs, weather):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("weather", type=Path, help="the folder of wind and tide files the races are built with")
     p.add_argument("pairs", nargs="+", help="a built race folder and its tracks folder, for each race")
     a = p.parse_args()
-    for line in due(zip(a.pairs[::2], a.pairs[1::2]), Path(ROOT) / WEATHER):
+    for line in due(zip(a.pairs[::2], a.pairs[1::2]), a.weather):
         print(line)
 
 

@@ -6,9 +6,21 @@ results. A race that is not listed still works: its course file is marked as not
 import hashlib
 import json
 from pathlib import Path
+import re
 
 REGISTRY = Path(__file__).resolve().parents[1] / "config" / "races.json"
 UNPINNED = dict(repo=None, commit=None, path=None)
+
+
+def number(name):
+    """The race's number as text: "Race 3 (Worlds)" is 3. A race without a number keeps its name."""
+    found = re.findall(r"race (\d+)", name, re.I) or re.findall(r"\d+", name)
+    return found[-1] if found else name
+
+
+def by_number(value):
+    """Sorting key: numbered races in order, then the rest by name."""
+    return (0, int(value), "") if value.isdecimal() else (1, 0, value)
 
 
 def read_registry(path=None):

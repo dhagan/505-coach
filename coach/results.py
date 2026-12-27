@@ -340,8 +340,9 @@ def pack_habits(habits, cohorts):
     """The answer drawn from several races, for the boat it was made for."""
     if habits["schema_version"] != HABITS_SCHEMA:
         raise ValueError("unexpected habits schema")
-    rivals = {m["tracker_sail"] for m in cohorts["overall"]} - {habits["subject"]}
-    if set(habits["rivals"]) - {habits["subject"]} != rivals:
+    rivals = {m["tracker_sail"] for m in cohorts["overall"]}
+    untracked = sum(m["tracker_sail"] is None for m in cohorts["overall"])       # in this race, though perhaps not in the others
+    if rivals - {None} - set(habits["rivals"]) or len(set(habits["rivals"]) - rivals) > untracked:
         raise ValueError("habits were built for different cohorts")
     return dict(habits["answer"], subject=habits["subject"], races=habits["races"])
 

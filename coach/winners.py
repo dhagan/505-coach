@@ -16,6 +16,7 @@ from statistics import median
 
 from . import index
 from .gate import SEC
+from .legs import iso
 from .results import write_private
 from .lengths import BL
 from .overlay import segments
@@ -91,6 +92,8 @@ def wind(race):
     """Speed from the station, direction from the fleet's first beat, or the station's where that is missing."""
     seen, made = race.d["pieces"]["wind"], race.data.get("conditions") or {}
     fleet = next((b["fleet_from_deg"] for b in made.get("beats", []) if b.get("fleet_from_deg") is not None), None)
+    if not made:                     # no station files, but the fleet still shows the direction
+        fleet = next((l["axis_deg"] for l in race.data["tacks"]["legs"] if l["kind"] == "beat"), None)
     end = ((made.get("end") or {}).get("row") or {}).get("speed_kn")
     utc = seen["utc"] or datetime.fromtimestamp(race.d["legs"]["signal_utc_us"] / 1e6, timezone.utc).isoformat()     # without wind, the start says when it was
     return dict(kn=seen["speed_kn"], end=end, deg=fleet if fleet is not None else seen["from_deg"], station=seen["station"], utc=utc)
@@ -150,14 +153,15 @@ def wind_words(w):
 
 
 def day(w):
-    return datetime.fromisoformat(w["utc"].replace("Z", "+00:00")).strftime("%a %-d %b, %H:%M UTC") if w["utc"] else ""
+    t = datetime.fromisoformat(w["utc"].replace("Z", "+00:00"))
+    return f"{t:%a} {t.day} {t:%b, %H:%M} UTC"
 
 
 def race_page(r):
     rows = []
     for l in r["legs"]:
         s = l["side"]
-        paid = f"{s['paid'].capitalize()} paid" + (f", {s['worth_100']:.0f} BL for each 100 BL further over" if s["worth_100"] is not None else "") if s["paid"] else "No side clearly paid"
+        paid = f"{s['paid'].capitalize()} paid" + (f", {s['worth_100']:.0f} BL for each 100 BL further over" if s["worth_100"] is not None else "") if s["paid"] else "No side clearly paid" if s["judged"] else "Which side paid is not known"
         more = [paid, l["close"], l["tide"] and f"Tide {l['tide']}", None if s["why"] == "Not known." else s["why"].rstrip(".")]
         rows.append(f'<tr><th>{l["title"]}</th><td><b>{said(l["first"])}</b><small>{". ".join(escape(m) for m in more if m)}.</small></td></tr>')
     return (f'<section><div class="top"><h1>{escape(r["race"].name)}</h1><b>{escape(day(r["wind"]))}</b></div><p>{escape(wind_words(r["wind"]))}</p>'
@@ -168,7 +172,9 @@ def glance(found):
     """Every race on one page, in order of wind direction."""
     judged = [l for r in found for l in r["legs"] if went(l["first"]) and l["side"]["paid"]]
     right = sum(went(l["first"]) == l["side"]["paid"] for l in judged)
-    slots, rows = ("Beat 1", "Run 1", "Beat 2", "Run 2"), []
+    laps = max([2, *(int(l["title"].split()[-1]) for r in found for l in r["legs"])])
+    seen = {l["title"] for r in found for l in r["legs"]}
+    slots, rows = [n for i in range(1, laps + 1) for n in (f"Beat {i}", f"Run {i}") if i < 3 or n in seen], []
     for r in sorted(found, key=lambda r: (r["wind"]["deg"] is None, r["wind"]["deg"] or 0)):
         by = {l["title"]: l for l in r["legs"]}
         w, first = r["wind"], next((l["tide"] for l in r["legs"] if l["tide"]), None)
@@ -179,7 +185,7 @@ def glance(found):
             f"<p>Find the wind closest to tomorrow's. Where most of the top ten took one side first and a side clearly paid, they were on it {right} of {len(judged)} times. This is what happened, not a forecast.</p>"
             f'<table class="all"><tr><th></th><th>Wind</th>{"".join(f"<th>{n}</th>" for n in slots)}<th>Tide*</th></tr>{"".join(rows)}</table>'
             '<p><span class="chip yes">L ✓</span> most went left first, and left paid. <span class="chip no">R ✗</span> most went right, and it didn\'t pay. <span class="chip">L</span> no side clearly paid.</p>'
-            f'<p>Left and right are the way they were looking: upwind on beats, downwind on runs. First means a third of the way through the leg. Wind speed is from {escape(station or "no station")}, not on the course. Direction is from the fleet. On the maps the dark line is the race\'s winner, where the GPS has it. '
+            f'<p>Left and right are the way they were looking: upwind on beats, downwind on runs. First means a third of the way through the leg. {f"Wind speed is from {escape(station)}, not on the course" if station else "There are no station files, so no wind speed"}. Direction is from the fleet. On the maps the dark line is the race\'s winner, where the GPS has it. '
             '* A model, or a best guess.</p></section>')
 
 
@@ -202,9 +208,10 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 
 def render(found):
     for r in found:
+        first = next((s for s in r["race"].leaders if r["race"].finish.get(s) == 1), None)
         for l in r["legs"]:
-            l["winner"] = r["race"].leaders[0] if r["race"].finish.get(r["race"].leaders[0]) == 1 else None
-    newest = sorted(found, key=lambda r: r["wind"]["utc"] or "", reverse=True)
+            l["winner"] = first
+    newest = sorted(found, key=lambda r: r["wind"]["utc"], reverse=True)
     return ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Where the winners went</title>'
             f"<style>{CSS}</style>{glance(found)}{''.join(race_page(r) for r in newest)}</html>")
 

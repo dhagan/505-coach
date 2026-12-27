@@ -388,7 +388,10 @@ class ResultsTest(unittest.TestCase):
         made = dict(schema_version="habits-1", subject="USA 1", rivals=rivals, races=["Race 1"], answer=dict(text="t", missing="m"))
         self.assertEqual(self.build(habits=made)["habits"], dict(text="t", missing="m", subject="USA 1", races=["Race 1"]))
         self.assertIsNone(self.build()["habits"])
-        for bad in (dict(made, schema_version="x"), dict(made, rivals=rivals + ["ITA 9"])):
+        # One rival here has no track, so the other races may name one boat more. Not two, and none may be missing.
+        self.assertEqual(rivals.count(None), 1)
+        self.build(habits=dict(made, rivals=[r for r in rivals if r] + ["ITA 9"]))
+        for bad in (dict(made, schema_version="x"), dict(made, rivals=rivals + ["ITA 8", "ITA 9"]), dict(made, rivals=[r for r in rivals if r][1:])):
             with self.assertRaises(ValueError):
                 self.build(habits=bad)
 
