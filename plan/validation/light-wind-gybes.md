@@ -2,6 +2,8 @@
 
 Private engineering evidence for T10b and T21. Status: **implemented; owner review pending**. The new limits are **proposed**, not approved. Everything is an estimate from GPS.
 
+> **Changed on 28 December 2026.** The rule below, that a turn counts when the boat held one side before it and the other after it, now applies on every beat and run, not only where the two courses are close. The limits are the same. Slower turns are looked for as well, down to the 1.5 deg/s already used at marks. Everything measured below is from before that change.
+
 ## Summary
 
 - **160 more gybes found** on the six light-wind runs, 615 before and 775 now. No gybe found before was lost.
