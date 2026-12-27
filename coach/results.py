@@ -402,6 +402,9 @@ def build_payload(observations, cohorts, graph, requested=None, tacks=None, stra
         for name in ("start", "tacks", "turncost"):
             if payload[name]:
                 payload[name]["limitations"] = [*cohorts["notes"], *payload[name]["limitations"]]
+    # The title is on every view, so nobody takes a boat without a good track for one that was compared.
+    if gone := cohorts.get("left_out"):
+        payload["race"] += f" (left out, no good track: {', '.join(m['sail'] for m in gone)})"
     return payload
 
 

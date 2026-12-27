@@ -9,6 +9,7 @@ import json
 from html import escape
 from pathlib import Path
 from statistics import median
+from .cohorts import left_out_line
 from .results import write_private
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -162,7 +163,8 @@ def build(data, hashes=None, subject=None):
     # Track rows use the tracker's sail; the page shows the published one.
     tracked=ours.get("tracker_sail") or subject
     subject=ours.get("sail") or subject
-    return dict(schema_version=SCHEMA, subject=subject,
+    gone=left_out_line(c)
+    return dict(schema_version=SCHEMA, subject=subject, **({"left_out":gone} if gone else {}),
                 race=next((data[k]["race"] for k in FILES if k!="cohorts" and isinstance(data.get(k,{}).get("race"),str)),None),
                 cohorts={name:group_summary(c,name,subject) for name in GROUPS}, finishes=finish_summary(c,subject),
                 artifact_hashes=hashes or {}, target_card={g:data.get("targets",{}).get("groups",{}).get(g,{}).get("bands",[]) for g in GROUPS}, rows=Report(data,tracked).build())
@@ -238,7 +240,7 @@ def card_html(group, bands):
 def render(report, card=None, tracks=None):
     rows_, name=report["rows"], report.get("race") or "505"
     answered=sum(r["how_sure"]!="Not enough data" for r in rows_)
-    lines=[group_line(k,g) for k,g in report["cohorts"].items()]+[finish_line(report["finishes"])]
+    lines=[report.get("left_out")]+[group_line(k,g) for k,g in report["cohorts"].items()]+[finish_line(report["finishes"])]
     out=['<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
          f'<link rel="icon" href="data:,"><title>{escape(name)} debrief</title><style>{STYLE}</style></head><body><header><h1>{escape(name)} debrief</h1>',
          f"<p>{escape(report['subject'])}. {answered} of {len(rows_)} questions answered. The rest say what is missing.</p>",

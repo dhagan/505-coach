@@ -48,13 +48,21 @@ When it ends you have:
 
 - The file is used if every reading is from that day, the wind speeds are possible, and the instrument was not stuck. Its hash then goes on your own list, `.private/weather-list.json`.
 - A race built before its wind arrived is built again by the next `sh run.sh -N`. Other races are left alone.
-- **Get the file after the last race.** Once a station's day is on the list, a different file for that day is refused, even a longer one.
+- **Get the file after the last race.** If you saved it earlier, such as at lunch, just save it again later. The fuller file takes over when every reading we already have is unchanged in it, and that day's races are built again. You can leave the first one in the folder.
+- A file for the same day with a different or missing reading is refused, and so is any other file for a day on Hayling's own checked list.
+- A station's day is downloaded only once. If that was before the last race, save the fuller file by hand.
 - Without a file the reports still come out, with the wind direction from the fleet and "Wind speed not known".
 - Only summer files are taken, because the stations' winter clock has not been checked.
 
 The run can download the files itself: set `WEATHER_GET="Chimet"` in `.private/run.conf`. **This has been tested only with made-up answers, never against the real sites.** We also don't know if a day's file is there the same evening. If the download fails, the run says so and you add the file by hand.
 
 **If a race was built from incomplete tracks,** add the missing ones and run `sh run.sh -N` again. It sees that the tracks have changed and builds that race again. If the race has a `manifest.csv`, the boat has to be on that list too.
+
+**If a boat's track is damaged,** only that boat is left out. That means a file that is cut off, can't be read, or is not the one that was downloaded. No part of it is used. The run says "PART MISSING" and names it, and so do the race's pages and the short report. Put a good copy in the tracks folder, under the same name, and run `sh run.sh -N` again: it builds that race again by itself. Until then it leaves the race alone.
+
+- Where finishing places are by GPS, the boats behind the missing one move up a place.
+- The race still stops when the damaged track is our own boat's or the gate boat's.
+- It also stops when too many are damaged: more than 7, which is `LEADERS` less `FEWEST_LEADERS` in `config/coach.conf`. Up to that, three real leaders are left even if every damaged boat was one. In a small fleet, three boats besides ours must be left.
 
 ## First time on a computer
 
@@ -115,12 +123,12 @@ The script says which step failed, names its log and ends with "Finished with pr
 |---|---|
 | No tracks for race 3 | Set `TRACKS_ROOT` in `.private/run.conf` |
 | Weather: no wind file for 12 July | Put the file it names in `.private/weather` and run again |
-| Weather: PROBLEM: ... refused | It says why. The other files are still used. "Not the same as the copy already listed" means that day already has a file. If you are sure the new one is right, take that day out of `.private/weather-list.json` |
+| Weather: PROBLEM: ... refused | It says why. The other files are still used. "Not the same as the copy already listed" means that day already has a file. A fuller file is taken by itself, but not if a reading we already have is different in it. If you are sure the new one is right, take that day out of `.private/weather-list.json` |
 | Weather: PROBLEM: listed files not found | Set `WEATHER_DIRS` in `.private/run.conf` |
 | Weather: FAILED | Read `.private/logs/weather.log` |
 | Race 3: FAILED | It says why. More is in `.private/logs/race-3.log` |
-| Race 3: FAILED: Damaged, or not the file that was downloaded | Delete that race's tracks folder, get the tracks again, and run it again |
-| Race 3: PART MISSING | It was built without the boats it names |
+| Race 3: FAILED: The track of our own boat is damaged, or too many tracks are | Put good copies in that race's tracks folder, or delete the folder and get the tracks again. Then run it again |
+| Race 3: PART MISSING | It was built without the boats it names, so they are in no comparison. Put good copies in the tracks folder and run `sh run.sh -N` |
 | Race 3: LEFT OUT, no course file | Put the race's `course.json` in its course folder and run again |
 | Race 3: LEFT OUT of the report | It says why, such as no track for our boat. The other races are in the report |
 | Another run is still going | Wait for it. After a power cut, delete the folder `.private/run.lock` if it still says so |

@@ -155,13 +155,14 @@ def document(event, race):
     return f"Event: {event}, Race: {race}"
 
 
-def cohort_inputs(results, score_column, finish_order=True, subject=None):
+def cohort_inputs(results, score_column, finish_order=True, subject=None, left_out=()):
     """Arguments, inputs and upstream stages for the boat groups.
 
     `results` is the published-results entry of config/races.json, or None. Without this
     race's own scores the race group comes from the GPS finish order, if there are legs.
     """
-    args = ["@results" if results else "-", "@fleet_inventory", *(["--subject", subject] if subject else [])]
+    args = ["@results" if results else "-", "@fleet_inventory", *(["--subject", subject] if subject else []),
+            *(x for sail in left_out for x in ("--left-out", sail))]
     if results and results["aliases"]:
         args += ["--aliases", "@aliases"]
     args += ["--results-source", results["source"] if results else "none",
@@ -177,7 +178,7 @@ def cohort_inputs(results, score_column, finish_order=True, subject=None):
     return tuple(args), inputs, ("fleet_inventory",)
 
 
-def race_stages(title, results=None, score_column=None, finish_order=True, course="course.json", docs=False, subject=None):
+def race_stages(title, results=None, score_column=None, finish_order=True, course="course.json", docs=False, subject=None, left_out=()):
     """The stage list for one race. Evidence notes are linked only for the race they describe."""
     out = []
     for s in STAGES:
@@ -187,7 +188,7 @@ def race_stages(title, results=None, score_column=None, finish_order=True, cours
         if "course" in inputs:
             s = s._replace(configs=(*s.configs, "config/races.json"))
         if s.name == "cohorts":
-            args, inputs, upstream = cohort_inputs(results, score_column, finish_order, subject)
+            args, inputs, upstream = cohort_inputs(results, score_column, finish_order, subject, left_out)
             s = s._replace(args=args, inputs=inputs, upstream=upstream)
         out.append(s)
     return tuple(out)

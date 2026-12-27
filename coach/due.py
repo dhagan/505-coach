@@ -10,9 +10,9 @@ from .race import Stop, read_manifest, weather_changed
 
 
 def tracks_changed(folder, tracks):
-    """Are the tracks there now not the ones this race was built from?"""
+    """Are the good tracks there now not the ones this race was built from? A damaged one counts only once a good copy is there."""
     built = json.loads((folder / "fleet_inventory.json").read_text(encoding="utf-8"))["tracks"]
-    here, _, _ = read_manifest(tracks, sorted(Path(tracks).glob("*.kml.gz")))
+    here = read_manifest(tracks, sorted(Path(tracks).glob("*.kml.gz")))[0]
     return {(t["source_file"], t["manifest_content_sha256"]) for t in built} != {(r["source_kml_gz"], r["source_sha256"].lower()) for r in here}
 
 

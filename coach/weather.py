@@ -4,7 +4,8 @@
 
 LIST is the checked list in config/. A file that is not on it is taken in if its name says which station and day it
 is (Chi11Jul2026.csv), every reading in it is from that day, and the readings are possible. What was taken in goes on
-OWN_LIST with its hash. From then on that station and day is known, and a different file for it is refused.
+OWN_LIST with its hash. From then on that station and day is known. A fuller file for it takes its place only when every
+reading we already have is unchanged in it, such as when the first was saved at lunch. Any other file for it is refused.
 The last folder is the drop-in folder. Downloads go there too.
 Nothing is guessed: a day without a file has no wind, and the debrief says so.
 """
@@ -80,19 +81,36 @@ def files_in(folders):
     return [p for f in folders for p in sorted(Path(f).rglob("*")) if p.is_file() and (STATION_FILE.fullmatch(p.name) or TIDE_FILE.fullmatch(p.name))]
 
 
-def take(path, listing, known, today):
-    """(what the file is, its normalized readings). Puts a new file in `known`. An error says why it is refused."""
+def extends(new, old):
+    """Does the new file have every reading of the old one, unchanged, and more besides? A blank in the old one may be filled in."""
+    here = {r["utc"]: r for r in new["rows"]}
+    same = lambda a, b: all(a[k] is None or a[k] == b[k] for k in ("speed_kn", "direction_from_deg", "gust_kn"))
+    return len(new["rows"]) > len(old["rows"]) and all(r["utc"] in here and same(r, here[r["utc"]]) for r in old["rows"])
+
+
+def take(path, listing, known, today, had):
+    """(what the file is, its normalized readings). Puts a new file in `known`. An error says why it is refused.
+
+    `had(key)` gives the readings we already have for a listed file, or None.
+    """
     raw = path.read_bytes()
     entry = recognise(path.name, listing)
     key, sha = key_of(entry), git_hash(raw)
-    if key in known:
-        if known[key]["git_blob_sha1"] != sha:
-            raise ValueError("it is not the same as the copy already listed for that day" if entry["kind"] == "wind" else "it has changed since it was listed")
-        return key, normalize(known[key], raw, listing)
+    listed = known.get(key)
+    if listed and listed["git_blob_sha1"] == sha:
+        return key, normalize(listed, raw, listing)
+    if listed and entry["kind"] != "wind":
+        raise ValueError("it has changed since it was listed")
     if any(e["git_blob_sha1"] == sha for e in known.values()):
         raise ValueError("it is a copy of a file listed under another name")
     entry.update(git_blob_sha1=sha, repo=OURS, commit=None, added=today)
     made = normalize(entry, raw, listing)
+    if listed:
+        old = had(key)
+        if old and extends(old, made):
+            return key, old                         # the lunchtime copy, still in the folder beside the fuller one
+        if listed.get("repo") != OURS or not old or not extends(made, old):
+            raise ValueError("it is not the same as the copy already listed for that day")
     if entry["kind"] == "wind":
         check_station(made)
     elif not any(r["null_reason"] is None for r in made["rows"]):
@@ -123,12 +141,13 @@ def replace(path, text):
     os.replace(part, path)
 
 
-def still_good(path, entry):
-    """Were the readings we already have made from the listed file?"""
+def readings(path, entry):
+    """The readings we already have, if they were made from the listed file."""
     try:
-        return json.loads(path.read_text(encoding="utf-8"))["source"]["git_blob_sha1"] == entry["git_blob_sha1"]
+        made = json.loads(path.read_text(encoding="utf-8"))
+        return made if made["source"]["git_blob_sha1"] == entry["git_blob_sha1"] else None
     except (OSError, ValueError, KeyError, TypeError):
-        return False
+        return None
 
 
 def prepare(listing, own_path, out, folders, today=None):
@@ -137,23 +156,27 @@ def prepare(listing, own_path, out, folders, today=None):
     known = {key_of(e): e for e in (*listing["sources"], *read_own(own_path))}
     listed, new, problems, made = {key_of(e) for e in listing["sources"]}, [], [], {}
     problems += [f"no folder at {f}" for f in folders if not Path(f).is_dir()]
-    for path in files_in(folders):
-        before = len(known)
+    kept = lambda key: out / (known[key]["local_name"] + ".normalized.json")
+    had = lambda key: made.get(key) or readings(kept(key), known[key])
+    hashes = {e["git_blob_sha1"] for e in known.values()}
+    # The files we know come first, so a fuller one can be compared with them whatever it is called.
+    for path in sorted(files_in(folders), key=lambda p: git_hash(p.read_bytes()) not in hashes):
+        before = dict(known)
         try:
-            key, made_now = take(path, listing, known, today)
+            key, made_now = take(path, listing, known, today, had)
         except (ValueError, KeyError, TypeError) as exc:
             problems.append(f"{path.name} refused: {exc}")
             continue
         made[key] = made_now
-        if len(known) > before:
-            new.append(known[key]["local_name"])
+        if known[key] is not before.get(key):
+            new.append(known[key]["local_name"] + (" (fuller than before)" if key in before else ""))
     out.mkdir(mode=0o700, parents=True, exist_ok=True)
     keep, missing = set(), []
     for key, entry in known.items():
-        target = out / (entry["local_name"] + ".normalized.json")
+        target = kept(key)
         if key in made:
             replace(target, json.dumps(made[key], separators=(",", ":"), allow_nan=False) + "\n")
-        elif not still_good(target, entry):
+        elif not readings(target, entry):
             missing.append(entry["local_name"])
             continue
         keep.add(target.name)

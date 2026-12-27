@@ -15,6 +15,7 @@ import re
 from statistics import median
 
 from . import index
+from .cohorts import left_out_names
 from .gate import SEC
 from .legs import iso
 from .results import write_private
@@ -158,13 +159,13 @@ def day(w):
 
 
 def race_page(r):
-    rows = []
+    rows, gone = [], left_out_names(r["race"].data["cohorts"])
     for l in r["legs"]:
         s = l["side"]
         paid = f"{s['paid'].capitalize()} paid" + (f", {s['worth_100']:.0f} BL for each 100 BL further over" if s["worth_100"] is not None else "") if s["paid"] else "No side clearly paid" if s["judged"] else "Which side paid is not known"
         more = [paid, l["close"], l["tide"] and f"Tide {l['tide']}", None if s["why"] == "Not known." else s["why"].rstrip(".")]
         rows.append(f'<tr><th>{l["title"]}</th><td><b>{said(l["first"])}</b><small>{". ".join(escape(m) for m in more if m)}.</small></td></tr>')
-    return (f'<section><div class="top"><h1>{escape(r["race"].name)}</h1><b>{escape(day(r["wind"]))}</b></div><p>{escape(wind_words(r["wind"]))}</p>'
+    return (f'<section><div class="top"><h1>{escape(r["race"].name)}</h1><b>{escape(day(r["wind"]))}</b></div><p>{escape(wind_words(r["wind"]))}</p>{f"<p>{escape(gone)}</p>" if gone else ""}'
             f'<div class="maps">{"".join(drawing(l) for l in r["legs"])}</div><table>{"".join(rows)}</table></section>')
 
 

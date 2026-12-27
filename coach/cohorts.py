@@ -171,6 +171,33 @@ def reconcile(results, inventory, aliases, *, subject, race_size, overall_size=1
                 individual=next((m for m in members if m["sail"] == individual), None),
                 tracker_only=sorted(set(tracks)-used))
 
+
+def left_out_rows(sails, results, aliases):
+    """The boats that raced but have no good track, with the place the published result gives them."""
+    official = {tracker: sail for sail, tracker in aliases.items()}
+    listed = {m["sail"]: m for m in results}
+    rows = []
+    for tracker in sails:
+        sail = official.get(tracker, tracker)
+        rows.append(dict(sail=sail, tracker_sail=tracker, race_rank=listed.get(sail, {}).get("race_rank")))
+    return rows
+
+
+def left_out_names(cohorts):
+    """The boats left out for want of a good track, by name and published place, or nothing."""
+    rows = cohorts.get("left_out") or []
+    if not rows:
+        return ""
+    names = ", ".join(r["sail"] + (f" (place {r['race_rank']})" if r["race_rank"] else "") for r in rows)
+    return f"Left out, no good track: {names}."
+
+
+def left_out_line(cohorts, more=""):
+    """The same in one plain line that says what it means for the numbers, or nothing."""
+    names = left_out_names(cohorts)
+    return names and f"{names} Not in any comparison or GPS place{more}."
+
+
 CSV_FIELDS = ("sail", "tracker_sail", "identity_match", "overall_rank", "race_rank",
               "score_raw", "scoring_code", "discarded", "track_state", "supported_edges",
               "is_subject", "overall_member", "race_member", "candidate_for_comparison")
@@ -203,12 +230,17 @@ if __name__ == "__main__":
     parser.add_argument("--finish-order", metavar="LEGS",
                         help="with --results-status unpublished: coach.legs output to take the finish order from")
     parser.add_argument("--race-size-status", choices=["provisional", "approved", "configured"], help="Optional explicit status, e.g. reproduce a historical provisional selection")
+    parser.add_argument("--left-out", action="append", default=[], metavar="SAIL", help="a boat that raced but has no good track; repeatable")
     parser.add_argument("--csv", action="store_true")
     args = parser.parse_args()
     config, cfg_provenance = resolve(args.config, subject=args.subject,
                                      overall_size=args.overall_size, race_size=args.race_size,
                                      individual=args.individual)
     inventory = json.loads(Path(args.inventory).read_text())
+    if set(args.left_out) & {t["sail"] for t in inventory["tracks"]}:
+        raise ValueError("a boat cannot be left out and have a track")
+    aliases = read_aliases(args.aliases)
+    tracked = {a: b for a, b in aliases.items() if b not in args.left_out}
     chosen = dict(subject=config["subject_sail"], race_size=config["race_cohort_size"],
                   overall_size=config["overall_cohort_size"], individual=config["individual_reference_sail"])
     if args.results_status == "unpublished":
@@ -216,10 +248,12 @@ if __name__ == "__main__":
         if graph and graph["provenance"]["inventory_sha256"] != hashlib.sha256(Path(args.inventory).read_bytes()).hexdigest():
             raise ValueError("legs were built from a different inventory")
         output = unpublished([] if args.results == "-" else read_results(args.results, None), inventory,
-                             read_aliases(args.aliases), finish_order(graph) if graph else None, **chosen)
+                             tracked, finish_order(graph) if graph else None, **chosen)
     else:
-        output = reconcile(read_results(args.results, args.score_column), inventory, read_aliases(args.aliases), **chosen)
+        output = reconcile(read_results(args.results, args.score_column), inventory, tracked, **chosen)
     output["configuration"] = config
+    if args.left_out:
+        output["left_out"] = left_out_rows(args.left_out, output["results"], aliases)
     def digest(path):
         return hashlib.sha256(Path(path).read_bytes()).hexdigest() if path else None
     output["provenance"] = dict(results_source=args.results_source, results_as_of=args.results_as_of,

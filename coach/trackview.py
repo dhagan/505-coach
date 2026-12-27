@@ -13,6 +13,7 @@ from pathlib import Path
 from statistics import median
 
 from . import gains, index, settings
+from .cohorts import left_out_names
 from .gate import SEC
 from .lengths import BL
 from .results import write_private
@@ -46,7 +47,7 @@ def build(folder, tracks, course_file, boat=None):
     controls = {n["index"]: n["marks"] for n in index.read(folder, "legs")["nodes"] if n["type"] == "control_point"}
     boats, marks = index.paths_of(folder, tracks, course_file)
     cohorts, blocks = index.read(folder, "cohorts"), index.read(folder, "straightline")["blocks"]
-    me, legs = boat or cohorts["subject"], []
+    me, legs, gone = boat or cohorts["subject"], [], left_out_names(cohorts)
     top = gains.others_in_top(cohorts, me, TOP)
     leaders = [s for s in made["leaders"] if s != me][:TOP]
     offsets = {(r["leg"], r["sail"]): r["mean_offset_m"] for name in ("courseside", "gybes") for r in index.read(folder, name)["boat_legs"]
@@ -78,7 +79,7 @@ def build(folder, tracks, course_file, boat=None):
         legs.append(dict(name=info["name"], kind=kind.capitalize(), total=total, start=start, pieces=pieces, me=track(boats[me], *spans[me], turn, zero),
                          others=others, marks=spots,
                          went=lanes(offsets, leg, [s for s in made["leaders"][:TOP] if s != me])))
-    return dict(boat=me, race=made["race"], legs=legs)
+    return dict(boat=me, race=made["race"], legs=legs, **({"out": gone} if gone else {}))
 
 
 def main():
