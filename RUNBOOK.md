@@ -38,7 +38,7 @@ When it ends you have:
    for b in 9262 9284 9266 9228 9247 9179 9210 8867; do sh run.sh -b "USA $b" report; done
    ```
 
-**How long it takes.** A practice night with two new races, on a two-core computer that was busy with other work, took 10 minutes from start to finish, all PDFs included. A night with no new races took a minute and a half. Downloading is on top of that.
+**How long it takes.** A practice night with two new races, on a two-core computer that was busy with other work, took between 8 and a half and 10 minutes from start to finish, all PDFs included. A night with no new races took a minute and a half. Downloading is on top of that.
 
 **Read the last line.** "Finished." means all of it worked. "Finished with problems" names each one, and the lines above say what to do. A race that can't be built is left out of the reports and the others still come out. Put it right and run `sh run.sh -N` again: it tries that race again and leaves the good ones alone.
 
