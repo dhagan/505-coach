@@ -163,7 +163,7 @@ def race_day(folder, start_us, end_us, slack_us):
             during = any(start_us - slack_us <= utc_us(r["utc"]) <= end_us + slack_us for r in made["rows"])
             station = made.get("station")
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            left_out.append(f"{path.name} is not a wind or tide file made by coach.environment_batch")
+            left_out.append(f"{path.name} is not a wind or tide file made by coach.weather")
             continue
         if not during:
             continue

@@ -15,6 +15,7 @@ import unittest
 from unittest import mock
 
 from coach import cohorts, pipeline, race, races, split_check
+from coach.due import due as due_races
 from coach.course_context import extract, first_mark
 from coach.gate import nomination_for
 from coach.legs import full_course
@@ -194,8 +195,20 @@ class DebriefWiringTest(RaceCase):
                 for key in e["pointer"].strip("/").split("/"):
                     value = value[int(key)] if isinstance(value, list) else value[key]
 
+        # Due again only when its files are not the ones it was built from.
+        due = lambda: due_races([(folder, self.tracks)], root / race.WEATHER)
+        self.assertEqual(due(), [])
+        weather(root / race.WEATHER, "2030-05-05")
+        self.assertEqual(due(), [f"{folder.name}: its wind or tide files are new"])
+        weather(root / race.WEATHER)
+        self.assertEqual(due(), [])
+        write_track(self.tracks, "ITA 6", 6)
+        self.assertEqual(due(), [f"{folder.name}: its tracks have changed"])
+        (self.tracks / "ITA-6.kml.gz").unlink()
+
         # Same race again with the files gone: the old answers must go too.
         shutil.rmtree(root / race.WEATHER)
+        self.assertEqual(due(), [f"{folder.name}: its wind or tide files are new"])
         record, _ = race.build(self.tracks, self.course, root, lambda line: None)
         self.assertEqual(record["page"], "results.html")
         self.assertEqual(record["missing"], [])
@@ -203,6 +216,7 @@ class DebriefWiringTest(RaceCase):
         self.assertEqual({"conditions", "windcheck", "targets"} & set(record["debrief_inputs"]), set())
         self.assertFalse((folder / "conditions.json").exists())
         self.assertEqual(rows()["C1"]["how_sure"], "Not enough data")
+        self.assertEqual(due(), [])                             # built without wind, and there still is none
 
         # No comparison across races this time: neither the copy here nor the one above may be used.
         with mock.patch.object(race, "compare_races", return_value=(None, "Across your races: broken")):
@@ -267,6 +281,19 @@ class PrepareTest(RaceCase):
         self.assertEqual(made["boats"], 4)
         self.assertIn("SWE-5", " ".join(made["notes"]))
         self.assertIn("ITA-6", " ".join(made["notes"]))
+
+    def test_a_damaged_track_is_named_and_the_folder_can_be_chosen(self):
+        rows, _ = race.make_manifest(self.tracks)
+        with (self.tracks / "manifest.csv").open("w", newline="") as f:
+            w = csv.DictWriter(f, list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+        self.assertEqual(race.prepare(self.tracks, None, self.base / "out", "my-race-12")["folder"].name, "my-race-12")
+        whole = (self.tracks / "GER-2.kml.gz").read_bytes()
+        (self.tracks / "GER-2.kml.gz").write_bytes(whole[:len(whole) // 2])
+        self.assertIn("GER-2.kml.gz. Get", self.stop(self.tracks, None))
+        with self.assertRaises(race.argparse.ArgumentTypeError):
+            race.folder_name("../elsewhere")
 
     def test_unreadable_track_is_named_when_there_is_no_manifest(self):
         (self.tracks / "GBR-7.kml.gz").write_bytes(b"broken")

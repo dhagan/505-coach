@@ -11,9 +11,9 @@ LOG = "last-run.txt"            # in the logs folder: step|ok or failed|seconds|
 # (step in run.sh, what happens, what it is for, the files behind it)
 MAP = (
     ("fetch", "Get the tracks", "New races from TracTrac: the course file and every boat's track", ("fetch",)),
-    ("weather", "Get the wind and tide ready", "Station readings and tide models, checked against a list", ("environment", "environment_batch", "tide")),
+    ("weather", "Get the wind and tide ready", "Station readings and tide models, checked against a list. A new day's file is checked and added by itself", ("weather", "environment", "environment_batch", "tide")),
     ("build", "Read the tracks", "Every GPS point, checked and put in order", ("kml", "ingest", "inspect_track", "fleet_inventory", "observations")),
-    ("build", "Find the race", "Results, start gate, marks and legs", ("race", "races", "config", "cohorts", "course_context", "gate", "legs", "split_check", "race_inputs")),
+    ("build", "Find the race", "Results, start gate, marks and legs", ("race", "due", "races", "config", "cohorts", "course_context", "gate", "legs", "split_check", "race_inputs")),
     ("build", "Find the turns", "Tacks, gybes, roundings, port and starboard", ("maneuvers", "tacks", "chain")),
     ("build", "Measure", "One file for each thing we measure", (
         "lengths", "start", "straightline", "heldspeed", "turncost", "roundings", "places", "timesplit", "courseside", "gybes", "gatechoice", "laylines", "topcone",

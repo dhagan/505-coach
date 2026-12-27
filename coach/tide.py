@@ -29,7 +29,7 @@ def through_water(course_deg, speed_kn, east, north):
 
 
 class Tide:
-    """One tide model file made by coach.environment_batch."""
+    """One tide model file made by coach.weather."""
     def __init__(self, document, name=None):
         cells = {}
         for r in document["rows"]:

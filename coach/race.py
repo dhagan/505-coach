@@ -10,6 +10,7 @@ from collections import Counter
 import csv
 from datetime import datetime, timezone
 import gzip
+import hashlib
 from html import unescape
 import json
 import os
@@ -25,13 +26,14 @@ import zlib
 from . import conditions, debrief, habits, overlay, races, target_card, targets, windcheck
 from .environment import race_day
 from .fleet_inventory import MANIFEST_FIELDS, make_manifest
+from .gate import digest
 from .pipeline import CURRENT, ROOT, document, execute, inspect, output_path, race_stages, run, text
 
 SCHEMA = "race-build-1"
 TITLE = re.compile(r"Event: (.+), Race: (.+)")
 # The debrief does these itself from the race-day wind and tide files, see debrief_extras.
 LEFT_OUT = ("environment", "windcheck")
-# Private wind and tide files, made by coach.environment_batch. Used when no other folder is given.
+# Private wind and tide files, made by coach.weather. Used when no other folder is given.
 WEATHER = Path(".private") / "environment"
 # Written beside the stages for the debrief. Always made again, so an old one is never read.
 EXTRAS = ("conditions", "windcheck", "targets", "habits")
@@ -75,6 +77,12 @@ def slug(value):
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
 
 
+def folder_name(value):
+    if slug(value) != value:
+        raise argparse.ArgumentTypeError("use small letters, numbers and dashes")
+    return value
+
+
 def read_tracks(tracks):
     tracks = Path(tracks)
     if not tracks.is_dir():
@@ -108,6 +116,19 @@ def read_course(path):
         raise Stop(f"The {exc}. Use the original file.") from None
 
 
+def damaged(tracks, rows):
+    """The boats whose track cannot be read, or is not the one that was downloaded."""
+    out = []
+    for r in rows:
+        try:
+            whole = hashlib.sha256(gzip.decompress((Path(tracks) / r["source_kml_gz"]).read_bytes())).hexdigest() == r["source_sha256"].lower()
+        except (OSError, EOFError, zlib.error):
+            whole = False
+        if not whole:
+            out.append(r["source_kml_gz"])
+    return out
+
+
 def read_manifest(tracks, files):
     """(rows, file bytes if unchanged, plain notes). Boats whose file is absent are left out by name, not failed."""
     path, notes = Path(tracks) / "manifest.csv", []
@@ -135,8 +156,8 @@ def read_manifest(tracks, files):
     return [r for r in rows if r["source_kml_gz"] in here], whole, notes
 
 
-def prepare(tracks, course, root=ROOT):
-    """Check the files belong together and copy the small ones. Returns the race's description."""
+def prepare(tracks, course, root=ROOT, name=None):
+    """Check the files belong together and copy the small ones. Returns the race's description. `name` is the folder to build it in."""
     files, title = read_tracks(tracks)
     match = TITLE.fullmatch(title)
     event_name, race_name = match.groups() if match else (title, title)
@@ -151,7 +172,9 @@ def prepare(tracks, course, root=ROOT):
         event = next((e for e in races.read_registry() if e["event"] == event_name), None)
         race = next((r for r in event["races"] if r["race"] == race_name), None) if event else None
     rows, whole, notes = read_manifest(tracks, files)
-    race_id = race["id"] if race else slug(f"{event_name} {race_name}")
+    if bad := damaged(tracks, rows):
+        raise Stop("Damaged, or not the file that was downloaded: " + ", ".join(sorted(bad)) + ". Get this race's tracks again.")
+    race_id = name or (race["id"] if race else slug(f"{event_name} {race_name}"))
     if not race_id:
         raise Stop("The tracks do not name their race.")
     folder = Path(root).resolve() / ".private" / "races" / race_id
@@ -276,6 +299,30 @@ def build_card(race, weather, station):
     debrief.write_private(page, target_card.render(document))
 
 
+def race_weather(folder, read, weather):
+    """(what the conditions need to know of the race, the wind and tide files with readings during it, what was left out)."""
+    cfg, _ = conditions.read_config()
+    begin, end, basis = conditions.race_times(read["start"], read["places"], read["legs"], read["cohorts"]["subject"])
+    where = conditions.mark_finder((folder / "inputs" / "course.json").read_bytes(), cfg)
+    beats = conditions.course_beats(read["legs"], read["tacks"], where) if "tacks" in read else []
+    times = [t for t in (begin, end, *(b[k] for b in beats for k in ("start_us", "end_us"))) if t is not None]
+    files, left_out = race_day(weather, min(times), max(times), cfg["maximum_report_gap_s"] * 10 ** 6) if times else ([], [])
+    return dict(start_us=begin, finish_us=end, beats=beats, start_basis=basis,
+                start_line=where(0, begin) if begin is not None else None), files, left_out
+
+
+def weather_changed(folder, weather):
+    """Was this race built before its wind or tide arrived, or from other copies of the files?"""
+    folder = Path(folder)
+    read = {n: json.loads((folder / f"{n}.json").read_text(encoding="utf-8"))
+            for n in ("start", "places", "legs", "cohorts", "tacks") if (folder / f"{n}.json").is_file()}
+    if not {"start", "places", "legs", "cohorts"} <= set(read):
+        return False                    # without these no wind can be used, see debrief_extras
+    used = folder / debrief.FILES["conditions"]
+    used = json.loads(used.read_text(encoding="utf-8")).get("provenance", {}).get("files_sha256", {}) if used.is_file() else {}
+    return {p.name: digest(p) for p, _ in race_weather(folder, read, weather)[1]} != used
+
+
 def debrief_extras(race, ready, weather, across=None):
     """Make the debrief's wind, tide, target and habit files from this run's stages.
 
@@ -307,8 +354,7 @@ def debrief_extras(race, ready, weather, across=None):
     needed = {"start", "places", "legs", "cohorts"}
     weather = Path(weather)
     if not weather.is_dir() or not any(weather.glob("*.json")):
-        notes.append(f"There are no wind or tide files in {weather}, {lost} Make them with: python -m coach.environment_batch "
-                     "config/hayling-environment-sources.json <folder of downloaded files> " + str(weather))
+        notes.append(f"There are no wind or tide files in {weather}, {lost} Make them with: sh run.sh weather")
         return made, notes, problems
     if not needed <= ready:
         notes.append(f"The start, marks or legs of this race were not worked out, {lost}")
@@ -316,13 +362,7 @@ def debrief_extras(race, ready, weather, across=None):
     read = {n: json.loads((folder / f"{n}.json").read_text(encoding="utf-8"))
             for n in (*needed, "tacks", "straightline") if n in ready}
     try:
-        cfg, _ = conditions.read_config()
-        begin, end, basis = conditions.race_times(read["start"], read["places"], read["legs"], read["cohorts"]["subject"])
-        where = conditions.mark_finder((folder / "inputs" / "course.json").read_bytes(), cfg)
-        line = where(0, begin) if begin is not None else None
-        beats = conditions.course_beats(read["legs"], read["tacks"], where) if "tacks" in read else []
-        times = [t for t in (begin, end, *(b[k] for b in beats for k in ("start_us", "end_us"))) if t is not None]
-        files, left_out = race_day(weather, min(times), max(times), cfg["maximum_report_gap_s"] * 10 ** 6) if times else ([], [])
+        seen, files, left_out = race_weather(folder, read, weather)
     except (OSError, ValueError, KeyError, TypeError, IndexError, ArithmeticError) as exc:
         problems.append(f"Wind and tide: {type(exc).__name__}: {exc}")
         return made, notes, problems
@@ -334,8 +374,7 @@ def debrief_extras(race, ready, weather, across=None):
         notes.append("There is no tide model file for this race, so the debrief has nothing on tide.")
     if not any(m["kind"] == "measured_station_wind" for _, m in files):
         notes.append("There is no wind station file for this race, so the debrief has nothing on wind or target speeds.")
-    found = attempt("Wind and tide", "conditions", lambda: conditions.build(
-        weather, begin, end, beats=beats, start_line=line, start_basis=basis, files=files))
+    found = attempt("Wind and tide", "conditions", lambda: conditions.build(weather, files=files, **seen))
     if "tacks" in read:
         attempt("Do the wind stations agree?", "windcheck", lambda: windcheck.check(read["tacks"], files))
     if found and found["station"] and set(targets.NEEDED) <= ready:
@@ -346,10 +385,10 @@ def debrief_extras(race, ready, weather, across=None):
     return made, notes, problems
 
 
-def build(tracks, course=None, root=ROOT, say=print, environment=None):
+def build(tracks, course=None, root=ROOT, say=print, environment=None, name=None):
     """Run everything that is possible for one race and record what happened."""
     clock, started = time.perf_counter(), datetime.now(timezone.utc)
-    race = prepare(tracks, course, root)
+    race = prepare(tracks, course, root, name)
     folder = race["folder"]
     prepared = time.perf_counter() - clock
     for name in ("results.html", "race.json", "debrief.html", "debrief.json", "evidence.json"):  # an older page must not pass for this run's
@@ -458,8 +497,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("tracks", nargs="?", help="folder with one .kml.gz file per boat")
     p.add_argument("course", nargs="?", help="course.json from the race viewer; found by itself when it is alongside")
-    p.add_argument("--environment", help="private folder of wind and tide files made by coach.environment_batch "
+    p.add_argument("--environment", help="private folder of wind and tide files made by coach.weather "
                                          "(default: .private/environment)")
+    p.add_argument("--name", type=folder_name, help="the folder in .private/races to build it in (default: from the race's own name)")
     p.add_argument("--open", action="store_true", help="open the page when it is ready")
     a = p.parse_args()
     try:
@@ -473,7 +513,7 @@ def main():
         if not course and asked:
             course = ask("Now drag the course file onto this window and press Enter. "
                          "If you do not have one, just press Enter.") or None
-        record, shown = build(tracks, course, environment=a.environment)
+        record, shown = build(tracks, course, environment=a.environment, name=a.name)
         report(record, shown)
     except Stop as exc:
         raise SystemExit(f"\n{exc}")

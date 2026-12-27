@@ -6,6 +6,19 @@ import os
 from .environment import model_current, station_wind
 
 
+def normalize(entry, raw, manifest):
+    """One listed file's readings. An entry added on this computer names its own source; the others are the manifest's."""
+    where = entry if "repo" in entry else dict(repo=manifest["repository"], commit=manifest["commit"])
+    identity = dict(repo=where["repo"], commit=where["commit"], path=entry["path"], expected_blob=entry["git_blob_sha1"])
+    if entry["kind"] == "current":
+        return model_current(raw, source=identity)
+    if entry["kind"] == "wind":
+        return station_wind(raw, source=identity, station=entry["station"],
+            date_local=entry["date_local"], offset_minutes=entry["offset_minutes"],
+            station_position=manifest["station_positions"].get(entry["station"]))
+    raise ValueError("unknown environmental source kind")
+
+
 def run(manifest, source_dir, output_dir):
     """Resolve only explicit local names; fail closed on source/hash or output collisions."""
     source_dir, output_dir = Path(source_dir).resolve(), Path(output_dir).resolve()
@@ -20,17 +33,7 @@ def run(manifest, source_dir, output_dir):
     normalized = []
     for entry in entries:
         raw = (source_dir / entry["local_name"]).read_bytes()
-        identity = dict(repo=manifest["repository"], commit=manifest["commit"],
-                        path=entry["path"],expected_blob=entry["git_blob_sha1"])
-        if entry["kind"] == "current":
-            artifact = model_current(raw, source=identity)
-        elif entry["kind"] == "wind":
-            artifact = station_wind(raw, source=identity, station=entry["station"],
-                date_local=entry["date_local"], offset_minutes=entry["offset_minutes"],
-                station_position=manifest["station_positions"].get(entry["station"]))
-        else:
-            raise ValueError("unknown environmental source kind")
-        normalized.append((entry["local_name"], artifact))
+        normalized.append((entry["local_name"], normalize(entry, raw, manifest)))
     output_dir.mkdir(mode=0o700,parents=True)
     summary = []
     for name, artifact in normalized:
