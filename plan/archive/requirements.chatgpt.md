@@ -110,4 +110,4 @@ Across all our races.
 **H4** What do we do well every time?  
 **H5** What should we practice next?
 
-How each question is worked out: [specification](specification.md). The work to build it: [tasks](tasks.md).
+How each question is worked out: [specification](../specification.md). The work to build it: [tasks](../tasks.md).

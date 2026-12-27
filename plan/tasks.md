@@ -36,13 +36,15 @@ Current authority: [requirements](requirements.md) and [specification](specifica
 | S7 Polars/targets | P1,P4 | T22 steady blocks, T11 environmental evidence, Hayling fit | T47 |
 | | P2,P3 | T47 model and supported peer matches | T48 |
 
-## Implementation checkpoint — 2026-12-25 evening, branch `debrief-build/claude`
+## Implementation checkpoint — 2026-12-27, branch `debrief-build/claude`
 
-- **Built, waiting for the owner's review:** all 49 questions.
-- **Not answered in Race 1:** C2 and C3 (shore stations cannot tell), H3 (needs more events).
+Counted from the ten built Hayling races, the tests and the code. "Built" means code, a test and real output. It does not mean accepted.
+
+- **The 69 tickets below:** 61 built and waiting for the owner's review, 5 done, 1 part done (T46.03), 2 open (T42.02, T46.04).
+- **Answers:** 450 of 490 (49 questions, ten races). The other 40 say "not enough data".
+- **Never answered yet:** C3 (no wind measured on the course) and H3 (needs more events). Race 1 also lacks C2.
 - **Lineage:** all ten races pass, every answer followed to its source.
-- "Built" is not "accepted". No question is accepted until the owner has read its Race 1 answer (T42.02).
-- **Next:** go through Race 1 line by line with the owner (T42.02).
+- No question is accepted until the owner has read its Race 1 answer (T42.02). **Next:** that reading.
 
 ## Executable question-level backlog (49 tickets)
 
@@ -67,8 +69,8 @@ Each row is an independently testable implementation ticket, not a claim of comp
 | T39.L6 | `gatechoice.py` | Count each downwind gate choice by cohort, oriented looking downwind. | Both gates, unknown mark, opposite orientation. | Built, owner review |
 | T39.L7 | `courseside.py` | Pair the same leader's first and second beat; compare same/opposite side and support. | Unpaired boats, neutral side, missing beat. | Built, owner review |
 | T43.C1 | `environment.py, conditions.py` | Select named station and match start/finish times, calculate speed trend; expose age/location/source. | Stale observation, missing end, station disagreement. | Built, owner review |
-| T43.C2 | `windcheck.py, tacks.py` | Compare circular wind direction change at station with fleet shifts; abstain when inconsistent. | 359-to-1 crossing, missing fleet, direction disagreement. | Built, owner review. Answers only where stations and fleet agree |
-| T43.C3 | `environment.py` | Define on-course measurement requirements; return not enough data with reason when only shore station available. | Shore-only data, conflicting observations, no unsupported spatial inference. | Built: says not enough data, as expected without wind on the course |
+| T43.C2 | `windcheck.py, tacks.py` | Compare circular wind direction change at station with fleet shifts; abstain when inconsistent. | 359-to-1 crossing, missing fleet, direction disagreement. | Built, owner review. Answers only where stations and fleet agree: Races 5, 6 and 10 |
+| T43.C3 | `environment.py` | Define on-course measurement requirements; return not enough data with reason when only shore station available. | Shore-only data, conflicting observations, no unsupported spatial inference. | Built, owner review. Says not enough data in all ten races, as expected without wind on the course |
 | T43.C4 | `environment.py` | Extract dated current model vectors over course and time; compare spatial projection along course with model uncertainty. | Uniform flow, opposite gradients, missing grid/time; never call model observed. | Built, owner review |
 | T38.E1 | `start.py` | Quantify gate timing and crossing speed versus both cohorts; no implication late automatically wrong. | Late-fast, early-slow, missing group. | Built, owner review |
 | T40.E2 | `start.py` | Identify nearby starting boats ahead after 120 s; quantify loss only with valid paired support, avoid claiming intent. | Passing neighbors, no neighbors, missing 120 s. | Built, owner review. The start only, as the owner wants |
@@ -89,7 +91,7 @@ Each row is an independently testable implementation ticket, not a claim of comp
 | T41.E17 | `debrief.py` | Version fixed advice keyed by error; owner approves exact boat-park wording and trigger before release. | Unknown error, no evidence, competing advice; never generate free text via AI. | Built, owner review. Lines approved |
 | T44.H1 | `habits.py` | Classify inversion by overall leaders' race ranks versus their event mean; exclude confirmed inverted races from recurring mistakes, report missing coverage. | Five leaders >10 below average, exactly 10, missing rank can change classification. | Built, owner review |
 | T44.H2 | `habits.py, timesplit.py` | Rank recurring errors by usual cost in boat lengths after inversion exclusion, using nonoverlap ledger. | Single recurrence, tied costs, missing cost, inverted race. | Built, owner review |
-| T44.H3 | `habits.py` | Produce race/event time series and slope only with enough independent events; do not claim same-day improvement. | Multiple races same day, missing event and true independent-event trend. | Built, but blocked: needs three events, we have one |
+| T44.H3 | `habits.py` | Produce race/event time series and slope only with enough independent events; do not claim same-day improvement. | Multiple races same day, missing event and true independent-event trend. | Built, owner review. No answer yet: needs three events, we have one |
 | T44.H4 | `habits.py` | Find repeated strengths separately from mistakes with day/race dependence and valid peers. | Repeated positive/negative, insufficient evidence, inversion treated explicitly. | Built, owner review |
 | T44.H5 | `habits.py` | Choose at most two practices from H1/H2 and approved advice; no chronic label for one day. | Zero/one/three recurring mistakes, cost ties, rejected advice. | Built, owner review |
 | T49.V1 | `debrief_rules/vmg.py` | Compare upwind VMG with each top 15 group in the same minute, leg and tack; say the boat lengths. | Clear, level, too few tacks, no leaders, tide-corrected input refused. | Built, owner review |
@@ -104,8 +106,8 @@ Each row is an independently testable implementation ticket, not a claim of comp
 
 | Ticket | Depends on | Implement | Verification / exit | Status |
 |---|---|---|---|---|
-| T38.01 | Existing event graph | Inventory every producer and field, preserve schema and version the debrief question registry. | All 46 unique IDs exactly once, requirements/spec reconciliation, no graph mutation. | Done: 46 IDs once each, same words in requirements, code and tasks (tested) |
-| T38.02 | T38.01 | Evidence adapter: source hash, artifact path, JSON pointer, point ordinal/time interval, units and coverage. | Resolve every numeric claim through artifacts to original fixes; reject incomplete provenance. | Built, owner review. All nine races pass |
+| T38.01 | Existing event graph | Inventory every producer and field, preserve schema and version the debrief question registry. | All 46 unique IDs exactly once, requirements/spec reconciliation, no graph mutation. | Done: 49 IDs once each, checked against the requirements and specification by a test |
+| T38.02 | T38.01 | Evidence adapter: source hash, artifact path, JSON pointer, point ordinal/time interval, units and coverage. | Resolve every numeric claim through artifacts to original fixes; reject incomplete provenance. | Built, owner review. All ten races pass |
 | T38.03 | T38.01 | Select published top 15 race and event cohorts independently; tracked count separate from official membership; GPS fallback explicitly provisional. | Synthetic official/GPS disagreement, missing finish, own-boat exclusion for comparisons. | Built, owner review |
 | T38.04 | T38.02–03 | Template registry with deterministic answers, missing reasons, signed distances in BL (5.05 m). | Same input yields byte-identical JSON; positive, negative, equal and unknown conditions. | Built, owner review |
 | T41.01 | E16 | Shared interval attribution ledger and residual accounting. | Disjoint intervals, conservation, per-event cost audit. | Built, owner review |
@@ -116,13 +118,13 @@ Each row is an independently testable implementation ticket, not a claim of comp
 | T44.01 | H1 | Multi-race artifact inventory and event grouping, official ranks / fallback policy, inversion filter. | Verify historical Race 9 candidate and Race 2 ambiguity; missing ranks explicitly unresolved. | Built, owner review |
 | T45.01 | T38.01–04 | Deterministic four-column HTML and JSON, S1–S6, private same-day entry point, evidence links. | Synthetic desktop/mobile browser, no raw coordinates in committed fixtures. | Built, owner review |
 | T45.02 | L2, T45.01 | Private overlay for L2; optional hotspots only after core acceptance. | Gaps broken, leg/correct cohort selectable, track orientation and evidence. | Built, owner review. Tracks and hotspots are a page in every race build |
-| T47.01 | T43.01, T38.03 | Recover legacy fitted-polar and target-card methods, exact target PDF inventory and version. | Source hashes, comparison matrix, PDF absent explicitly blocks formal parity. | Built: method rebuilt and his cards reproduced exactly. Owner named the SVG cards as the reference; no PDF exists |
+| T47.01 | T43.01, T38.03 | Recover legacy fitted-polar and target-card methods, exact target PDF inventory and version. | Source hashes, comparison matrix, PDF absent explicitly blocks formal parity. | Built, owner review. Method rebuilt and his cards reproduced exactly. Owner named the SVG cards as the reference; no PDF exists |
 | T47.02 | P1/P4 | Build leakage-free sample extraction, repeated-boat weighting and fit validation. | Holdout race/boat, sparse bands, uncertainty and model-current sensitivity. | Built, owner review |
 | T48.01 | P1/P2 | Produce one consistent polar diagram and per-event/per-race printable card: wind rows, targets, tacking/gybing angles, separate sides/cohorts. | Numeric agreement with data and diagram, render and inspect PDF, explicit unsupported cells. | Built, owner review |
 | T48.02 | P2/P3/P4, T48.01 | Compare actual legacy PDF page-by-page and measure fit improvement, reconcile all missing fields. | At least parity on content/presentation and demonstrated holdout performance; exact PDF and owner approval required. | Built, owner review. Matches the SVG cards field by field |
-| T46.01 | T45.01 | Run all unit tests and synthetic workflow/CI, validate locked measurement table unchanged. | Exact command, count, failures and CI commit recorded. | Done: full suite and GitHub checks pass on the build branch |
-| T46.02 | All question tickets | Run Race 1 twice from original private tracks, verify evidence, timing and deterministic bytes. | No mixed stale artifacts; matched outputs, 46 explicit dispositions. | Done: all nine races built twice from raw tracks on 25 December, once from a clean copy. Every answer and file hash identical |
-| T46.03 | T46.02 | Find and regress all ten race datasets, including light-wind R7–R10 and R6 track-only opening; run same-day timing. | Per-race failures/gaps, performance budget, no hidden skip. | Part done: all ten races build, Race 6 on our estimated start. Same-day timing not measured |
+| T46.01 | T45.01 | Run all unit tests and synthetic workflow/CI, validate locked measurement table unchanged. | Exact command, count, failures and CI commit recorded. | Done: 559 tests pass, and the GitHub test and page checks pass at `5bd8b1f` |
+| T46.02 | All question tickets | Run Race 1 twice from original private tracks, verify evidence, timing and deterministic bytes. | No mixed stale artifacts; matched outputs, 46 explicit dispositions. | Done: Race 1 built again from raw tracks in a clean copy on 27 December, debrief identical byte for byte. The work log records the same for nine races on 25 December |
+| T46.03 | T46.02 | Find and regress all ten race datasets, including light-wind R7–R10 and R6 track-only opening; run same-day timing. | Per-race failures/gaps, performance budget, no hidden skip. | Part done: all ten races build, Race 6 on our estimated start. A race takes 1 to 4 minutes to build. The time from the finish to the report, with the download, is not measured |
 | T46.04 | T42.02, T48.02, T46.03 | Final acceptance checkpoint, update handoff and work log, review with owner. | No merge to main without validated approval; release gaps listed. | Open |
 
 **Execution order:** commit this planning checkpoint first; T38.01–04 → ready R/E rows and T45.01 → T39 + T40 missing measurements → T41/42 → T43 → T44 → T47/48 (data and source checks may begin after T43.01); run T46.01 at every implementation checkpoint, then T46.02–04. Never wait for owner approval to work on independent tickets, but never mark owner gates passed without approval.
