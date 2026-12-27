@@ -2,6 +2,7 @@
 from math import radians
 from random import Random
 import unittest
+from unittest import mock
 
 from coach import gains, index, shiftcost
 from coach.gate import SEC, PathTrack
@@ -35,10 +36,22 @@ class NamesTest(unittest.TestCase):
 
 class RivalsTest(unittest.TestCase):
     def test_top_ten_and_nearest(self):
-        cohorts = dict(race=[dict(tracker_sail=s, race_rank=i) for i, s in enumerate("ABCD", 1)])
+        cohorts = dict(results=[], race=[dict(tracker_sail=s, race_rank=i) for i, s in enumerate("ABCD", 1)])
         begins = dict(A=0, B=50, C=100, D=140, E=90)
         self.assertEqual(gains.top(cohorts, 2)("A", begins), ["B", "C"])
         self.assertEqual(gains.nearest(2)("C", begins), ["E", "D"])
+
+    def test_a_boat_in_the_top_is_set_against_the_others_in_it(self):
+        cohorts = dict(results=[], race=[dict(tracker_sail=s, race_rank=i) for i, s in enumerate("ABCD", 1)])
+        self.assertEqual(gains.others_in_top(cohorts, "B", 3), ["A", "C"])
+        self.assertEqual(gains.others_in_top(cohorts, "D", 3), ["A", "B", "C"])
+
+
+class FreshTest(unittest.TestCase):
+    def test_a_record_of_an_older_shape_is_made_again(self):
+        for schema, good in ((index.SCHEMA, True), ("race-pieces-1", False)):
+            with mock.patch.object(index, "read", lambda *a: dict(schema_version=schema, made_from="same")), mock.patch.object(index, "made_from", lambda folder: "same"):
+                self.assertEqual(index.fresh("x"), good)
 
 
 class ShiftTest(unittest.TestCase):

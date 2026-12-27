@@ -1,7 +1,7 @@
 """The short report, on made-up numbers."""
 import unittest
 
-from coach import summary
+from coach import gains, summary
 from coach.lengths import BL
 
 S = 1_000_000
@@ -36,13 +36,13 @@ class SummaryTest(unittest.TestCase):
         block = lambda sail, speed, angle, made: dict(sail=sail, leg=2, slot=1, side="port", start_us=0, end_us=60 * S, seconds=60.0,
                                                      speed_mps=speed, angle_deg=angle, progress_mps=made)
         r.d["straightline"]["blocks"] = [block("US", 3.2, 50.0, 2.05), *(block(s, 3.0, 45.0, 2.12) for s in "ABC")]
-        p = r.pooled(r.matched(2))
+        p = gains.pooled(r.matched(2))
         self.assertAlmostEqual(p["speed_bl"] + p["angle_bl"], p["bl"])
         self.assertGreater(p["speed_bl"], 0)
         self.assertLess(p["angle_bl"], 0)
         self.assertEqual(summary.sailed(p, True), "5\u00b0 lower, 0.4 kn faster")
         r.d["straightline"]["blocks"][0]["angle_deg"] = 70.0         # not doing the same thing
-        self.assertIsNone(r.pooled(r.matched(2)))
+        self.assertIsNone(gains.pooled(r.matched(2)))
 
     def test_a_side_is_worth_what_it_was_built_with(self):
         # Each metre right saves half a second, each place in the regatta costs two.

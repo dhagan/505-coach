@@ -21,7 +21,7 @@ from .results import write_private
 from .tacks import read_config as read_tacks_config
 from .tacks import sailing
 
-SCHEMA = "race-pieces-1"
+SCHEMA = "race-pieces-2"
 READS = ("legs", "maneuvers", "cohorts", "fleet_inventory", "conditions")
 CODE = ("index", "chain", "gains", "shiftcost", "tacks", "places", "gate", "legs", "observations", "ingest")
 NUMBERS = ("LEADERS", "START_NEIGHBORS", "FEWEST_LEADERS", "CHANCE", "MIDDLE")
@@ -120,8 +120,8 @@ def build(folder, tracks, course_file):
     made = chain.analyse(graph, maneuvers, cohorts, boats, marks, tacks_cfg, chain.read_config()[0])
     refs = {r["leg"]: r for r in maneuvers["leg_references"]}
     cfg = dict(minimum_group=number["FEWEST_LEADERS"])
-    lead, near = (gains.compare(made, refs, who, boats, marks, cfg, detail) for who, detail in
-                  ((gains.top(cohorts, number["LEADERS"]), True), (gains.nearest(number["START_NEIGHBORS"]), False)))
+    lead, near = (gains.compare(made, refs, who, boats, marks, cfg) for who in
+                  (gains.top(cohorts, number["LEADERS"]), gains.nearest(number["START_NEIGHBORS"])))
     standing = {m["tracker_sail"]: m.get("overall_rank") for m in cohorts["results"] if m.get("tracker_sail")}
     _, work = sailing(graph, maneuvers, boats, tacks_cfg)
     shifts = {leg: shiftcost.beat(work[leg], refs[leg], boats, standing, tacks_cfg, number["CHANCE"] / 100, f"{graph['race']}/{leg}")
@@ -141,7 +141,7 @@ def build(folder, tracks, course_file):
             pieces.append(dict(id=p["id"], sail=sail, leg=leg, kind=p["kind"], title=title, turned=turned, side=p["side"], start_us=p["start_us"], end_us=p["end_us"],
                                part=course_side(boats[sail], p["start_us"], p["end_us"], refs[leg], *ends[leg]) if ends[leg] else None,
                                bl=g.get("bl"), near_bl=n.get("bl"), agree=[round(g["agree"] * g["leaders"]), g["leaders"]] if g else None,
-                               left_m=g.get("left_m"), like=g.get("like"), code=g.get("code", ""), doubts=p["doubts"]))
+                               left_m=g.get("left_m"), doubts=p["doubts"]))
     rows = [dict(leg=r["leg"], sail=r["sail"], begin_us=kept[r["leg"], r["sail"]][0]["start_us"], end_us=kept[r["leg"], r["sail"]][-1]["end_us"],
                  start_bl=r["start_bl"], total_bl=r["total_bl"], near_bl=beside[r["leg"], r["sail"]]["total_bl"], near=beside[r["leg"], r["sail"]]["leaders"],
                  shift_bl=(shifts.get(r["leg"]) or {}).get(r["sail"])) for r in lead[0]]

@@ -12,11 +12,11 @@ from math import atan2, cos, radians, sin
 from pathlib import Path
 from statistics import median
 
-from . import index, settings
+from . import gains, index, settings
 from .gate import SEC
 from .lengths import BL
 from .results import write_private
-from .summary import leader_words, side_of
+from .summary import leader_words, sailed, side_of
 
 PAGE = Path(__file__).resolve().parent / "web" / "trackview.html"
 TOP = settings.read()["LEADERS"]
@@ -35,11 +35,19 @@ def lanes(offsets, leg, leaders):
     return leader_words(dict(count={n: found.count(n) for n in ("left", "middle", "right")}, boats=len(found))) if found else None
 
 
+def like(piece, kind, blocks, me, top):
+    """How we sailed one piece next to the top ten, measured and worded as the short report does. None with too little to compare."""
+    found = gains.pooled(gains.matched(blocks, me, top, piece["leg"], piece["start_us"], piece["end_us"]))
+    return found and sailed(found, kind == "beat")
+
+
 def build(folder, tracks, course_file, boat=None):
     made, refs = index.read(folder, "pieces"), {r["leg"]: r for r in index.read(folder, "maneuvers")["leg_references"]}
     controls = {n["index"]: n["marks"] for n in index.read(folder, "legs")["nodes"] if n["type"] == "control_point"}
     boats, marks = index.paths_of(folder, tracks, course_file)
-    me, legs = boat or index.read(folder, "cohorts")["subject"], []
+    cohorts, blocks = index.read(folder, "cohorts"), index.read(folder, "straightline")["blocks"]
+    me, legs = boat or cohorts["subject"], []
+    top = gains.others_in_top(cohorts, me, TOP)
     leaders = [s for s in made["leaders"] if s != me][:TOP]
     offsets = {(r["leg"], r["sail"]): r["mean_offset_m"] for name in ("courseside", "gybes") for r in index.read(folder, name)["boat_legs"]
                if r["supported"] and r["mean_offset_m"] is not None}
@@ -56,10 +64,10 @@ def build(folder, tracks, course_file, boat=None):
         # The way the boat is going is up the screen, so left is the crew's left.
         turn = lambda p: (((p[0] - f[0]) * cos(way) - (p[1] - f[1]) * sin(way)) / BL, -((p[0] - f[0]) * sin(way) + (p[1] - f[1]) * cos(way)) / BL)
         zero = min(a for a, _ in spans.values())
-        pieces = [dict(k=p["kind"], t=p["title"], a="\u2192".join((s or "?")[0].upper() for s in p["turned"]) if p["turned"] else None,
+        pieces = [dict(k=p["kind"], t=p["title"], a="\u2192".join(s[0].upper() for s in p["turned"]) if p["turned"] and all(p["turned"]) else "",
                        b=round((p["start_us"] - zero) / SEC), e=round((p["end_us"] - zero) / SEC), bl=None if p["bl"] is None else round(p["bl"], 3),
                        agree=p["agree"], left=None if p["left_m"] is None else round(p["left_m"] / BL),
-                       like=(k := p["like"]) and dict(n=k["boats"], kn=round(k["speed_mps"] * 1.94384, 1), deg=round(k["angle_deg"])), doubt=bool(p["doubts"])) for p in mine]
+                       like=like(p, kind, blocks, me, top), doubt=bool(p["doubts"])) for p in mine]
         others = []
         for s in leaders:
             if s in spans:
