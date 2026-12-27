@@ -42,6 +42,11 @@ def read_manifest(path):
     return rows
 
 
+def sail_of(name):
+    """The sail a track file is named after."""
+    return name.removesuffix(".kml.gz").replace("-", " ", 1)
+
+
 def points(root):
     return sum(len(p.findall(".//{*}Point")) for p in root.findall(".//{*}Placemark"))
 
@@ -53,7 +58,7 @@ def make_manifest(directory):
     """
     rows, skipped = [], []
     for path in sorted(Path(directory).glob("*.kml.gz")):
-        sail = path.name.removesuffix(".kml.gz").replace("-", " ", 1)
+        sail = sail_of(path.name)
         try:
             if not SAIL.fullmatch(sail):
                 raise ValueError

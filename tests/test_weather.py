@@ -66,6 +66,41 @@ class WeatherTest(unittest.TestCase):
         self.assertTrue(all("not the same as the copy already listed" in p for p in problems))
         self.assertEqual({p.name: p.read_bytes() for p in self.out.iterdir()}, before)
 
+    def test_a_fuller_file_takes_the_place_of_the_one_saved_at_lunch(self):
+        self.put("Chi12Jul2026.csv", station(rows=14))
+        self.run_it()
+        made = self.out / "Chi12Jul2026.csv.normalized.json"
+        lunch = made.read_bytes()
+        self.put("Chi12Jul2026 (1).csv", station(rows=30))            # beside the first one, as a browser saves it
+        self.assertEqual(self.run_it()[1:], (["Chi12Jul2026.csv (fuller than before)"], []))
+        self.assertEqual([s["git_blob_sha1"] for s in json.loads(self.own.read_text())["sources"]], [weather.git_hash(station(rows=30))])
+        self.assertEqual(len(json.loads(made.read_text())["rows"]), 30)
+        self.assertNotEqual(made.read_bytes(), lunch)                 # so the races of that day are due
+        fuller = made.read_bytes()
+        self.assertEqual(self.run_it()[1:], ([], []))                 # the first one is still there, and no trouble
+        (self.drop / "Chi12Jul2026 (1).csv").unlink()
+        self.assertEqual(self.run_it()[1:], ([], []))
+        self.assertEqual(made.read_bytes(), fuller)
+
+    def test_a_fuller_file_with_another_reading_is_refused(self):
+        self.put("Chi12Jul2026.csv", station(rows=14))
+        self.run_it()
+        made = self.out / "Chi12Jul2026.csv.normalized.json"
+        lunch, listed = made.read_bytes(), self.own.read_bytes()
+        changed = station(rows=30).replace(b"12:05,11,", b"12:05,12,")
+        late = station(rows=30).replace(b"12/07/2026,12:05,11,201,14,\n", b"")
+        for name, raw in (("a changed reading", changed), ("a reading gone", late), ("no longer", station(rows=14) + b"\n")):
+            with self.subTest(name):
+                self.assertNotEqual(raw, station(rows=30))
+                self.put("Chi12Jul2026.csv", raw)
+                _, new, problems = self.run_it()
+                self.assertEqual((new, len(problems)), ([], 1))
+                self.assertIn("not the same as the copy already listed", problems[0])
+                self.assertEqual((made.read_bytes(), self.own.read_bytes()), (lunch, listed))
+        self.put("Chi12Jul2026.csv", station(rows=14))
+        self.put("Chi11Jul2026.csv", station("11/07/2026", rows=40))  # the checked list is the owner's: not even a fuller one
+        self.assertEqual(len(self.run_it()[2]), 1)
+
     def test_what_is_refused(self):
         good = station()
         for name, raw, why in (

@@ -13,6 +13,7 @@ from math import sqrt
 from pathlib import Path
 from statistics import median
 
+from .cohorts import left_out_line
 from .courseside import right_of
 from .debrief import BL
 from .gate import build_paths, digest, dot, norm, sub
@@ -113,7 +114,7 @@ def build(graph, cohorts, sides, boats, marks, places=None):
     for x in legs:
         seen[x["kind"]] = seen.get(x["kind"], 0) + 1
         x["name"] = f"{x['kind'].capitalize()} {seen[x['kind']]} (leg {x['leg']})"
-    return dict(race=graph["race"], subject=subject, others=others, sizes={g: len(cohorts[g]) for g in GROUPS}, legs=legs)
+    return dict(race=graph["race"], subject=subject, left_out=left_out_line(cohorts), others=others, sizes={g: len(cohorts[g]) for g in GROUPS}, legs=legs)
 
 
 def drawing(leg):
@@ -182,6 +183,8 @@ def render(page, hashes=None):
            f'<label>Leg<select id="leg">{options}</select></label><label>Leaders<select id="group">{groups}</select></label>'
            f'<p class="key"><b>Leaders</b>, <b>{escape(page["subject"])}</b>. Next mark at the top. The shaded strip is the middle. '
            'A break in a line is missing GPS. The dots are hotspots: where we gained (+) or lost (\u2212) most on their middle boat.</p>']
+    if page["left_out"]:
+        out.append(f'<p>{escape(page["left_out"])}</p>')
     for n, x in enumerate(legs):
         out.append(f'<section data-leg="{x["leg"]}"{" hidden" if n else ""}><h2>{escape(x["name"])}</h2>')
         for g in GROUPS:

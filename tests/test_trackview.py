@@ -18,7 +18,7 @@ class TrackviewTest(unittest.TestCase):
 
     def test_a_race_the_boat_missed_has_no_legs_and_does_not_stop_the_rest(self):
         files = dict(pieces=dict(race="Race 9", pieces=[], leaders=["A"], boat_legs=[], legs=[dict(leg=1, kind="beat", name="Beat 1")]),
-                     maneuvers=dict(leg_references=[]), legs=dict(nodes=[]), courseside=dict(boat_legs=[]), gybes=dict(boat_legs=[]))
+                     maneuvers=dict(leg_references=[]), legs=dict(nodes=[]), courseside=dict(boat_legs=[]), gybes=dict(boat_legs=[]), cohorts=dict(subject="US"))
         with mock.patch.object(trackview.index, "read", lambda folder, name: files[name]), mock.patch.object(trackview.index, "paths_of", lambda *a: ({}, {})):
             self.assertEqual(trackview.build("x", "y", "z", "US"), dict(boat="US", race="Race 9", legs=[]))
 

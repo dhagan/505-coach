@@ -93,6 +93,53 @@ class NewRegattaTest(unittest.TestCase):
         self.assertIn("New:      none", said)
 
 
+    def test_a_damaged_boat_is_left_out_until_a_good_copy_arrives(self):
+        made_up.write(self.tracks, (3,))
+        fleet = self.tracks / "race3-fleet"
+        rows, _ = race.make_manifest(fleet)
+        with (fleet / "manifest.csv").open("w", newline="") as f:
+            made = csv.DictWriter(f, list(rows[0]))
+            made.writeheader()
+            made.writerows(rows)
+        with (self.tracks / "standings.csv").open("w", newline="") as f:
+            csv.writer(f).writerows([("overall_rank", "sail"), *enumerate(made_up.BOATS, 1)])
+        self.settings(GATE_BOAT="Start - 2", STANDINGS=self.tracks / "standings.csv")
+        track = fleet / "AUS-11.kml.gz"
+        good = track.read_bytes()
+        track.write_bytes(good[:len(good) // 2])
+        built = self.out / "races" / "nowhere-2031-race-3"
+        read = lambda name: json.loads((built / f"{name}.json").read_text(encoding="utf-8"))
+
+        code, said = self.night()
+        self.assertEqual(code, 0, said + self.log("race-3"))
+        self.assertIn("Race 3:   PART MISSING, left out, damaged or not the file that was downloaded: AUS-11.kml.gz", said)
+        self.assertIn("every answer traces back", said)
+        name = "Left out, no good track: AUS 11."
+        line = f"{name} Not in any comparison or GPS place."
+        self.assertIn(line, self.page())
+        self.assertIn(name, self.page("-winners"))
+        self.assertIn(name, self.page("-tracks"))
+        self.assertIn(line, (built / "debrief.html").read_text(encoding="utf-8"))
+        self.assertIn("none for AUS 11", (built / "debrief.html").read_text(encoding="utf-8"))
+        self.assertIn(line, (built / "tracks.html").read_text(encoding="utf-8"))
+        self.assertIn("(left out, no good track: AUS 11)", (built / "results.html").read_text(encoding="utf-8"))
+        for name in ("fleet_inventory", "legs", "pieces", "places"):
+            self.assertNotIn("AUS 11", json.dumps(read(name)), name)
+
+        code, said = self.night()                                               # still damaged, so nothing to build
+        self.assertEqual((code, "built again" in said, "pass 1" in said), (0, False, False), said)
+
+        track.write_bytes(good)
+        code, said = self.night()
+        self.assertEqual(code, 0, said)
+        self.assertIn("Race 3:   its tracks have changed, so it is built again", said)
+        self.assertNotIn("PART MISSING", said)
+        self.assertNotIn("Left out", self.page())
+        self.assertIn("AUS 11", [t["sail"] for t in read("fleet_inventory")["tracks"]])
+        self.assertNotIn("left_out", read("cohorts"))
+        self.assertNotIn("built again", self.night()[1])
+
+
 class PartsTest(unittest.TestCase):
     def test_race_numbers_as_tractrac_has_written_them(self):
         names = {"Race 10": "10", "Race 3 (Worlds)": "3", "Worlds Race 9": "9", "Day 2 Race 5": "5", "Medal": "Medal"}

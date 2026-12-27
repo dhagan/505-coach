@@ -23,10 +23,11 @@ import time
 import webbrowser
 import zlib
 
-from . import cohorts, conditions, debrief, habits, overlay, races, target_card, targets, windcheck
+from . import cohorts, conditions, debrief, habits, overlay, races, settings, target_card, targets, windcheck
+from .config import resolve
 from .course_context import name_start_marks
 from .environment import race_day
-from .fleet_inventory import MANIFEST_FIELDS, make_manifest
+from .fleet_inventory import MANIFEST_FIELDS, SAIL, make_manifest, sail_of
 from .gate import digest
 from .pipeline import CURRENT, ROOT, document, execute, inspect, output_path, race_stages, run, text
 
@@ -78,20 +79,25 @@ def slug(value):
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
 
 
-def read_tracks(tracks):
+def track_files(tracks):
     tracks = Path(tracks)
     if not tracks.is_dir():
         raise Stop(f"There is no folder at {tracks}")
     files = sorted(tracks.glob("*.kml.gz"))
     if not files:
         raise Stop(f"No boat tracks in {tracks}\nEach boat needs a file such as USA-9252.kml.gz")
+    return files
+
+
+def one_title(files):
+    """The race that every one of these tracks says it is from."""
     titles = Counter(filter(None, map(track_title, files)))
     if not titles:
         raise Stop("None of the tracks could be read. They may be damaged or not fully downloaded.")
     if len(titles) > 1:
         raise Stop("The folder mixes tracks from different races:\n" +
                    "\n".join(f"  {n} tracks: {t}" for t, n in titles.most_common()))
-    return files, next(iter(titles))
+    return next(iter(titles))
 
 
 def read_course(path):
@@ -111,21 +117,20 @@ def read_course(path):
         raise Stop(f"The {exc}. Use the original file.") from None
 
 
-def damaged(tracks, rows):
-    """The boats whose track cannot be read, or is not the one that was downloaded."""
-    out = []
-    for r in rows:
-        try:
-            whole = hashlib.sha256(gzip.decompress((Path(tracks) / r["source_kml_gz"]).read_bytes())).hexdigest() == r["source_sha256"].lower()
-        except (OSError, EOFError, zlib.error):
-            whole = False
-        if not whole:
-            out.append(r["source_kml_gz"])
-    return out
+def good_track(tracks, row):
+    """Can the whole track be read, and is it the one that was downloaded?"""
+    try:
+        content = gzip.decompress((Path(tracks) / row["source_kml_gz"]).read_bytes())
+    except (OSError, EOFError, zlib.error):
+        return False
+    return hashlib.sha256(content).hexdigest() == row["source_sha256"].lower()
 
 
 def read_manifest(tracks, files):
-    """(rows, file bytes if unchanged, plain notes). Boats whose file is absent are left out by name, not failed."""
+    """(rows, file bytes if unchanged, plain notes, sails with no file, sails with a damaged one).
+
+    The rows are only the boats with a good track. The others are left out by name, and nothing of a damaged file is used.
+    """
     path, notes = Path(tracks) / "manifest.csv", []
     if not path.is_file():
         rows, skipped = make_manifest(tracks)
@@ -134,7 +139,7 @@ def read_manifest(tracks, files):
             notes.append("Left out, not a readable boat track: " + ", ".join(skipped))
         if not rows:
             raise Stop("None of the tracks could be read.")
-        return rows, None, notes
+        return rows, None, notes, [], [s for s in map(sail_of, skipped) if SAIL.fullmatch(s)]
     with path.open(encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         if not MANIFEST_FIELDS.issubset(reader.fieldnames or ()):
@@ -146,9 +151,29 @@ def read_manifest(tracks, files):
         notes.append("Left out, listed but the file is missing: " + ", ".join(sorted(listed - here)))
     if here - listed:
         notes.append("Left out, not listed in manifest.csv: " + ", ".join(sorted(here - listed)))
+    absent = [r["sail"] for r in rows if r["source_kml_gz"] not in here]
+    bad = [r for r in rows if r["source_kml_gz"] in here and not good_track(tracks, r)]
+    if bad:
+        notes.append("Left out, damaged or not the file that was downloaded: " + ", ".join(sorted(r["source_kml_gz"] for r in bad)))
     # Copied as it is when complete, so its hash still identifies the original list.
-    whole = path.read_bytes().replace(b"\r\n", b"\n") if listed <= here else None
-    return [r for r in rows if r["source_kml_gz"] in here], whole, notes
+    whole = None if absent or bad else path.read_bytes().replace(b"\r\n", b"\n")
+    return [r for r in rows if r["source_kml_gz"] in here and r not in bad], whole, notes, absent, [r["sail"] for r in bad]
+
+
+def check_damaged(bad, good, needed):
+    """Stop when a damaged track is one the race cannot do without, or when too many are damaged to compare fairly.
+
+    Any damaged boat may have been a leader. Even if all of them were, enough real leaders must be left to compare with,
+    by the two limits in config/coach.conf. The same number of boats other than ours must be left in a small fleet.
+    """
+    again = "Get this race's tracks again."
+    for sail, who in needed.items():
+        if sail in bad:
+            raise Stop(f"The track of {who}, {sail}, is damaged or not the file that was downloaded. {again}")
+    limits = settings.read()
+    most = min(limits["LEADERS"] - limits["FEWEST_LEADERS"], len(bad) + good - 1 - limits["FEWEST_LEADERS"])
+    if len(bad) > max(most, 0):
+        raise Stop(f"Too many tracks are damaged for a fair comparison: {len(bad)} of {len(bad) + good} ({', '.join(sorted(bad))}). {again}")
 
 
 def read_standings(path):
@@ -161,12 +186,14 @@ def read_standings(path):
                    "and sails written as USA 9252.") from None
 
 
-def prepare(tracks, course, root=ROOT, folder=None, gate_boat=None, standings=None):
+def prepare(tracks, course, root=ROOT, folder=None, gate_boat=None, standings=None, boat=None):
     """Check the files belong together and copy the small ones. Returns the race's description.
 
-    `folder` is where the race is built; the last three are for a regatta that config/races.json does not list.
+    `folder` is where the race is built; the last four are for a regatta that config/races.json does not list.
     """
-    files, title = read_tracks(tracks)
+    files = track_files(tracks)
+    rows, whole, notes, absent, bad = read_manifest(tracks, files)
+    title = one_title([p for p in files if sail_of(p.name) not in bad])
     match = TITLE.fullmatch(title)
     event_name, race_name = match.groups() if match else (title, title)
     raw = race = event = None
@@ -184,9 +211,11 @@ def prepare(tracks, course, root=ROOT, folder=None, gate_boat=None, standings=No
     if event is None:                           # same event, so its standings still apply
         event = next((e for e in races.read_registry() if e["event"] == event_name), None)
         race = next((r for r in event["races"] if r["race"] == race_name), None) if event else None
-    rows, whole, notes = read_manifest(tracks, files)
-    if bad := damaged(tracks, rows):
-        raise Stop("Damaged, or not the file that was downloaded: " + ", ".join(sorted(bad)) + ". Get this race's tracks again.")
+    results = event["results"] if event else None
+    if bad:
+        ours = boat or resolve()[0]["subject_sail"]
+        tracked_as = cohorts.read_aliases(Path(root) / results["aliases"]).get(ours, ours) if results and results["aliases"] else ours
+        check_damaged(bad, len(rows), {gate_boat: "the gate boat", ours: "our own boat", tracked_as: "our own boat"})
     race_id = Path(folder).name if folder else race["id"] if race else slug(f"{event_name} {race_name}")
     if not race_id:
         raise Stop("The tracks do not name their race.")
@@ -195,7 +224,6 @@ def prepare(tracks, course, root=ROOT, folder=None, gate_boat=None, standings=No
         there = json.loads((folder / "race.json").read_text(encoding="utf-8"))
         if (there["event"], there["race"]) != (event_name, race_name):
             raise Stop(f"{folder} already holds {there['event']}, {there['race']}. Give this regatta its own REGATTA and OUT in its settings.")
-    results = event["results"] if event else None
     listed = read_standings(standings) if standings else None
     inputs = folder / "inputs"
     if inputs.exists():
@@ -223,7 +251,7 @@ def prepare(tracks, course, root=ROOT, folder=None, gate_boat=None, standings=No
     return dict(id=race_id, event=event_name, race=race_name, title=title, folder=folder, tracks=Path(tracks).resolve(),
                 results=results, score_column=race["score_column"] if race and not listed else None,
                 has_course=bool(raw), pinned=bool(raw and races.find(meta["raceId"])[1]), notes=notes,
-                boats=len(rows), track_bytes=sum(p.stat().st_size for p in files))
+                boats=len(rows), left_out=sorted(absent + bad), track_bytes=sum(p.stat().st_size for p in files))
 
 
 def explain(stage):
@@ -410,7 +438,7 @@ def debrief_extras(race, ready, weather, across=None):
 def build(tracks, course=None, root=ROOT, say=print, environment=None, boat=None, **regatta):
     """Run everything that is possible for one race and record what happened. `boat` is ours, when not the usual one."""
     clock, started = time.perf_counter(), datetime.now(timezone.utc)
-    race = prepare(tracks, course, root, **regatta)
+    race = prepare(tracks, course, root, boat=boat, **regatta)
     folder = race["folder"]
     prepared = time.perf_counter() - clock
     for name in ("results.html", "race.json", "debrief.html", "debrief.json", "evidence.json"):  # an older page must not pass for this run's
@@ -419,7 +447,7 @@ def build(tracks, course=None, root=ROOT, say=print, environment=None, boat=None
     bases = dict(repo=root, inputs=folder / "inputs", fleet=race["tracks"])
 
     def attempt(finish_order, only=None):
-        stages = race_stages(race["title"], race["results"], race["score_column"], finish_order, subject=boat)
+        stages = race_stages(race["title"], race["results"], race["score_column"], finish_order, subject=boat, left_out=race["left_out"])
         names = [s.name for s in stages if s.name not in LEFT_OUT and
                  (race["has_course"] or s.name in ("fleet_inventory", "cohorts", "replay"))]
         titles = {s.name: s.title for s in stages}

@@ -289,9 +289,37 @@ class PrepareTest(RaceCase):
             w.writeheader()
             w.writerows(rows)
         self.assertEqual(race.prepare(self.tracks, None, self.base / "out", folder=self.base / "my-race-12")["folder"].name, "my-race-12")
-        whole = (self.tracks / "GER-2.kml.gz").read_bytes()
-        (self.tracks / "GER-2.kml.gz").write_bytes(whole[:len(whole) // 2])
-        self.assertIn("GER-2.kml.gz. Get", self.stop(self.tracks, None))
+        good = (self.tracks / "GER-2.kml.gz").read_bytes()
+        other = gzip.compress(gzip.decompress((self.tracks / "GBR-3.kml.gz").read_bytes()).replace(b"Race 12", b"Race 13"))
+        for name, raw in (("cut off", good[:len(good) // 2]), ("not a track", b"broken"), ("empty", b""), ("another race's", other)):
+            with self.subTest(name):
+                (self.tracks / "GER-2.kml.gz").write_bytes(raw)
+                made = race.prepare(self.tracks, None, self.base / "out")
+                self.assertEqual((made["boats"], made["left_out"]), (4, ["GER 2"]))
+                self.assertIn("Left out, damaged or not the file that was downloaded: GER-2.kml.gz", made["notes"])
+                self.assertNotIn("GER", (made["folder"] / "inputs" / "manifest.csv").read_text())
+        (self.tracks / "GER-2.kml.gz").write_bytes(good)
+        self.assertEqual(race.prepare(self.tracks, None, self.base / "out")["left_out"], [])
+
+    def test_the_race_stops_without_our_boat_the_gate_boat_or_enough_others(self):
+        with self.assertRaisesRegex(race.Stop, "our own boat, USA 9252, is damaged"):
+            (self.tracks / "USA-9252.kml.gz").write_bytes(b"broken")
+            race.prepare(self.tracks, None, self.base / "out")
+        self.assertEqual(race.prepare(self.tracks, None, self.base / "out", boat="GER 2")["left_out"], ["USA 9252"])
+        with self.assertRaisesRegex(race.Stop, "the gate boat, USA 9252, is damaged"):
+            race.prepare(self.tracks, None, self.base / "out", boat="GER 2", gate_boat="USA 9252")
+        (self.tracks / "GBR-3.kml.gz").write_bytes(b"broken")
+        with self.assertRaisesRegex(race.Stop, "Too many tracks are damaged for a fair comparison: 2 of 5 .GBR 3, USA 9252."):
+            race.prepare(self.tracks, None, self.base / "out", boat="GER 2")
+
+    def test_how_many_may_be_damaged(self):
+        bad = [f"GER {n}" for n in range(1, 9)]
+        race.check_damaged(bad[:7], 80, {})                      # ten leaders, and three of them needed
+        with self.assertRaisesRegex(race.Stop, "8 of 88"):
+            race.check_damaged(bad, 80, {})
+        race.check_damaged(bad[:1], 4, {})                       # a small fleet needs us and three others
+        with self.assertRaisesRegex(race.Stop, "1 of 4"):
+            race.check_damaged(bad[:1], 3, {})
 
     def test_unreadable_track_is_named_when_there_is_no_manifest(self):
         (self.tracks / "GBR-7.kml.gz").write_bytes(b"broken")
@@ -379,6 +407,15 @@ class ConfigurationTest(unittest.TestCase):
             paths[3].write_text("MapItem: Finish  (3/4)\n505\n")
             with self.assertRaises(ValueError):
                 split_check.course_tables(graph, paths)
+
+
+class LeftOutTest(unittest.TestCase):
+    def test_the_line_names_the_boat_as_published_and_its_place(self):
+        results = [dict(sail="SUI 2", race_rank=3), dict(sail="USA 1", race_rank=1)]
+        rows = cohorts.left_out_rows(["CHE 2", "GBR 3"], results, {"SUI 2": "CHE 2"})
+        self.assertEqual(cohorts.left_out_line(dict(left_out=rows)),
+                         "Left out, no good track: SUI 2 (place 3), GBR 3. Not in any comparison or GPS place.")
+        self.assertEqual(cohorts.left_out_line({}), "")
 
 
 class UnpublishedTest(unittest.TestCase):

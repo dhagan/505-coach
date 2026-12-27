@@ -20,6 +20,7 @@ import re
 from statistics import mean, median
 
 from . import courseside, debrief, habits, index, ledger, questions, settings
+from .cohorts import left_out_line
 from .debrief_rules.advice import LINES
 from .debrief_rules.result import CONFIG
 from .gate import dot, norm, sub
@@ -483,6 +484,14 @@ def no_race(race):
             f'<p class="lead">No debrief for this race. {"The GPS shows no mark roundings or finish for you" if race.tracked else "There is no track for you"}.</p></section>')
 
 
+def left_out(race):
+    """The boats with no good track, in one line, and what that does to the top ten."""
+    c = race.data["cohorts"]
+    moved = any((m["race_rank"] or 999) <= TOP for m in c.get("left_out", []))
+    line = left_out_line(c, ", so the next boat moves up" if moved else "")
+    return f"<p>{escape(line)}</p>" if line else ""
+
+
 def headline(race):
     big = [l for l in race.legs if l["total"] is not None and l["kind"] != "reach"]
     if not big:
@@ -527,7 +536,7 @@ def conditions_words(race):
 
 
 def summary(race):
-    out = [f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: {escape(finished(race))}</h1><p class="lead">{headline(race)}</p>']
+    out = [f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: {escape(finished(race))}</h1><p class="lead">{headline(race)}</p>{left_out(race)}']
     b = race.begin()
     if race.pathfinder:
         out.append("<p><b>Start:</b> you were the pathfinder, so there is no start to judge.</p>")
