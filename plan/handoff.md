@@ -15,7 +15,7 @@ As of 28 December 2026, on `debrief-build/claude`. This page holds only what is 
 | Nightly run, `sh run.sh -N` | Built. Downloads have met only made-up data. A new day's wind file is dropped in the weather folder, checked and used |
 | Another regatta | Built: `config/new-regatta.conf`. Tried only on a made-up one. Gate starts only |
 
-`main` on GitHub is at `3599f83`. It has the full debrief and the first short report. Everything after it is only on `debrief-build/claude`.
+`main` on GitHub has all of this. The owner said yes to the merge on 28 December, and both branches were at `a54a91d`.
 
 ## How to run
 
@@ -48,7 +48,6 @@ Every requirement, one by one: [traceability](traceability.md). Every task: [tas
    Small choices are listed in `artifacts/2026-12-28/README.md`.
 3. One leader group or two: the short report uses the top ten, the full debrief the top 15.
 4. Try `sh run.sh fetch` on his own computer.
-5. Say when to merge into `main`.
 
 **Next step:** go on with Race 1 with the owner, from Run 1 and Beat 2.
 

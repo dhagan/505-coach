@@ -1,6 +1,6 @@
 # Status
 
-As of 28 December 2026, on the build branch.
+As of 28 December 2026. All of it is merged into `main`.
 
 **In short:** the code is finished except for trying it for real. What is left needs you.
 
@@ -8,6 +8,7 @@ As of 28 December 2026, on the build branch.
 
 - All ten Hayling races, run from start to finish. Every full debrief answer traces back to its GPS points.
 - The [short report](USA%209252%20Hayling%20short%20report.pdf): three pages a race, with the write-up cut to one page.
+- The same report for the other eight American boats, in [US team](US%20team).
 - Mark roundings: how you rounded against how the top ten rounded the same mark.
 - An independent check of the report numbers. The numbers held; some wrong words were fixed.
 - The nightly run, alone. A practice night with two new races took 8 min 33 s, without the download.
@@ -24,8 +25,7 @@ As of 28 December 2026, on the build branch.
 
 1. Go over Race 1. Is the three-page shape right?
 2. Try `sh run.sh fetch` on your computer.
-3. Say when to merge into `main`.
-4. Small choices, below.
+3. Small choices, below.
 
 ## Small choices
 

@@ -429,3 +429,9 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Merge fix: the nightly run had lost its second pass; a test caught it.
 - All ten Hayling races rebuilt with two passes on the combined code. All pass the check. Race 1's pages match what the owner has word for word. 591 tests, OK.
 - Not tested: TracTrac, wind downloads, Windows, a real second regatta.
+
+## 2026-12-28 (Tokyo) - Merged to main, American team reports, three workers
+- Owner approved the merge. `main` fast-forwarded to `a54a91d`; both GitHub checks passed.
+- French Nationals: owner parked them, tracks not downloaded. Nothing about them is in this repository.
+- Remade the short report for the other eight American boats in the three-page shape. In `artifacts/2026-12-28/US team`.
+- Started, each on its own branch and copy: missed tacks and gybes (`work/turns`), tracks and report on one speed and angle method (`work/tracks`), a damaged track leaves out one boat and a fuller wind file is accepted (`work/damaged`).
