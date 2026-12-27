@@ -6,22 +6,38 @@ time at each point), so the pieces add up exactly to the change in the gap betwe
 
 On the first leg boats leave a gate at different times. A leader who had not started yet is stood in for by the
 gate boat, which climbs the course as it opens the gate; so the start is its own number, before the first piece.
+
+How we sailed beside the leaders, faster or slower and higher or lower, is `matched` and `pooled`. The short report
+and the phone tracks both take it from there.
 """
 from collections import defaultdict
-from math import atan2, cos, degrees, radians, sin
+from math import cos, fsum, radians, sin
 from statistics import median
 
+from . import settings
 from .gate import SEC, norm, sub
 from .lengths import BL
 from .places import passages
 
 GATE_BOAT = "PIN"
-LEAST_OVERLAP_S, LEAST_SPEED, LEAST_ANGLE = 20, .1, 2.0
+PEERS = settings.read()["FEWEST_LEADERS"]      # leaders on the same leg, tack and minute before we compare
+WIDE = 15.0               # degrees between us and the leaders before a minute is left out
+
+
+def finishes(cohorts):
+    """{sail: place in the race}, by GPS where none is published. 999 is a boat with neither."""
+    return {m["tracker_sail"]: m.get("race_rank") or m.get("gps_finish") or 999 for m in [*cohorts["results"], *cohorts["race"]] if m.get("tracker_sail")}
 
 
 def leaders_of(cohorts):
-    rank = lambda m: m.get("race_rank") or m.get("gps_finish") or 999
-    return [m["tracker_sail"] for m in sorted((m for m in cohorts["race"] if m.get("tracker_sail")), key=lambda m: (rank(m), m["tracker_sail"]))]
+    """The race's leading boats in finishing order."""
+    place = finishes(cohorts)
+    return sorted((m["tracker_sail"] for m in cohorts["race"] if m.get("tracker_sail")), key=lambda s: (place[s], s))
+
+
+def others_in_top(cohorts, me, many):
+    """The boats that finished in the race's top `many`, without this one."""
+    return [s for s in leaders_of(cohorts) if s != me][:many - (finishes(cohorts).get(me, 999) <= many)]
 
 
 def top(cohorts, many):
@@ -47,46 +63,42 @@ def ladder(ref, ends):
     return along, along(begin), along(finish)
 
 
-def motion(path, a, b, axis):
-    """(speed over the ground, degrees off the leg's axis) between two moments, or None."""
-    knots = [a, *path.knots(a, b), b]
-    if not all(path.covers(x, y) for x, y in zip(knots, knots[1:])):
-        return None
-    spots = [path.at(t)[0] for t in knots]
-    far = sub(spots[-1], spots[0])
-    if norm(far) == 0:
-        return None
-    off = (degrees(atan2(*far)) - axis + 180) % 360 - 180
-    return sum(norm(sub(q, p)) for p, q in zip(spots, spots[1:])) / ((b - a) / SEC), abs(off)
+def matched(blocks, me, leaders, leg, a=None, b=None):
+    """Our clear minutes on a leg with enough leaders on the same tack in the same minute, each against their middle.
+
+    `blocks` are the straight-line minutes from `straightline`. With `a` and `b`, only minutes wholly between them count.
+    """
+    slots, mine = defaultdict(list), []
+    for r in blocks:
+        if r["leg"] != leg:
+            continue
+        if r["sail"] == me:
+            mine.append(r)
+        elif r["sail"] in leaders:
+            slots[r["slot"], r["side"]].append(r)
+    out = []
+    for r in mine:
+        them = slots[r["slot"], r["side"]]
+        if len(them) >= PEERS and (a is None or r["start_us"] >= a) and (b is None or r["end_us"] <= b):
+            them = {x: median(t[x] for t in them) for x in ("speed_mps", "angle_deg", "progress_mps")}
+            fast, wide = r["speed_mps"] - them["speed_mps"], r["angle_deg"] - them["angle_deg"]
+            gain = r["progress_mps"] - them["progress_mps"]
+            by_speed = fast * abs(cos(radians((r["angle_deg"] + them["angle_deg"]) / 2)))
+            if abs(wide) > WIDE:
+                continue                 # that far apart they were not doing the same thing
+            out.append(dict(side=r["side"], s=r["seconds"], fast=fast, wide=wide, gain=gain, made=r["progress_mps"], by_speed=by_speed, by_angle=gain - by_speed))
+    return out
 
 
-def like_for_like(piece, theirs, boats, axis, least):
-    """Our speed and angle against the leaders on the same side in the same minutes."""
-    fast, wide = [], []
-    for sail, pieces in theirs.items():
-        for p in pieces:
-            a, b = max(p["start_us"], piece["start_us"]), min(p["end_us"], piece["end_us"])
-            if p["side"] != piece["side"] or b - a < LEAST_OVERLAP_S * SEC:
-                continue
-            us, them = motion(boats[piece["sail"]], a, b, axis), motion(boats[sail], a, b, axis)
-            if us and them:
-                fast.append((us[0] - them[0], sail)), wide.append(us[1] - them[1])
-    if len({s for _, s in fast}) < least:
-        return None
-    return dict(boats=len({s for _, s in fast}), speed_mps=median(v for v, _ in fast), angle_deg=median(wide))
+def pooled(rows):
+    """One speed and angle difference from matched minutes, or None with none to go on."""
+    s = fsum(r["s"] for r in rows)
+    w = lambda x: fsum(r[x] * r["s"] for r in rows)
+    return dict(minutes=s / 60, kn=w("fast") / s * 1.94384, deg=w("wide") / s, bl=w("gain") / BL, vmg=w("made") / s * 1.94384, theirs=w("made") / s * 1.94384 - w("gain") / s * 1.94384,
+                speed_bl=w("by_speed") / BL, angle_bl=w("by_angle") / BL) if s else None
 
 
-def code(like, sailing):
-    """HF is higher and faster, LS lower and slower; downwind D is deeper. A level part is left out."""
-    if not like:
-        return ""
-    angle, speed = like["angle_deg"], like["speed_mps"]
-    # The axis points upwind on a beat and downwind on a run, so a narrow angle is high on one and deep on the other.
-    way = ("H" if angle < 0 else "L") if sailing == "beat" else ("D" if angle < 0 else "H")
-    return (way if abs(angle) >= LEAST_ANGLE else "") + (("F" if speed > 0 else "S") if abs(speed) >= LEAST_SPEED else "")
-
-
-def compare(chain, refs, rivals, boats, marks, cfg, sailed=True):
+def compare(chain, refs, rivals, boats, marks, cfg):
     """`rivals(sail, {sail: when it began the leg})` names the boats to compare one boat with on one leg."""
     kept = defaultdict(list)
     for p in chain["pieces"]:
@@ -145,14 +157,12 @@ def compare(chain, refs, rivals, boats, marks, cfg, sailed=True):
             typical = [median(t[i] for t in times.values()) for i in range(len(mine))]
             pace = (high - first) / ((end - begin) / SEC) / BL
             behind = [(t - m) / SEC * pace for t, m in zip(typical, mine)]
-            theirs = {s: [p for p in kept[leg, s] if p["kind"] == "straight" and p["side"]] for s in times}
             for i, p in enumerate(pieces):
                 each = [((t[i + 1] - t[i]) - (mine[i + 1] - mine[i])) for t in times.values()]
                 bl = behind[i + 1] - behind[i]
-                like = like_for_like(p, theirs, boats, refs[leg]["axis_deg"], cfg["minimum_group"]) if sailed and p["side"] else None
                 out.append(dict(id=p["id"], bl=bl, agree=sum((v > 0) == (bl > 0) for v in each) / len(each), leaders=len(times),
                                 covered_m=(levels[i + 1] if i + 1 < len(levels) else high) - levels[i],
-                                left_m=high - (levels[i + 1] if i + 1 < len(levels) else high), like=like, code=code(like, p["sailing"])))
+                                left_m=high - (levels[i + 1] if i + 1 < len(levels) else high)))
             row.update(status="measured", start_bl=behind[0] if leg == 1 else None, pieces_bl=behind[-1] - behind[0], total_bl=behind[-1] - (behind[0] if leg > 1 else 0),
                        leaders=sorted(times))
     return legs, out

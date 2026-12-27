@@ -56,8 +56,8 @@ class GainsTest(unittest.TestCase):
             cuts = [0, round(ends[s] * SEC * .4), round(ends[s] * SEC)]
             if s != "US":
                 cuts = [cuts[0], cuts[2]]
-            pieces += [dict(id=f"{s}/{a}", sail=s, leg=leg, kind="straight", side="port", start_us=a, end_us=b, sailing="beat") for a, b in zip(cuts, cuts[1:])]
-        cohorts = dict(race=[dict(tracker_sail=s, race_rank=i + 1) for i, s in enumerate("ABC")])
+            pieces += [dict(id=f"{s}/{a}", sail=s, leg=leg, kind="straight", side="port", start_us=a, end_us=b) for a, b in zip(cuts, cuts[1:])]
+        cohorts = dict(results=[], race=[dict(tracker_sail=s, race_rank=i + 1) for i, s in enumerate("ABC")])
         return gains.compare(dict(pieces=pieces), {leg: dict(turn_label="tack", axis_deg=0.0)}, gains.top(cohorts, 10), boats, marks or {},
                              dict(minimum_group=3))
 
@@ -75,13 +75,6 @@ class GainsTest(unittest.TestCase):
         us = next(l for l in legs if l["sail"] == "US")
         self.assertAlmostEqual(us["start_bl"], 0)
         self.assertAlmostEqual(us["total_bl"], 0, places=3)
-
-    def test_codes(self):
-        self.assertEqual(gains.code(dict(angle_deg=-3, speed_mps=.2), "beat"), "HF")
-        self.assertEqual(gains.code(dict(angle_deg=3, speed_mps=-.2), "beat"), "LS")
-        self.assertEqual(gains.code(dict(angle_deg=-3, speed_mps=.2), "run"), "DF")
-        self.assertEqual(gains.code(dict(angle_deg=1, speed_mps=.05), "run"), "")
-        self.assertEqual(gains.code(None, "beat"), "")
 
 
 if __name__ == "__main__":

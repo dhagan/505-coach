@@ -14,14 +14,15 @@ import argparse
 from collections import defaultdict
 from html import escape
 import json
-from math import cos, fsum, radians
+from math import fsum
 from pathlib import Path
 import re
 from statistics import mean, median
 
-from . import courseside, debrief, habits, index, ledger, questions, settings
+from . import courseside, debrief, gains, habits, index, ledger, questions, settings
 from .debrief_rules.advice import LINES
 from .debrief_rules.result import CONFIG
+from .gains import PEERS
 from .gate import dot, norm, sub
 from .gybes import middle
 from .lengths import BL, rate
@@ -33,8 +34,6 @@ SET = settings.read()     # config/coach.conf
 TOP = SET["LEADERS"]                  # leaders are the race's top ten; those also top ten in the regatta are starred
 NEAR = SET["START_NEIGHBORS"]                 # the start is judged against the ten boats that started closest to us in time
 GOOD_START = SET["LATE_START"]     # lengths behind the PIN. The owner calls 2.6 good
-PEERS = SET["FEWEST_LEADERS"]                 # leaders on the same leg, tack and minute before we compare
-WIDE = 15.0               # degrees between us and the leaders before a minute is left out
 SIDE_M = SET["MIDDLE"]             # metres off the middle line before a side is named
 LONG = .55                # share of the leg on one tack before it is called the long one, and of the first half before it came first
 HOT = SET["SMALLEST_HOTSPOT"]          # lengths
@@ -88,11 +87,9 @@ class Race:
         self.d = {n: json.loads((self.folder / f"{n}.json").read_text(encoding="utf-8")) for n in FILES}
         d, c = self.d, self.d["cohorts"]
         self.me, self.name = boat or c["subject"], d["places"]["race"]
-        rank = lambda m: m.get("race_rank") or m.get("gps_finish") or 999
-        self.finish = {m["tracker_sail"]: rank(m) for m in [*c["results"], *c["race"]] if m.get("tracker_sail")}
+        self.finish = gains.finishes(c)
         self.standing = {m["tracker_sail"]: m.get("overall_rank") for m in c["results"] if m.get("tracker_sail")}
-        order = sorted((m["tracker_sail"] for m in c["race"] if m.get("tracker_sail")), key=lambda s: (self.finish[s], s))
-        self.leaders = [s for s in order if s != self.me][:TOP - (self.finish.get(self.me, 999) <= TOP)]
+        self.leaders = gains.others_in_top(c, self.me, TOP)
         self.stars = [s for s in self.leaders if (self.standing.get(s) or 999) <= TOP]
         nodes = {n["id"]: n for n in d["legs"]["nodes"]}
         self.boat_id = {n["sail"]: n["id"] for n in nodes.values() if n["type"] == "boat"}
@@ -175,40 +172,14 @@ class Race:
         return row
 
     def matched(self, k, a=None, b=None):
-        """Our clear minutes with enough leaders on the same leg and tack in the same minute."""
-        slots, mine = defaultdict(list), []
-        for r in self.d["straightline"]["blocks"]:
-            if r["leg"] != k:
-                continue
-            if r["sail"] == self.me:
-                mine.append(r)
-            elif r["sail"] in self.leaders:
-                slots[r["slot"], r["side"]].append(r)
-        out = []
-        for r in mine:
-            them = slots[r["slot"], r["side"]]
-            if len(them) >= PEERS and (a is None or r["start_us"] >= a) and (b is None or r["end_us"] <= b):
-                them = {x: median(t[x] for t in them) for x in ("speed_mps", "angle_deg", "progress_mps")}
-                fast, wide = r["speed_mps"] - them["speed_mps"], r["angle_deg"] - them["angle_deg"]
-                gain = r["progress_mps"] - them["progress_mps"]
-                by_speed = fast * abs(cos(radians((r["angle_deg"] + them["angle_deg"]) / 2)))
-                if abs(wide) > WIDE:
-                    continue                 # that far apart they were not doing the same thing
-                out.append(dict(side=r["side"], s=r["seconds"], fast=fast, wide=wide, gain=gain, made=r["progress_mps"], by_speed=by_speed, by_angle=gain - by_speed))
-        return out
-
-    @staticmethod
-    def pooled(rows):
-        s = fsum(r["s"] for r in rows)
-        w = lambda x: fsum(r[x] * r["s"] for r in rows)
-        return dict(minutes=s / 60, kn=w("fast") / s * 1.94384, deg=w("wide") / s, bl=w("gain") / BL, vmg=w("made") / s * 1.94384, theirs=w("made") / s * 1.94384 - w("gain") / s * 1.94384,
-                    speed_bl=w("by_speed") / BL, angle_bl=w("by_angle") / BL) if s else None
+        """Our clear minutes on a leg next to the top ten, or only those between two moments."""
+        return gains.matched(self.d["straightline"]["blocks"], self.me, self.leaders, k, a, b)
 
     def sailing(self, k):
         rows = self.matched(k)
-        out = self.pooled(rows)
+        out = gains.pooled(rows)
         if out:
-            out["tacks"] = {side: self.pooled([r for r in rows if r["side"] == side]) for side in ("port", "starboard")}
+            out["tacks"] = {side: gains.pooled([r for r in rows if r["side"] == side]) for side in ("port", "starboard")}
         return out
 
     def turns(self, k):
@@ -324,7 +295,7 @@ class Race:
 
     def vmg(self, kind):
         """Our ground made good and the leaders', in the same minutes on the same tack. None with too little to compare."""
-        out = self.pooled([r for l in self.legs if l["kind"] == kind for r in self.matched(l["leg"])])
+        out = gains.pooled([r for l in self.legs if l["kind"] == kind for r in self.matched(l["leg"])])
         return out if out and out["minutes"] >= 2 else None
 
     def gate(self):
@@ -420,7 +391,7 @@ class Race:
                 if t["status"] == "overstood" and a <= (t["layline_us"] or 0) < b]
         if r["way"] < 0 and over:
             found.append((sum(t["extra_m"] for t in over) / BL, f"overstood by {sum(t['extra_m'] for t in over) / BL:.0f} BL"))
-        clear = self.pooled(self.matched(k, a, b))
+        clear = gains.pooled(self.matched(k, a, b))
         if clear and clear["bl"] * r["way"] >= SHOW:
             found.append((abs(clear["bl"]), f"{sailed(clear, beat)} ({signed(clear['bl'])} BL)"))
         for t in self.d["roundings"]["roundings"]:
