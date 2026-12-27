@@ -28,7 +28,7 @@ The measuring works. The product is too big, and it is weak on "why". I would ma
 ## What does not
 
 1. **Most of the loss is unexplained.** Beats and runs cost 836 BL over the event. The start, speed, angle, turns and marks explain 367. The other 469, or 56%, is "rest": side, wind, lanes and whatever we cannot measure.
-2. **"Why" is thin.** For 22 of 39 beats and runs we cannot say why the leaders went where they did. The nearest wind measurements are on shore.
+2. **"Why" is thin.** For 22 of 39 beats and runs we cannot say why the leaders went where they did. The nearest wind station, Chimet, is about a mile out to sea but not on the course.
 3. **The owner has not checked it.** No answer has been compared line by line with what the crew remembers.
 4. **The short report is not traced yet.** It uses the checked data, but its own sums have only basic tests and no links back to track points.
 5. **Two sets of rules.** Top 15 against top ten, and late at 2 BL against 3 BL. One race can get two answers.

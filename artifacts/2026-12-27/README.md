@@ -3,6 +3,7 @@
 - [REQUIREMENTS.md](REQUIREMENTS.md): what the owner asked for in the short report
 - [SIDES.md](SIDES.md): which side was favored, every race, leg by leg
 - [GRAPH.md](GRAPH.md): the event graph and index, what we need and what the tests showed
+- [Research findings (PDF)](Hayling%20research%20findings.pdf): judging a race from tracks alone; the text is section 14 of [research.md](../../plan/research.md)
 - [REVIEW.md](REVIEW.md): what we think we are building
 - [Short report (PDF)](USA%209252%20Hayling%20short%20report.pdf): two pages a race, then which side paid, then the regatta summary
 - [The same for Mike Holt and Carl Smit, USA 9266 (PDF)](USA%209266%20Mike%20Holt%20Hayling%20short%20report.pdf)

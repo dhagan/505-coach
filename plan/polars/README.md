@@ -45,7 +45,7 @@ Speeds and VMG are in knots, the average of port and starboard. The upwind angle
 
 - **18 knots is provisional.** It rests on Races 1 and 2 only, sailed on one day.
 - **The upwind curve is too flat** to find the best angle by itself, so the upwind trade-offs are not proven.
-- **Chimet is on shore**, so the wind on the course may have been a few knots different.
+- **Chimet is not on the course** (it is on a beacon about a mile out to sea), so the wind on the course may have been a few knots different.
 - **Little reaching data**, from about 60 to 125 degrees.
 - **Downwind figures through the water** are flagged as low confidence in the old handoff.
 - **Race 2** got a bigger port and starboard gap upwind after the tide correction, not a smaller one.

@@ -394,3 +394,12 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Corrected: runs were already measured looking downwind. The report's wording was unclear and is fixed.
 - Owner pointed out that boats ahead pull away. Tested and supported on beats, not on runs. Compared with the ten boats nearest us, most of our downwind loss goes away. See N42.
 - Checks: 550 tests, OK, 1 skipped, before the phone PDF was added; the affected tests run again after it.
+
+## 2026-12-27 (Tokyo) - Research: judging a race from tracks alone
+- Owner asked to add the coach's order and its numbers to the research, if they make sense. Checked first; added as section 14 of `research.md`, with a phone PDF in `artifacts/2026-12-27/`.
+- Left out: a published claim that first-beat progress matters ten times more than any other skill. The article's own numbers do not support it.
+- Softened: bad air is about 0.7 BL a minute, not 1.1, once crowding is allowed for; extra tacks are a question, not a fault.
+- New, answering the owner's question: windward mark approaches cost 66 BL over 18 beats in the last 20 BL, nearly all in six approaches in Races 7 to 10.
+- Corrected: Chimet is on a beacon about a mile out to sea, not on shore. Fixed in the report wording, the review and the polar notes. The PDFs already made and the saved polar card data still have the old words.
+- These numbers come from test scripts outside `run.sh`. Section 14.7 ideas are not approved and not built.
+- Checks: 13 tests that cover the report and the run script, OK. The full suite was not run.

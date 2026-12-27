@@ -1189,6 +1189,102 @@ Use this precedence for current planning, without overwriting historical artifac
 The research record is intentionally useful for future work: the next engineer/coach should read the December 25 question set, this history, the relevant primary handoff and source audit, then decide what evidence must be generated rather than repeating an assumption.
 
 
+## 14. December 27: judging a race from tracks alone
+
+Every number here comes from the ten built Hayling races. **They come from test scripts, not yet from `sh run.sh`**, so treat them as findings to rebuild in the tool, not as report results. BL is boat lengths of 5.05 m. "You" is USA 9252. "Top ten" is the regatta's top ten, except in 14.5, where it is the race's.
+
+### 14.1 The order to look at things
+
+No published fixed method for tracks alone was found. This order is our own, built from the tests below.
+
+1. Start, then first beat.
+2. Speed and progress against boats on the same side of the wind in the same minute.
+3. Is the difference speed or angle?
+4. Turns: how many, and what each one costs.
+5. Clean air.
+6. The approach to each mark.
+7. Which side paid, judged last.
+8. Pick one or two things that repeat.
+
+A track shows what happened, not why. It cannot show trim, heel, waves, what the crew saw or what they meant to do. The tool should find the moment and then ask.
+
+### 14.2 What repeats, and what comes and goes
+
+Each measure was split at random into two sets of races, 300 times, and the two halves compared across about 85 boats. 1 means a boat is the same every time; 0 means no pattern. The race's own middle was taken out first. "Link" is how closely it goes with finishing place (minus means more is better).
+
+| Measure | Repeats, whole fleet | Repeats, top 40 | Link with finish, whole fleet |
+|---|---:|---:|---:|
+| Progress in the same wind, beats | 0.89 | 0.50 | -0.88 |
+| Place at the first mark | 0.85 | 0.55 | 0.88 |
+| Speed, beats | 0.75 | 0.68 | -0.54 |
+| Speed, runs | 0.64 | 0.57 | -0.33 |
+| Loss in each tack | 0.60 | 0.54 | 0.26 |
+| Progress in the same wind, runs | 0.58 | 0.50 | -0.54 |
+| Distance behind the gate boat | 0.49 | 0.19 | 0.36 |
+| Tacks on the beats | 0.33 | 0.32 | 0.13 |
+| Loss in each gybe | 0.15 | 0.10 | 0.08 |
+| Loss at marks | 0.14 | 0.22 | 0.11 |
+| Being on the side that paid | 0.04 | -0.03 | -0.12 |
+
+- Progress on the beats and the first mark matter most. First-mark place fits published Olympic-class work: about 0.76 to 0.85 in the [Laser](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0322510) and 0.75 to 0.84 in the [RS:X](https://doi.org/10.3390/s26113312) (seen in search results, not read in full).
+- Being on the paying side did not carry from race to race. So one race's side is not a habit. This does not say that choosing a side is luck: it is one regatta, and the paying side is only known afterwards.
+- Gybe and mark losses are mostly noise in one race. Do not call them habits from one race.
+- A link is not a cause. Finishing well and going well upwind are partly the same thing.
+
+### 14.3 You against the top ten, same minute, same side
+
+| | Speed | Angle | Progress | Races where you lost |
+|---|---:|---:|---:|---:|
+| Beats, 241 minutes | -0.05 kn | 1.1° lower | -0.7 BL a minute | 7 of 10 |
+| Runs, 148 minutes | -0.07 kn | 2.3° less deep | -1.7 BL a minute | 7 of 10 |
+
+- **Runs are an angle question first.** You were less deep in 9 of 10 races. In Races 2, 8 and 10 you were also slower.
+- **Tacks:** each costs you about 1.0 BL against 1.2 for the top ten. You made about 11 a race and they made about 7. Four extra tacks cost only about 4 BL a race, and the number of tacks has little link with finishing place. So ask why, but do not call it a fault.
+- Current and wind differences between boats are still in these numbers.
+
+### 14.4 Clean air
+
+Same boat, same race, against its own minutes with nobody within 20 BL to windward or leeward. Beats.
+
+| Nearest boat | To windward | To leeward |
+|---|---:|---:|
+| 0 to 3 BL | -1.2 BL a minute | -0.5 |
+| 3 to 6 BL | -1.1 | -0.4 |
+| 6 to 10 BL | -0.5 | -0.1 |
+| 10 to 15 BL | -0.3 | 0.0 |
+
+- Even a boat to leeward goes with a small loss, so crowding itself costs something. **Best guess for bad air within 6 BL is about 0.7 BL a minute, not the full 1.1.***
+- It fades out at about 10 to 15 BL. That is near the 8 to 10 lengths [Sailing World gives for light wind](https://www.sailingworld.com/how-to/speed-in-the-wind-shadow/). Our rule looks only 6 BL to windward and may be too short.
+- You had a boat within 10 BL to windward 11% of the time on beats, the top ten 4%, and boats placed 11 to 40 9%. Most of the gap to the top ten comes from being further back, so this is not a habit on its own.
+- Runs: a similar loss inside 6 BL, but few minutes, and boats to leeward lose too. Not settled.
+
+### 14.5 The approach to the marks
+
+Time from 20 BL short of the mark to rounding it, against the race's top ten, turned into BL.
+
+| | Marks measured | Total lost | Typical | Likely range of the total |
+|---|---:|---:|---:|---:|
+| Windward marks | 18 | 66 BL | 1.8 BL | 30 to 107 |
+| Leeward marks and gates | 19 | 19 BL | 1.4 BL | 3 to 34 |
+
+- **The windward approach is where the easy lengths are.** Your usual loss on a beat would be about 11 BL over that stretch in total, not 66.
+- It is not every time. Six approaches in Races 7 to 10 cost 62 of the 66 BL. In Races 1 to 6 there was little to win, and four approaches were among the five quickest in the fleet.
+- Three of those six, 24 BL, were beats where you sailed past the layline (Race 7 both beats, Race 9 Beat 1). The rest, 38 BL, is not explained: Race 8 both beats and Race 10 Beat 1.
+- Roundings themselves are level with the top ten: about 5.5 BL each for you, 5.2 to 6.5 for them.
+
+### 14.6 Checked and left out
+
+- **"First-beat progress matters ten times more than any other skill"** ([Sailing World](https://www.sailingworld.com/?p=76063), 49erFX). Left out. The next number in the article's own list is about a third as big, not a tenth, the measures are in different units, and it predicts race time, not place. It gives no number of races. It does agree in direction: start and first beat first.
+- **"A tracker gives the outcome and not the cause"** ([Sailing World](https://www.sailingworld.com/?p=74377)). Fair, but it comes from someone selling video analysis.
+
+### 14.7 What this suggests for the tool (not approved, not built)
+
+1. End each night with one or two things to work on, chosen from what repeats.
+2. Show the last 20 BL to each mark against the top ten.
+3. Show clean air on beats, with an asterisk.
+4. Compare with the ten nearest boats beside the top ten (N42).
+5. Call something a habit only when it repeats across races.
+
 ## Appendix A — Complete reachable commit ledger
 
 Date is the commit author date in UTC; shared ancestors are listed once. Subjects are historical labels, not proof of completeness. Click the SHA for the original commit and diff.

@@ -336,7 +336,7 @@ class Race:
         if a is None or b is None:
             return None
         a, b = round(a), round(b)
-        return f"{a} kn at {c['station']}, on shore" if a == b else f"{a} kn at the start, {b} kn at the finish at {c['station']}, on shore"
+        return f"{a} kn at {c['station']}, not on the course" if a == b else f"{a} kn at the start, {b} kn at the finish at {c['station']}, not on the course"
 
     def mistakes(self):
         """Every mistake the debrief's rules name, with where, what it cost if that was measured, and the approved fix."""
