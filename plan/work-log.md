@@ -421,3 +421,11 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Independent check of the report numbers merged (`ffff94d`): core numbers confirmed, wrong side words in the tracks fixed. Four method questions are open.
 - Owner asked for the version he had reviewed, with only the write-up shorter and more accurate. First two pages restored with the diagrams at full size (a two-page version with small diagrams was a mistake). Third page: what went wrong and what didn't, against the race's top ten, then mark roundings, top of the beat, gate and leaders' best.
 - How sure: the approved rule had only been applied to some questions; the rest said Low by default. Now applied to R1, R2, E2, E3, E6, E8, E10, E11, E14 and E15. Only High and Medium answers are written out; the rest are one line. No measurement or limit changed. The full debrief picks this up at the next rebuild.
+
+## 2026-12-28 (Tokyo) - Four workers combined
+- Owner asked for several workers to drive it to complete. Branches `work/nightly`, `work/regatta`, `work/check` and `work/docs` merged into `debrief-build/claude`.
+- Nightly: new wind files are checked and used by themselves, late files cause only their races to be rebuilt, bad races are named and left out, a second run at once is refused. Practice night, Races 9 and 10: 8 min 33 s.
+- Regatta: one settings file each, own folders. The made-up regatta now goes through the weather step too.
+- Merge fix: the nightly run had lost its second pass; a test caught it.
+- All ten Hayling races rebuilt with two passes on the combined code. All pass the check. Race 1's pages match what the owner has word for word. 591 tests, OK.
+- Not tested: TracTrac, wind downloads, Windows, a real second regatta.

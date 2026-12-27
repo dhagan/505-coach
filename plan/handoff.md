@@ -1,6 +1,6 @@
 # Handoff
 
-As of 27 December 2026, commit `5bd8b1f` on `debrief-build/claude`. This page holds only what is true now. Earlier layers are in the project history, and the [work log](work-log.md) has the full story.
+As of 28 December 2026, on `debrief-build/claude`. This page holds only what is true now. Earlier layers are in the project history, and the [work log](work-log.md) has the full story.
 
 ## What exists
 
@@ -9,13 +9,13 @@ As of 27 December 2026, commit `5bd8b1f` on `debrief-build/claude`. This page ho
 | What | State |
 |---|---|
 | Full debrief, 49 questions a race | Built. 450 of 490 answers given, the other 40 say "not enough data" |
-| Short report, for any boat | Built, still a prototype until the owner approves it |
+| Short report, for any boat | Built: three pages a race. The owner is reviewing Race 1 |
 | Tracks for a phone, where the winners went, questions page | Built |
 | Dashboard and tutorial, on one shared map of the run | Built |
-| Nightly run, `sh run.sh -N` | Built. The TracTrac download has met only made-up data. A new day's wind is added by hand |
-| Another regatta | Not ready |
+| Nightly run, `sh run.sh -N` | Built. Downloads have met only made-up data. A new day's wind file is dropped in the weather folder, checked and used |
+| Another regatta | Built: `config/new-regatta.conf`. Tried only on a made-up one. Gate starts only |
 
-`main` on GitHub is at `3599f83`. It has the full debrief and the first short report. The 8 commits after it are only on `debrief-build/claude`: the settings file, the race record, phone tracks, the planning page, questions, the download step and the run map.
+`main` on GitHub is at `3599f83`. It has the full debrief and the first short report. Everything after it is only on `debrief-build/claude`.
 
 ## How to run
 
@@ -25,7 +25,9 @@ How we judge is in `config/coach.conf`. The paths on one computer are in `.priva
 
 ## What is verified
 
-- 559 tests pass. The GitHub test and page checks pass at `5bd8b1f`.
+- 591 tests pass.
+- An independent recompute from raw tracks backs the report's core numbers for Races 1, 2, 4, 6 and 9.
+- A practice night with two new races took 8 min 33 s, without the download.
 - All ten races pass the check from each debrief answer back to its GPS points.
 - Race 1 built again from raw tracks, in a clean copy: the debrief is identical byte for byte.
 - A race takes 1 to 4 minutes to build, depending on what else the computer is doing.
@@ -34,8 +36,7 @@ How we judge is in `config/coach.conf`. The paths on one computer are in `.priva
 
 - The owner has accepted no answer. Only the leg boundaries (T10a) are accepted.
 - The short report's own sums have tests, but no check back to the GPS points like the debrief's.
-- The TracTrac download, a run on Windows, and the time from the finish to the report.
-- The phone tracks page (`coach/trackview.py`) has no test of its own.
+- The TracTrac download, a run on Windows, and a real second regatta.
 - Published race results are stored for Race 1 only. Races 2 to 10 use the GPS finish order, and say so.
 
 Every requirement, one by one: [traceability](traceability.md). Every task: [tasks](tasks.md).
@@ -43,12 +44,13 @@ Every requirement, one by one: [traceability](traceability.md). Every task: [tas
 ## Waiting on the owner
 
 1. Read the Race 1 debrief line by line (T42.02). Everything else waits behind this.
-2. Say whether the short report is right, so N1 to N42 can go into the requirements.
+2. Say whether the three-page race is the right shape, so N1 to N42 can go into the requirements.
+   Small choices are listed in `artifacts/2026-12-28/README.md`.
 3. One leader group or two: the short report uses the top ten, the full debrief the top 15.
 4. Try `sh run.sh fetch` on his own computer.
 5. Say when to merge into `main`.
 
-**Next step:** the owner reads Race 1.
+**Next step:** go on with Race 1 with the owner, from Run 1 and Beat 2.
 
 ## Worth knowing
 
