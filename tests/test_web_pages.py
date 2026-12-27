@@ -19,7 +19,7 @@ class WebPagesTest(unittest.TestCase):
                     continue
                 with self.subTest(page=page.name), tempfile.TemporaryDirectory() as folder:
                     copy = Path(folder, "script.js")
-                    copy.write_text(re.sub(r"__\w+__", "0", script), encoding="utf-8")
+                    copy.write_text(re.sub(r"{{\w+}}", "0", script), encoding="utf-8")
                     done = subprocess.run([NODE, "--check", str(copy)], capture_output=True, text=True)
                     self.assertEqual(done.returncode, 0, done.stderr[:400])
 
