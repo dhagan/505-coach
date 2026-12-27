@@ -23,7 +23,7 @@
 - Our boat is USA 9252.
 - **Limits are in boat lengths, and come from how the regatta's top three sailed:** GER 9251, USA 9262 and GBR 9274. [What they did](validation/top-three-limits.md).
 - Say where something happened by leg, percentage and metres to the mark, not by the clock.
-- A late start is 2 boat lengths or more behind the PIN.
+- A late start is 3 boat lengths or more behind the PIN.
 - Overstanding counts when it loses 6 boat lengths or more.
 - In light wind a gybe counts once each side is held for 10 boat lengths.
 - Polar targets come from the top 15 finishers in each race.
@@ -57,7 +57,7 @@
 | C2 | Where was the wind from, and did it shift? | Station direction, and the fleet's own estimate of shifts | `windcheck.py`, `tacks.py` | Built | If stations and fleet disagree, "not enough data" |
 | C3 | Which side had more wind? | No measurement on the course | none | Built, no source | Expect "not enough data" until there is a better source (T37) |
 | C4 | What was the tide doing, and which side did it help? | Tide direction and strength from the archived models, and which side it favoured | `environment.py` | Built | A model, not a measurement. Say so |
-| E1 | Were we late, or slow through the gate? | Boat lengths behind the PIN as we cross, and speed at crossing. Late is 2 lengths or more | `start.py` | Built | Late is not always wrong |
+| E1 | Were we late, or slow through the gate? | Boat lengths behind the PIN as we cross, and speed at crossing. Late is 3 lengths or more | `start.py` | Built | Late is not always wrong |
 | E2 | Did we get rolled? | Whether we sat in a boat's wind shadow or back wind soon after the start and had to tack away, and who we did it to | `start.py` | Built | Shadow and back wind are placed on an estimated wind |
 | E3 | Did we have to tack away early? | Boat lengths sailed before the first tack, and what the tack cost. Early is 20 lengths or more sooner than the leaders | `start.py` | Built | GPS shows that we tacked, not that we had to |
 | E4 | Did we sail the headers? | Time on headers, by tack | `tacks.py`, `windcheck.py` | Built | Only where a shift is clear |

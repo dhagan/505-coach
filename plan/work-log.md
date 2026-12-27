@@ -377,3 +377,9 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 ## 2026-12-27 (Tokyo), afternoon - Refining the short report's requirements
 - `main` moved to `3599f83` at the owner's request. Tag `v2-short-report` was refused by GitHub from this workspace (403); the owner was given the steps.
 - Second round of requirements settled and written as N19 to N27 in `artifacts/2026-12-27/REQUIREMENTS.md`. No code changed.
+- Built `config/coach.conf` and `coach/settings.py`: 34 readable settings, copied by `run.sh` into the technical files. Only the late start changed, from 2 to 3 BL, at the owner's request; specification and advice line updated to match.
+- Rebuilt all ten races with it. Every race passes the lineage check. In the short report for USA 9252, only the late-start advice wording changed.
+- Fixed: `run.sh check` failed the second time, because it would not replace its own earlier result.
+- Found: building races side by side left Race 9 out of step with the habits file until it was built again. Do not build side by side until that is handled.
+- Requirements N30 to N32 added: shift costs with an asterisk, the dashboard as a run map, and one event graph with an index.
+- Checks: 544 tests, OK, 1 skipped.

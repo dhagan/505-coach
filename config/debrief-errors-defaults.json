@@ -2,7 +2,7 @@
   "schema_version": "debrief-errors-config-1",
   "minimum_group": 3,
   "top_boats": 10,
-  "late_behind_pin_lengths": 2,
+  "late_behind_pin_lengths": 3,
   "slow_share": 0.1,
   "early_tack_lengths": 20,
   "extra_turns": 1,

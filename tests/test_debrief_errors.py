@@ -58,7 +58,7 @@ class StartTest(Case):
         self.says(self.e1(begin(ME, 15.15, 1.0)), "Yes: late but not slow", "3.0 BL behind the PIN", "1.0 BL (race top 4)", "1.0 BL (overall top 4)")
         self.says(self.e1(begin(ME, 5.05, .7)), "Yes: not late but slow", "70% of our settled speed")
         self.says(self.e1(begin(ME, 10.0)), "No: not late and not slow")
-        self.says(self.e1(begin(ME, 10.1)), "Yes: late")                     # two lengths is already late
+        self.says(self.e1(begin(ME, 15.2)), "Yes: late")                     # three lengths is already late
         self.assertIn("Late is not always wrong", self.e1(begin(ME, 15))["how_we_know"])
 
     def test_late_does_not_depend_on_the_leaders(self):

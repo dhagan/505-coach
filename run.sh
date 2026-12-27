@@ -95,7 +95,8 @@ for s in $STEPS; do
         [ -n "$(course "$n")" ] || { echo "No course file for race $n under $TRACKS_ROOT."; exit 1; }
     done; break ;; esac
 done
-[ $DRY = yes ] && exit 0
+if [ $DRY = yes ]; then "$PYTHON" -m coach.settings --check || exit 1; exit 0; fi
+"$PYTHON" -m coach.settings || { echo "Fix config/coach.conf and run again."; exit 1; }
 mkdir -p "$LOGS"
 
 weather() {
@@ -119,6 +120,7 @@ build() {
     while [ "$pass" -le "$PASSES" ]; do
         for n in $BUILD; do
             if "$PYTHON" -m coach.race "$(tracks "$n")" "$(course "$n")" >"$LOGS/race-$n.log" 2>&1; then
+                "$PYTHON" -m coach.settings --built >"$(folder "$n")/settings.txt"
                 echo "Race $n:   pass $pass of $PASSES done. $(grep Took "$LOGS/race-$n.log")"
             else
                 echo "Race $n:   FAILED, see $LOGS/race-$n.log"; FAILED="$FAILED race-$n"
@@ -130,7 +132,7 @@ build() {
 
 check() {
     for n in $BUILD; do
-        r=$(folder "$n")
+        r=$(folder "$n"); rm -f "$r/evidence.json"
         "$PYTHON" -m coach.evidence "$r" "$(tracks "$n")" --habits .private/races/habits.json --json "$r/evidence.json" >"$LOGS/check-$n.log" 2>&1
         if [ $? -eq 0 ] && tail -1 "$LOGS/check-$n.log" | grep -q PASS; then echo "Race $n:   every answer traces back to its GPS points"
         else echo "Race $n:   CHECK FAILED, see $LOGS/check-$n.log"; FAILED="$FAILED check-$n"; fi
@@ -139,6 +141,9 @@ check() {
 
 report() {
     mkdir -p "$(dirname "$REPORT")"; rm -f "$REPORT.html" "$REPORT.pdf"
+    old=""; now=$("$PYTHON" -m coach.settings --built)
+    for n in $RACES; do [ "$(cat "$(folder "$n")/settings.txt" 2>/dev/null)" = "$now" ] || old="$old $n"; done
+    [ -z "$old" ] || echo "Note:     built with other settings, so build again: sh run.sh -r \"${old# }\" build"
     set --; for n in $RACES; do set -- "$@" "$(folder "$n")" "$(tracks "$n")"; done
     if "$PYTHON" -m coach.summary ${BOAT:+--boat "$BOAT"} "$REPORT.html" "$@" >"$LOGS/report.log" 2>&1; then echo "Report:   $REPORT.html"
     else echo "Report:   FAILED, see $LOGS/report.log"; FAILED="$FAILED report"; return; fi

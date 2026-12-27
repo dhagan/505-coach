@@ -27,11 +27,11 @@ From the owner's messages of 27 December 2026 (Tokyo). These are not yet in [pla
 
 ## Second round, 27 December, afternoon
 
-Settled with the owner. None of these are built yet.
+Settled with the owner. Built only where it says so.
 
 | # | Requirement | State |
 |---|---|---|
-| N19 | A start is late at 3 BL or more behind the PIN, in both reports | Settled |
+| N19 | A start is late at 3 BL or more behind the PIN, in both reports | Built |
 | N20 | Mistakes are judged against the race's top ten, like gains and losses | Settled |
 | N21 | Gains and losses for each edge: the straight sailing on port or starboard, between turns and roundings | Settled. "Eddes" was edges, port or starboard. Read as tacks, not sides of the course |
 | N22 | The nightly run handles each day's new races by itself, including getting the tracks | Settled. `hayling-vpp` has TracTrac download scripts to start from; not tried yet |
@@ -39,13 +39,15 @@ Settled with the owner. None of these are built yet.
 | N24 | Different words upwind and downwind | Settled. The word list is proposed |
 | N25 | Turns are numbered with arrows on the plot: T1 S→P, G1 P→S. Tables use words | Settled |
 | N26 | No "middle of the top ten". The finish is given behind the winner and behind 10th. Legs say "the top ten" | Settled |
-| N27 | Assumptions and conventions are easy to find, readable and few. What can be a setting is one | Proposed: one short `config/coach.conf`, and a box of conventions and settings used at the end of the report |
+| N27 | Assumptions and conventions are easy to find, readable and few. What can be a setting is one | Settings built: [`config/coach.conf`](../../config/coach.conf). The box of conventions at the end of the report is not built |
 | N28 | Downwind, say "deeper", not "lower" | Settled |
 | N29 | Gates are named as you look at them coming down the run. The right gate is the right-hand turn | Settled. The gate choice is already worked out looking downwind; make the wording say so everywhere |
+| N30 | Consider what each wind shift cost, in BL. Be super careful: every such figure carries an asterisk and is never added to the measured totals | Settled as a trial. Test on all ten races before it goes in a report |
+| N31 | The dashboard is a run map: the high-level steps, the Python behind each, and how the last run went. The tutorial is how it works. Both use the same map | Map proposed. Not built |
+| N32 | One event graph, the same for every boat, holding each race as a chain of pieces: straight parts on port or starboard, turns and roundings. An index, always made from the graph, lines boats up by stretch of water, by minute and tack, or by kind of turn | Proposed. `hayling-vpp` kept a graph and an index separately, and they disagreed |
 
 **Still open**
 
 - Sides of the course on runs: looking upwind, as now, or downwind like the gates?
-- Which settings belong in the short file.
 
 **Found on the way:** Race 10, Run 2 has two gybes in a row onto port, the second at the gate. One was missed, or the second is the rounding. A check that turns alternate would catch this.

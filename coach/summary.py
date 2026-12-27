@@ -18,7 +18,7 @@ from math import cos, fsum, radians
 from pathlib import Path
 from statistics import mean, median
 
-from . import debrief, habits, ledger
+from . import debrief, habits, ledger, settings
 from .debrief_rules.advice import LINES
 from .gate import build_paths, dot, norm, sub
 from .gate import read_config as gate_config
@@ -30,14 +30,15 @@ from .results import write_private
 from .storage_benchmark import load_observations
 
 SEC = 1_000_000
-TOP = 10                  # leaders are the race's top ten; those also top ten in the regatta are starred
-NEAR = 10                 # the start is judged against the ten boats that started closest to us in time
-GOOD_START = 3.0          # lengths behind the PIN. The owner calls 2.6 good
-PEERS = 3                 # leaders on the same leg, tack and minute before we compare
+SET = settings.read()     # config/coach.conf
+TOP = SET["LEADERS"]                  # leaders are the race's top ten; those also top ten in the regatta are starred
+NEAR = SET["START_NEIGHBORS"]                 # the start is judged against the ten boats that started closest to us in time
+GOOD_START = SET["LATE_START"]     # lengths behind the PIN. The owner calls 2.6 good
+PEERS = SET["FEWEST_LEADERS"]                 # leaders on the same leg, tack and minute before we compare
 WIDE = 15.0               # degrees between us and the leaders before a minute is left out
-SIDE_M = 50.0             # metres off the middle line before a side is named
+SIDE_M = SET["MIDDLE"]             # metres off the middle line before a side is named
 LONG = .55                # share of the leg on one tack before it is called the long one, and of the first half before it came first
-WINDOW, HOT = 3, 2.0       # a hotspot is up to three tenths of a leg, and two lengths or more
+WINDOW, HOT = 3, SET["SMALLEST_HOTSPOT"]       # a hotspot is up to three tenths of a leg, and two lengths or more
 SHOW = 1.0                # lengths below which a part is shown as level
 FILES = ("cohorts", "legs", "places", "straightline", "turncost", "roundings", "laylines", "courseside", "gybes", "shifts",
          "start", "gate-analysis", "debrief", "fleet_inventory")
@@ -286,7 +287,7 @@ class Race:
                     two=None if not two or two["gained_m"] is None else two["gained_m"] / BL, two_boats=len(two["beside"]) if two else 0,
                     mark=None if self.at(self.me, 1) is None else 1 + sum(t < self.at(self.me, 1) for t in here), mark_of=len(here) + 1, rolled=[b["sail"] for b in air])
 
-    def hot(self, losses=4, gains=3):
+    def hot(self, losses=SET["LOSSES_SHOWN"], gains=SET["GAINS_SHOWN"]):
         """The biggest losses and gains of the race, each with what we measured in the same stretch.
 
         A stretch is one to three tenths of a leg running, all the same way, and no tenth is used twice.

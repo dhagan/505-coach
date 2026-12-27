@@ -20,7 +20,8 @@ Owner rule, 27 December 2026.
 - Run every analysis through `sh run.sh`, with its options and settings file. Do not run the stages by hand or write one-off scripts for results the owner will see. If the script cannot do something, add it to the script.
 - Use sh only. No PowerShell, batch files or other runners for the analysis.
 - The run must need no AI. The owner must be able to do it alone from [RUNBOOK.md](RUNBOOK.md). Keep the runbook true whenever a step, option or setting changes.
-- Settings go in `config/run.conf`. Paths for one computer go in `.private/run.conf`, never in the repository.
+- How we judge goes in `config/coach.conf`, kept short and readable. Edit it there, never in the `*-defaults.json` files it feeds.
+- Settings for the run go in `config/run.conf`. Paths for one computer go in `.private/run.conf`, never in the repository.
 
 ## Workflow
 - Before edits, read the three documents above, plan/handoff.md, plan/architecture-draft.md, plan/prototype-acceptance.md and the competitive research.

@@ -73,7 +73,9 @@ Defaults are in `config/run.conf`, with a note on each. `.private/run.conf` wins
 | `REPORT`, `PDF` | Where the report goes, and whether to make a PDF |
 | `PYTHON`, `CHROME`, `CHROME_FLAGS` | Leave empty unless they are not found |
 
-Coaching rules are kept apart from these: the `config/*-defaults.json` files hold the limits, and `config/analysis-defaults.json` holds which boat is ours.
+**How we judge is one file: [`config/coach.conf`](config/coach.conf).** It has 34 numbers, each with a note: who we compare with, what counts as a mistake, how sure we must be, and what the report shows. Change a number and run `sh run.sh`. The run copies it into the technical files in `config/`, so edit only `coach.conf`. A mistake in the file stops the run and says which line.
+
+Most changes need the races built again. If you make only the report, it warns you about races built with other settings.
 
 ## If something goes wrong
 
