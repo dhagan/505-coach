@@ -35,6 +35,8 @@ As of 28 December 2026. `main` has everything up to the morning. The changes und
 
 ## Small choices
 
+- **Missed tacks and gybes.** Fixed on the branch `work/turns`, not used yet because it changes numbers. On a hand-checked sample, misses fell from 40 to 13 of 476. USA 9252 gains four turns: a tack in Race 2 Beat 2, Race 6 Beat 1 and Race 8 Beat 1, and a gybe in Race 10 Run 2. One new mistake: too many tacks, Race 8 Beat 1, -6.7 BL. Use it?
+
 - **Asterisked pieces** are in the leg totals. Leave them in or take them out? It changes seven of USA 9252's legs, most of all Race 2 Beat 2 (-128 or -90 BL) and Race 8 Beat 1 (-56 or -26 BL).
 - **Leaders.** The short report uses the top ten, the full debrief the top 15.
 - **Damaged tracks.** One no longer stops a race. With more than seven, the race is left out. Is seven right?

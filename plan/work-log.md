@@ -441,3 +441,8 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - `work/damaged`: a damaged track leaves out one boat and is named on the pages; more than seven stops the race (10 leaders less the 3 needed; owner to confirm). Fuller wind file accepted when earlier readings are unchanged. Tried on a copy of Race 1; normal Race 1 identical.
 - Combining the two by hand broke the tracks page's script: 1 page instead of 38, while every test passed. Fixed, and `tests/test_web_pages.py` now reads every page's script.
 - 600 tests, OK.
+
+## 2026-12-28 (Tokyo) - Missed tacks and gybes, waiting for the owner
+- `work/turns` (`bf124bd`), not merged. Checked against 125 boat-legs judged from the raw positions: misses 40 to 13 of 476, false turns 2 and 2, turns in a row to the same side 98 to 47 across the fleet. Race 3 was not cleanly held out.
+- The rule "held one side before and the other after, 10 BL each" now applies on every beat and run, not only in light wind. That is a wider rule, so the owner decides.
+- All ten races rebuilt in the worker's copy; evidence checks pass, 598 tests. USA 9252 gains three tacks and one gybe. One leg total moves: Race 9 Run 1, +7.3 to +8.0.
