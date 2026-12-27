@@ -64,7 +64,7 @@ On Windows, run these in Git Bash, which comes with Git for Windows. That has no
 | `sh run.sh fetch` | Only get new races from TracTrac |
 | `sh run.sh -1` | One pass, for a quick look. Habits and event targets may be out of date |
 | `sh run.sh report` | Only the report, from races already built. Any steps can be named: `weather build check report` |
-| `sh run.sh -c my.conf` | Another settings file, used instead of `.private/run.conf` |
+| `sh run.sh -c my.conf` | Another settings file, used instead of `.private/run.conf`. One for each regatta |
 | `sh run.sh -o .private/reports/race10 -r 10 report` | Another name for the report |
 | `sh run.sh -n` | Show the plan and stop |
 | `sh run.sh test` | The project's own tests |
@@ -77,7 +77,9 @@ Defaults are in `config/run.conf`, with a note on each. `.private/run.conf` wins
 |---|---|
 | `TRACKS_ROOT`, `TRACKS_DIR`, `COURSE_FILE` | Where the tracks and courses are. `{n}` is the race number |
 | `BOAT` | Whose short report. Empty is our own boat |
-| `RACES`, `RACE_NAME` | Which races, and the name each one is built under |
+| `REGATTA`, `OUT` | The regatta's short name, and the folder for its races, reports and logs. See [A new regatta](#a-new-regatta) |
+| `RACES` | Which races. Empty means every race that has tracks |
+| `STANDINGS`, `GATE_BOAT`, `OUR_BOAT` | For another regatta: overall places, the gate boat's name in the course file, our sail number there |
 | `WEATHER_DIRS`, `WEATHER_LIST` | Wind and tide files, and the list that says which copies are right |
 | `PASSES` | 2 lets every race see all the others |
 | `EVENT_PAGE`, `FETCH_TOOLS`, `FETCH_PYTHON` | Getting new races from TracTrac. An empty `EVENT_PAGE` means by hand |
@@ -100,10 +102,41 @@ The script says which step failed, names its log and ends with "Finished with pr
 | Weather: FAILED | Read `.private/logs/weather.log`. Usually a file is missing or is a different copy from the one listed |
 | Weather: already done, but the files changed | Delete `.private/environment` and run again |
 | Race 3: FAILED | Read `.private/logs/race-3.log` |
+| Race 3: left out of the report | It could not be built. Read `.private/logs/race-3.log` |
 | CHECK FAILED | An answer does not trace back to the tracks. Build that race again. If it still fails, do not use that race's debrief |
 | Tracks: not everything arrived | Read `.private/logs/fetch.log`, then run `sh run.sh fetch` again |
 | PDF: no browser found | Open the report and print it, or set `CHROME` |
 
-## Another regatta
+## A new regatta
 
-Make a settings file for it with its own paths and race names, and run with `-c`. Not ready yet: the limits come from Hayling's top three, the wind station is Chimet, and the results are Hayling's. Those have to be replaced for each event.
+One small file holds everything that belongs to one regatta. Its races, reports and logs get a folder of their own, so Hayling's stay as they are.
+
+1. Copy the file, with your regatta's name: `cp config/new-regatta.conf .private/oakcliff-2027.conf`
+2. Change the three lines at the top of the copy: `REGATTA` (a short name), `TRACKS_ROOT` (the folder of tracks) and `EVENT_PAGE` (or leave it empty).
+3. Every night: `sh run.sh -N -c .private/oakcliff-2027.conf`
+
+The reports land in `.private/oakcliff-2027/reports/`. Add `-c` with the same file to any other command on this page.
+
+**What you must supply**
+
+| | What | Without it |
+|---|---|---|
+| Always | `race1-fleet/`, with one `USA-9252.kml.gz` file per boat | No race |
+| Always | `race1-course/course.json`, from the race viewer. The download step gets both | Only a track replay |
+| If it asks | `GATE_BOAT`: what the course file calls the start mark that opened the gate. The log names both marks and says how far each moved | The race is not built |
+| When there are standings | `STANDINGS`: a CSV with the columns `overall_rank` and `sail`, such as `1,USA 9252`. Every place once, no ties. Update it each night | No side that paid, wind shifts or habits, and nobody marked top ten overall |
+| If you have them | Wind and tide files | No wind speed, tide or target speeds. Wind direction comes from the fleet |
+
+Three more, only if you need them: `OUR_BOAT` if you sail under another number, `RACES` if you want only some races, and `TRACKS_DIR` and `COURSE_FILE` if the folders have other names.
+
+**Good to know**
+
+- New standings mean every race is built again that night. Afterwards run it once without `-N`, so the full debrief of the earlier races has the habits too.
+- Finishes are in GPS order. Protests and penalties are not in it.
+- It works for gate starts only, and the course file has to run from a start line to a finish line.
+- Small fleets say less: under 20 boats no side that paid, under 10 no turns or marks columns, under 5 no beats or runs.
+- The limits in `config/coach.conf` came from Hayling's top three. They are used everywhere until you change them.
+- If a race's log says the start time is outside the tracking, TracTrac has the wrong start time. That race cannot be built by settings alone.
+- The download has only been tried with race names like "Race 3". For "Race 3 (Worlds)" the download script in `hayling-vpp/tractrac` stops. Add those tracks by hand.
+
+To try it on a made-up regatta: `python tests/made_up_regatta.py /tmp/made-up` writes the tracks for three races.

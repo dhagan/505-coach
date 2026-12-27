@@ -54,7 +54,7 @@ class RunScriptTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             conf = self.settings(Path(tmp))
             with open(conf, "a") as f:
-                f.write('RACES="1 2 3"\nRACE_NAME="no-such-race-{n}"\n')
+                f.write('RACES="1 2 3"\nREGATTA="no-such-regatta"\n')
             code, text = self.run_it("-N", "-n", "-c", conf)
             self.assertEqual(code, 0, text)
             self.assertIn("Races:    1 2\n", text)

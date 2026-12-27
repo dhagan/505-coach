@@ -82,6 +82,10 @@ def answer(self):
         for id in ("H1", "H2", "H3", "H4", "H5"):
             self.missing(id, "Missing: the comparison across races (habits.json) with inverted races marked.")
         return
+    if not result["rivals"]:
+        for id in ("H1", "H2", "H3", "H4", "H5"):
+            self.missing(id, "Missing: the overall standings. Races are compared with the same boats each time, the overall leaders.")
+        return
     r, base = result["recurring"], support(result)
     if not r["races"]:
         for id in ("H1", "H2", "H3", "H4", "H5"):

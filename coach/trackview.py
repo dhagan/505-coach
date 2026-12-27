@@ -33,8 +33,6 @@ def build(folder, tracks, course_file, boat=None):
     controls = {n["index"]: n["marks"] for n in index.read(folder, "legs")["nodes"] if n["type"] == "control_point"}
     boats, marks = index.paths_of(folder, tracks, course_file)
     me, legs = boat or index.read(folder, "cohorts")["subject"], []
-    if me not in {p["sail"] for p in made["pieces"]}:
-        raise SystemExit(f"No track for {me}")
     leaders = [s for s in made["leaders"] if s != me][:settings.read()["LEADERS"]]
     for info in made["legs"]:
         leg, kind = info["leg"], info["kind"]
@@ -80,7 +78,7 @@ def main():
     data = [build(*a.race[i:i + 3], a.boat) for i in range(0, len(a.race), 3)]
     data = [d for d in data if d["legs"]]
     if not data:
-        raise SystemExit("No legs to draw")
+        raise SystemExit(f"No legs to draw{f' for {a.boat}' if a.boat else ''}")
     text = PAGE.read_text(encoding="utf-8").replace("{{TITLE}}", escape(f"{data[0]['boat']} tracks"))
     text = text.replace("{{PAPER}}", "true" if a.paper else "false")
     text = text.replace("{{DATA}}", json.dumps(data, separators=(",", ":"), allow_nan=False).replace("</", "<\\/"))

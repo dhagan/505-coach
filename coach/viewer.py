@@ -158,10 +158,11 @@ def built_races(roots):
     """Newest build of each race made by coach.race: [(record, root index, time built)], in name order."""
     found = {}
     for i, (root, _) in enumerate(roots):
-        for path in (root / ".private" / "races").glob("*/race.json"):
+        for path in (*(root / ".private").glob("races/*/race.json"), *(root / ".private").glob("*/races/*/race.json")):   # Hayling, then other regattas
             try:
                 record = json.loads(path.read_text(encoding="utf-8"))
                 key = (record["event"], record["race"])
+                record["folder"] = path.parent.relative_to(root).as_posix()
                 record["id"], record["page"], record["replay"], record["missing"]
             except (OSError, ValueError, KeyError, TypeError):
                 continue
@@ -176,7 +177,7 @@ def race_list(roots):
     for record, i, when in built_races(roots):
         links = [f'<a href="{url(i, relative)}">{label}</a>' for name, label in (("debrief", "Debrief"), ("tracks", "Tracks and hotspots"), ("card", "Target card"), ("page", "Results"), ("replay", "Track replay"))
                  if (record.get(name) or name in OWN) and allowed(
-                     roots[i][0], relative := f".private/races/{record['id']}/{record.get(name) or OWN[name]}")]
+                     roots[i][0], relative := f"{record['folder']}/{record.get(name) or OWN[name]}")]
         missing = "".join(f"<br><small>Did not work: {escape(m)}</small>" for m in record["missing"])
         built = datetime.fromtimestamp(when).strftime("%d %b %Y, %H:%M")
         items.append(f"<li><strong>{escape(record['race'])}</strong> <small>{escape(record['event'])}</small><br>"

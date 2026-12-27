@@ -247,6 +247,9 @@ class Tracer:
 
     def pieces(self, row, missing):
         """A comparison rests on the boat's own blocks, so each of those is followed."""
+        if not row["blocks"] and (row.get("result") or {}).get("reason"):          # it says there was nothing to compare, and why
+            self.track(row["sail"], row["source_id"])
+            return dict(blocks=0, gaps_left_out=0)
         if not row["blocks"]:
             raise Incomplete("any matched sailing")
         blocks = self.data["straightline"]["blocks"]
@@ -301,6 +304,8 @@ class Tracer:
             self.event(finish, self.track(boat["sail"], boat["source_id"]))
             return "traced", dict(source_id=boat["source_id"], ordinals=finish["boat_ordinals"],
                                   interval_us=[finish["utc_us"]] * 2, coverage=1.0, gaps_left_out=0)
+        if made.get("results_source") == "none" and made.get("legs_sha256"):      # no list was published: the group is the GPS finish order
+            return "fleet", dict(source_id=made["legs_sha256"])
         missing = [k for k in ("results_source", "results_sha256") if not made.get(k)]
         if missing:
             raise Incomplete(", ".join(missing))

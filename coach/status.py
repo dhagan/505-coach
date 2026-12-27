@@ -9,6 +9,7 @@ claim here means a wrong file. It is private, and written beside the races.
 import argparse
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 
@@ -88,7 +89,7 @@ def run_map(logs):
             + "".join(rows) + "</tbody></table></div>")
 
 
-def render(found, questions, tasks, code, logs=""):
+def render(found, questions, tasks, code, logs="", docs="../../docs"):
     e, ids = escape, [q["id"] for q in questions]
     groups = [(k, [i for i in ids if i[0] == k]) for k in TITLES]
     first = {g[0] for _, g in groups if g}
@@ -116,7 +117,7 @@ def render(found, questions, tasks, code, logs=""):
     passed = sum(bool(r["traced"] and r["traced"]["passed"]) for r in built)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
 <title>505 Coach: dashboard</title><style>{STYLE}</style></head><body><main><h1>The run, step by step</h1>
-<p>What each step does and how it went the last time it ran. How it works is in the <a href="../../docs/debrief-tutorial.md">tutorial</a>, on the same map.</p>
+<p>What each step does and how it went the last time it ran. How it works is in the <a href="{e(docs)}/debrief-tutorial.md">tutorial</a>, on the same map.</p>
 {run_map(logs)}
 <h2>Races</h2><p>{len(built)} of {len(found)} races on this computer have a debrief. {passed} of {len(built)} pass the lineage check. Every answer so far is marked {e(" or ".join(levels) or "nothing")}.</p>
 <div class="scroll"><table><thead><tr><th>Race</th><th>Questions answered</th><th>Lineage</th><th>Last build</th><th></th></tr></thead><tbody>{lines}</tbody></table></div>
@@ -133,7 +134,8 @@ def render(found, questions, tasks, code, logs=""):
 def build(folder, root=ROOT, logs=None):
     read = lambda name: (Path(root) / name).read_text(encoding="utf-8")
     return render(races(folder), json.loads(QUESTIONS.read_text(encoding="utf-8"))["questions"], tickets(read("plan/tasks.md")),
-                  code_of(read("plan/specification.md")), logs or Path(folder).parent / "logs")
+                  code_of(read("plan/specification.md")), logs or Path(folder).parent / "logs",
+                  Path(os.path.relpath(Path(root) / "docs", Path(folder).resolve())).as_posix())
 
 
 def main():

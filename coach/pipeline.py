@@ -7,6 +7,7 @@ import argparse
 import ast
 from collections import namedtuple
 from datetime import datetime, timezone
+from functools import lru_cache
 import hashlib
 import json
 import os
@@ -154,13 +155,13 @@ def document(event, race):
     return f"Event: {event}, Race: {race}"
 
 
-def cohort_inputs(results, score_column, finish_order=True):
+def cohort_inputs(results, score_column, finish_order=True, subject=None):
     """Arguments, inputs and upstream stages for the boat groups.
 
     `results` is the published-results entry of config/races.json, or None. Without this
     race's own scores the race group comes from the GPS finish order, if there are legs.
     """
-    args = ["@results" if results else "-", "@fleet_inventory"]
+    args = ["@results" if results else "-", "@fleet_inventory", *(["--subject", subject] if subject else [])]
     if results and results["aliases"]:
         args += ["--aliases", "@aliases"]
     args += ["--results-source", results["source"] if results else "none",
@@ -176,7 +177,7 @@ def cohort_inputs(results, score_column, finish_order=True):
     return tuple(args), inputs, ("fleet_inventory",)
 
 
-def race_stages(title, results=None, score_column=None, finish_order=True, course="course.json", docs=False):
+def race_stages(title, results=None, score_column=None, finish_order=True, course="course.json", docs=False, subject=None):
     """The stage list for one race. Evidence notes are linked only for the race they describe."""
     out = []
     for s in STAGES:
@@ -186,7 +187,7 @@ def race_stages(title, results=None, score_column=None, finish_order=True, cours
         if "course" in inputs:
             s = s._replace(configs=(*s.configs, "config/races.json"))
         if s.name == "cohorts":
-            args, inputs, upstream = cohort_inputs(results, score_column, finish_order)
+            args, inputs, upstream = cohort_inputs(results, score_column, finish_order, subject)
             s = s._replace(args=args, inputs=inputs, upstream=upstream)
         out.append(s)
     return tuple(out)
@@ -234,6 +235,18 @@ def describe(path, glob=None, cache=None):
     return out
 
 
+@lru_cache(maxsize=None)
+def imports_in(source):
+    """[(dots, module, names)] of every import in a file's source. Kept, as every stage asks about the same files."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            found += [(0, a.name, ()) for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            found.append((node.level, node.module or "", tuple(a.name for a in node.names)))
+    return found
+
+
 def code_files(root, module, assets=()):
     """Source of a module and everything it imports from its own package, any depth."""
     root, package = Path(root), module.split(".")[0]
@@ -248,14 +261,11 @@ def code_files(root, module, assets=()):
             continue
         found.add(rel)
         parent = name.split(".") if path.name == "__init__.py" else name.split(".")[:-1]
-        for node in ast.walk(ast.parse(path.read_bytes())):
-            if isinstance(node, ast.Import):
-                queue += [a.name for a in node.names if a.name.split(".")[0] == package]
-            elif isinstance(node, ast.ImportFrom):
-                base = parent[:len(parent) - node.level + 1] if node.level else []
-                target = ".".join(base + (node.module.split(".") if node.module else []))
-                if target.split(".")[0] == package:
-                    queue += [target] + [f"{target}.{a.name}" for a in node.names]
+        for dots, name, names in imports_in(path.read_bytes()):
+            base = parent[:len(parent) - dots + 1] if dots else []
+            target = ".".join(base + (name.split(".") if name else []))
+            if target.split(".")[0] == package:
+                queue += [target] + [f"{target}.{n}" for n in names]
     return hash_files(root, found | set(assets))
 
 

@@ -61,8 +61,9 @@ if [ -z "$STEPS" ]; then
     [ $NIGHT = no ] || [ -z "${EVENT_PAGE:-}" ] || STEPS="fetch $STEPS"
 fi
 BOAT=${ASK_BOAT:-${BOAT:-}}
-[ -z "$BOAT" ] || REPORT=.private/reports/$(echo "$BOAT" | tr 'A-Z ' 'a-z-')
-RACES=${ASK_RACES:-$RACES}; PASSES=${ASK_PASSES:-$PASSES}; REPORT=${ASK_REPORT:-$REPORT}
+REPORT=${REPORT:-$OUT/reports/summary}
+[ -z "$BOAT" ] || REPORT=$(dirname "$REPORT")/$(echo "$BOAT" | tr 'A-Z ' 'a-z-')
+PASSES=${ASK_PASSES:-$PASSES}; REPORT=${ASK_REPORT:-$REPORT}
 
 if [ -z "$PYTHON" ]; then
     for p in python3 python py; do "$p" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1 && { PYTHON=$p; break; }; done
@@ -71,9 +72,9 @@ fi
 
 fill() { echo "$1" | sed "s/{n}/$2/g"; }
 tracks() { echo "$TRACKS_ROOT/$(fill "$TRACKS_DIR" "$1")"; }
-folder() { echo ".private/races/$(fill "$RACE_NAME" "$1")"; }
+folder() { echo "$OUT/races/$REGATTA-race-$1"; }
 course() { for f in "$TRACKS_ROOT"/$(fill "$COURSE_FILE" "$1"); do [ -f "$f" ] && { echo "$f"; return; }; done; }
-LOGS=.private/logs; FAILED=""
+LOGS=$OUT/logs; FAILED=""
 
 # Remember how each step went, for the dashboard: step|ok or failed|seconds|when it ended
 remember() {
@@ -96,19 +97,26 @@ case " $STEPS " in *" fetch "*)
     fi ;;
 esac
 
-BUILD=$RACES
-if [ $NIGHT = yes ]; then
-    have=""; new=""
-    for n in $RACES; do
-        [ -d "$(tracks "$n")" ] && [ -n "$(course "$n")" ] || continue
-        have="$have $n"
-        [ -f "$(folder "$n")/debrief.json" ] || new="$new $n"
+if [ -n "$STANDINGS" ] && [ ! -f "$STANDINGS" ]; then echo "No standings file at $STANDINGS."; exit 1; fi
+# built N: is it built, with the standings we have now?
+built() { [ -f "$(folder "$1")/debrief.json" ] && { [ -z "$STANDINGS" ] || cmp -s "$STANDINGS" "$(folder "$1")/inputs/standings.csv"; }; }
+
+RACES=${ASK_RACES:-$RACES}
+if [ $NIGHT = yes ] || [ -z "$RACES" ]; then            # only the races that have arrived
+    have=""
+    for n in ${RACES:-$(seq 1 40)}; do
+        [ -d "$(tracks "$n")" ] && [ -n "$(course "$n")" ] && have="$have $n"
     done
-    RACES=${have# }; BUILD=${new# }; PASSES=1
+    RACES=${have# }
     if [ -z "$RACES" ]; then
         echo "No race has tracks and a course file yet under $TRACKS_ROOT."
         [ $DRY = yes ] && [ -n "${EVENT_PAGE:-}" ] && exit 0; exit 1
     fi
+fi
+BUILD=$RACES
+if [ $NIGHT = yes ]; then
+    new=""; for n in $RACES; do built "$n" || new="$new $n"; done
+    BUILD=${new# }; PASSES=1
 fi
 
 echo "Settings: config/run.conf${CONF:+, then $CONF}"
@@ -148,7 +156,8 @@ build() {
     pass=1
     while [ "$pass" -le "$PASSES" ]; do
         for n in $BUILD; do
-            if "$PYTHON" -m coach.race "$(tracks "$n")" "$(course "$n")" >"$LOGS/race-$n.log" 2>&1; then
+            if "$PYTHON" -m coach.race "$(tracks "$n")" "$(course "$n")" --folder "$(folder "$n")" ${OUR_BOAT:+--boat "$OUR_BOAT"} \
+                ${GATE_BOAT:+--gate-boat "$GATE_BOAT"} ${STANDINGS:+--standings "$STANDINGS"} >"$LOGS/race-$n.log" 2>&1; then
                 "$PYTHON" -m coach.settings --built >"$(folder "$n")/settings.txt"
                 echo "Race $n:   pass $pass of $PASSES done. $(grep Took "$LOGS/race-$n.log")"
             else
@@ -162,7 +171,7 @@ build() {
 check() {
     for n in $BUILD; do
         r=$(folder "$n"); rm -f "$r/evidence.json"
-        "$PYTHON" -m coach.evidence "$r" "$(tracks "$n")" --habits .private/races/habits.json --json "$r/evidence.json" >"$LOGS/check-$n.log" 2>&1
+        "$PYTHON" -m coach.evidence "$r" "$(tracks "$n")" --habits "$OUT/races/habits.json" --json "$r/evidence.json" >"$LOGS/check-$n.log" 2>&1
         if [ $? -eq 0 ] && tail -1 "$LOGS/check-$n.log" | grep -q PASS; then echo "Race $n:   every answer traces back to its GPS points"
         else echo "Race $n:   CHECK FAILED, see $LOGS/check-$n.log"; FAILED="$FAILED check-$n"; fi
     done
@@ -179,10 +188,17 @@ page() {
 
 report() {
     mkdir -p "$(dirname "$REPORT")"; rm -f "$REPORT.html" "$REPORT.pdf"
+    whole=""
+    for n in $RACES; do
+        if [ -f "$(folder "$n")/debrief.json" ] && [ -f "$(folder "$n")/courseside.json" ]; then whole="$whole $n"
+        else echo "Race $n:   left out of the report, as it isn't built. See $LOGS/race-$n.log"; case "$FAILED " in *" race-$n "*) ;; *) FAILED="$FAILED race-$n" ;; esac; fi
+    done
+    RACES=${whole# }
+    [ -n "$RACES" ] || { echo "Report:   nothing to report on yet."; return; }
     old=""; now=$("$PYTHON" -m coach.settings --built)
     for n in $RACES; do [ "$(cat "$(folder "$n")/settings.txt" 2>/dev/null)" = "$now" ] || old="$old $n"; done
     [ -z "$old" ] || echo "Note:     built with other settings, so build again: sh run.sh -r \"${old# }\" build"
-    set --; for n in $RACES; do set -- "$@" "$(folder "$n")" "$(tracks "$n")" "$(course "$n")"; done
+    set --; for n in $RACES; do set -- "$@" "$(folder "$n")" "$(tracks "$n")" "$(folder "$n")/inputs/course.json"; done
     if ! "$PYTHON" -m coach.index "$@" >"$LOGS/pieces.log" 2>&1; then echo "Pieces:   FAILED, see $LOGS/pieces.log"; FAILED="$FAILED report"; return; fi
     page trackview "Tracks:  " tracks "$@"
     page trackview "Tracks:  " tracks-paper --paper "$@"
@@ -218,6 +234,6 @@ for s in weather build check report test; do
         remember $s $went $(($(date +%s) - began)) ;;
     esac
 done
-"$PYTHON" -m coach.status >"$LOGS/status.log" 2>&1 && echo "Dashboard: .private/races/status.html" || FAILED="$FAILED dashboard"
+"$PYTHON" -m coach.status "$OUT/races" >"$LOGS/status.log" 2>&1 && echo "Dashboard: $OUT/races/status.html" || FAILED="$FAILED dashboard"
 if [ -n "$FAILED" ]; then echo "Finished with problems:$FAILED"; exit 1; fi
 echo "Finished."
