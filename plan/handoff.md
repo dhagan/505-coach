@@ -166,3 +166,5 @@ Next: go through Race 1 line by line with the owner.
 Run everything with `sh run.sh`; see [RUNBOOK.md](../RUNBOOK.md). `coach/summary.py` is a prototype of the short report, waiting for the owner. Requirements, sides by leg and the review are in `artifacts/2026-12-27/`. Next: the owner reads one race of the short report, then settle the two conflicts listed in its requirements note.
 
 **27 December, research:** `research.md` section 14 holds what repeats, clean air and mark approaches. Next step if the owner approves: build 14.7 into `coach/` and `run.sh`, starting with the last 20 lengths to each mark. Remake the PDFs to pick up the Chimet wording.
+
+**27 December, evening:** N19 to N42 are built except as noted in `artifacts/2026-12-27/REQUIREMENTS.md`. Next: try `sh run.sh fetch` against TracTrac on the owner's computer, then get each new day's wind without editing the source list. Not merged into `main`.

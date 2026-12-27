@@ -403,3 +403,13 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Corrected: Chimet is on a beacon about a mile out to sea, not on shore. Fixed in the report wording, the review and the polar notes. The PDFs already made and the saved polar card data still have the old words.
 - These numbers come from test scripts outside `run.sh`. Section 14.7 ideas are not approved and not built.
 - Checks: 13 tests that cover the report and the run script, OK. The full suite was not run.
+
+## 2026-12-27 (Tokyo) - Everything on the list built
+- Owner said "Do it all", asked whether 16,000 lines is the least, and asked for readable methods. He had said no to the ideas in section 14.7 of the research, so those were left out, except comparing with the boats near us, which he had asked for himself.
+- Removed unused code: the storage speed test, the hand check of tacks and the one-time gate check, with their tests. `storage_benchmark.py` is now `observations.py`.
+- New: `index.py` (one record a race, `pieces.json`), `shiftcost.py`, `winners.py`, `questions.py` with `config/questions.conf`, `fetch.py`, `runmap.py`. The short report, tracks and new pages all read the one record.
+- Short report: turns instead of percentages, "deeper" downwind, gate marks by side, gap to the winner and to 10th, mistakes against the race's top ten, port and starboard gains, boats near you beside the top ten, shift costs with an asterisk, saved questions, how to read it.
+- Shift costs: the check is stricter now and still passes only Race 2 Beat 2, Race 3 Beat 2 and Race 7 Beat 1.
+- Run: all ten races, two passes, 32 minutes; all ten pass the check back to GPS points; reports 68 seconds. USA 9266 and USA 8867 reports also made. 559 tests, OK.
+- Not proven: the download was tested only with made-up scripts, because TracTrac can't be reached from this workspace. Wind for a new day is still added by hand.
+- The PDFs for the other eight American boats in `artifacts/2026-12-27/` are the older version.
