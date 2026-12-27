@@ -44,7 +44,11 @@ Settled with the owner. Built only where it says so.
 | N29 | Gates are named as you look at them coming down the run. The right gate is the right-hand turn | Settled. The gate choice is already worked out looking downwind; make the wording say so everywhere |
 | N30 | Consider what each wind shift cost, in BL. Be super careful: every such figure carries an asterisk and is never added to the measured totals | Settled as a trial. Test on all ten races before it goes in a report |
 | N31 | The dashboard is a run map: the high-level steps, the Python behind each, and how the last run went. The tutorial is how it works. Both use the same map | Map proposed. Not built |
-| N32 | One event graph, the same for every boat, holding each race as a chain of pieces: straight parts on port or starboard, turns and roundings. An index, always made from the graph, lines boats up by stretch of water, by minute and tack, or by kind of turn | Proposed. `hayling-vpp` kept a graph and an index separately, and they disagreed |
+| N32 | One event graph, the same for every boat, holding each race as a chain of pieces: straight parts on port or starboard, turns and roundings. An index, always made from the graph, lines boats up by stretch of water, by minute and tack, or by kind of turn | Design in [GRAPH.md](GRAPH.md), tested on all ten races. `hayling-vpp` kept a graph and an index separately, and they disagreed |
+| N33 | Where the winners went, on every leg and over the regatta, for planning the next day. Kept apart from which side paid | Settled. Super important to the owner |
+| N34 | Higher or lower and faster or slower upwind, deeper or higher and faster or slower downwind. No labels on the plot; a short code in the table at most, such as HF | Settled |
+| N35 | New questions are asked by picking simple filters. No AI | Settled |
+| N36 | Where the GPS can't settle something, show the best guess with an asterisk | Settled |
 
 **Still open**
 

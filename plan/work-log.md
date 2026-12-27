@@ -383,3 +383,8 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Found: building races side by side left Race 9 out of step with the habits file until it was built again. Do not build side by side until that is handled.
 - Requirements N30 to N32 added: shift costs with an asterisk, the dashboard as a run map, and one event graph with an index.
 - Checks: 544 tests, OK, 1 skipped.
+
+## 2026-12-27 (Tokyo) - Graph design
+- Owner asked for a deep think on the graph: flexible, durable, accurate, fast, and open to new questions. Interviewed him, read outside sources, and tested a throwaway chain and index on all ten races. Design and results in `artifacts/2026-12-27/GRAPH.md`.
+- Pieces can add up exactly to the leg. Sideways distance times shift explains part of who gained on beats with a trusted shift; not proven on the rest. The first piece of Beat 1 is not solved.
+- Requirements N33 to N36 added. No product code changed.
