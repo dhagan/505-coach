@@ -451,3 +451,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner: the grey lines on the hotspot maps say little; wants the optimal track. Added a blue line: the top ten boat that gained most on that leg, named with what it gained. The other nine are paler. The darker grey for boats also top ten overall is gone from these maps.
 - It is a real boat's track, not a calculated perfect one. Maps slightly taller; still 33 pages.
 - Owner: "Angle +12" makes no sense. It is boat lengths, not degrees. One joined column proposed; waiting for his answer.
+- Owner: the blue line must be for where he was on the course. It is now the best of the ten boats that began the leg closest to him (by time at the mark, or at the gate on the first beat), with what it gained on him. Where he beat all ten, it says so and shows the next best.

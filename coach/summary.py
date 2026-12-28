@@ -609,30 +609,44 @@ def panels(race):
                 v, line = sub(at[0], begin), sub(end, begin)
                 arrow = "\u2192".join(s[0].upper() for s in p["turned"]) if all(p["turned"]) else ""
                 turns.append(((v[0] * line[1] - v[1] * line[0]) / norm(line), dot(v, line) / norm(line), f"{p['kind'][0].upper()}{len(turns) + 1} {arrow}".strip()))
-        out.append(draw(l, lead, own, spots, turns, norm(sub(end, begin)), race))
+        near = best_near(race, k)
+        blue = [(near[0], piece) for piece in segments(boats[near[0]], race.at(near[0], k - 1), race.at(near[0], k), begin, end)] if near else []
+        out.append(draw(l, lead, own, spots, turns, norm(sub(end, begin)), blue, best_said(near)))
     return "".join(out)
 
 
-def best(race, k):
-    """(the top ten boat that did best on this leg, what it gained on the top ten in BL). None if nobody was measured."""
-    rows = [(r["total_bl"], r["sail"]) for r in race.d["pieces"]["boat_legs"] if r["leg"] == k and r["sail"] in race.leaders and r["total_bl"] is not None]
+def best_near(race, k):
+    """(boat, BL it gained on us on this leg): the best of the boats that began the leg nearest to us, so from our spot and in our wind.
+
+    Below zero, we beat every one of them. None if none was measured.
+    """
+    us = race.worth.get(k) or {}
+    if us.get("total_bl") is None:
+        return None
+    rows = [(r["total_bl"] - us["total_bl"], r["sail"]) for r in race.d["pieces"]["boat_legs"]
+            if r["leg"] == k and r["sail"] in us["near"] and r["total_bl"] is not None]
     return max(rows)[::-1] if rows else None
 
 
-def draw(l, lead, own, spots, turns, length, race):
+def best_said(found):
+    if not found:
+        return "No boat near you to compare"
+    boat, gained = escape(found[0]), f"{abs(found[1]):.0f} BL"
+    return f"Best from your spot: {boat}, {gained} up on you" if round(found[1]) > 0 else f"You were best. Next: {boat}, {gained} back"
+
+
+def draw(l, lead, own, spots, turns, length, blue, said):
     W, H, pad = 330, 218, 12
-    top = best(race, l["leg"])
-    top = top if top and any(s == top[0] for _, s, _ in lead) else None
-    xs = [p[0] for *_, piece in [*lead, *own] for p in piece] or [0]
-    ys = [p[1] for *_, piece in [*lead, *own] for p in piece] + [0, length]
+    xs = [p[0] for *_, piece in [*lead, *own, *blue] for p in piece] or [0]
+    ys = [p[1] for *_, piece in [*lead, *own, *blue] for p in piece] + [0, length]
     span = max(max(abs(min(xs)), abs(max(xs))) * 2 / (W - 2 * pad), (max(ys) - min(ys)) / (H - 2 * pad))
     X, Y = lambda x: W / 2 + x / span, lambda y: H - pad - (y - min(ys)) / span
     line = lambda piece: " ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in piece)
     g = [f'<line x1="{W / 2}" y1="{Y(0):.1f}" x2="{W / 2}" y2="{Y(length):.1f}" class="mid"/>']
-    g += [f'<polyline points="{line(p)}" class="lead"/>' for _, s, p in lead if not top or s != top[0]]
+    g += [f'<polyline points="{line(p)}" class="lead"/>' for *_, p in lead]
     g += [f'<polyline points="{line(p)}" class="halo"/>' for _, p in own]
     g += [f'<polyline points="{line(p)}" class="us {"gain" if v >= SHOW else "loss" if v <= -SHOW else "even"}" style="stroke-width:{min(8, 2.6 + abs(v) * .3):.1f}"/>' for v, p in own]
-    g += [f'<polyline points="{line(p)}" class="best"/>' for _, s, p in lead if top and s == top[0]]
+    g += [f'<polyline points="{line(p)}" class="best"/>' for _, p in blue]
     g += [f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="2.3" class="turn"/>' for x, y, _ in turns]
     g.append(f'<circle cx="{W / 2}" cy="{Y(length):.1f}" r="5" class="mark"/>')
     for r, (x, y) in spots:
@@ -651,7 +665,7 @@ def draw(l, lead, own, spots, turns, length, race):
     s = l["side"]
     text = "Side that paid not known" if not s or not s["judged"] else f"Side that paid: {s['paid']}" if s["paid"] else "No side clearly paid"
     return (f'<figure><figcaption><b>{l["title"]}</b> to {escape(l["mark"])}. {signed(l["total"])} BL. {text}.{"" if own else " No track for you: no start time."}'
-            f'{f"<br><span class=bt>Best: {escape(top[0])}, {signed(top[1])} BL</span>" if top else ""}</figcaption>'
+            f'<br><span class="bt">{said}</span></figcaption>'
             f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{escape(l["title"])}: our track over the leaders\' tracks">{"".join(g)}</svg></figure>')
 
 
@@ -727,7 +741,7 @@ def map_page(race):
                     '<span class="soft">Too little to compare</span>', worth]
             rows.append([l["title"], *cells])
     out = [f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: hotspots</h1><p class="soft"><span class="gt">Green</span> is where you gained, <span class="lt">red</span> where you lost. '
-           "<span class=bt>Blue</span> is the best of the top ten on that leg. Grey is the rest of the top ten. T is a tack, G a gybe. The next mark is at the top.</p>",
+           "<span class=bt>Blue</span> is the best of the ten boats that began the leg closest to you, so near your spot and wind. Grey is the top ten. T is a tack, G a gybe. The next mark is at the top.</p>",
            f'<div class="maps">{panels(race)}</div>']
     if rows:
         out.append("<h2>Port and starboard: what each side gained or lost, and how you sailed it</h2>" + table(["Leg", "Port, next to the top ten", "#BL", "Starboard, next to the top ten", "#BL"], rows, "sail"))
