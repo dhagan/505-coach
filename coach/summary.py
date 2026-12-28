@@ -755,15 +755,59 @@ SHORT = {"E1": "your start", "E2": "bad air off the start", "E3": "an early firs
          "E14": "your side on the runs", "E15": "slow tacks and gybes"}
 
 
+WRONG = ("Yes", "Maybe", "You tacked early")
+SURE = ("High", "Medium", "Low")
+
+
+def join(words):
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def why_low(id, answer, how):
+    """Why an answer is only Low, in a line or two: which of the debrief's own tests for a clear answer it did not pass."""
+    number = lambda pattern, text: float(found[1]) if (found := re.search(pattern, text)) else None
+    if id == "E1":
+        behind, limit = number(r"crossed ([\d.]+) BL behind", answer), number(r"Late is ([\d.]+) BL", how)
+        if behind is not None and limit is not None and abs(behind - limit) < 1:
+            return f"Late starts at {limit:g} BL. You were {behind:g}, and GPS is only good to about 1 BL."
+    if id == "E6":
+        return "On one beat no side clearly paid." if "neither side" in answer else "One beat is too close to our limit for a corner to call."
+    if id == "E10":
+        near, limits = [], dict(zip(("in", "out"), (number(r"over ([\d.]+) BL in", how), number(r"or ([\d.]+) BL out", how))))
+        for way, ours, theirs in re.findall(r"[Ww]ide (in|out), ([\d.]+) BL, top ten ([\d.]+) BL", answer):
+            if limits[way] is not None and abs(float(ours) - max(limits[way], float(theirs))) < 1:
+                near.append(f"wide {way} by {float(ours) - max(limits[way], float(theirs)):.1f} BL")
+        said = [f"Too close to call: {join(list(dict.fromkeys(near)))}, and GPS is only good to about 1 BL."] if near else []
+        said += ["We don't know how exact speed out of a mark is."] if re.search("slow out", answer, re.I) else []
+        return " ".join(said) or "Another width at these marks is within 1 BL of the limit, which is all GPS is good for."
+    if id == "E11":
+        return ("The wind says the other mark was better, but it is only an estimate, and " +
+                ("too few boats split there to check." if "too few" in answer else "the boats that split there don't show it."))
+    if id == "E14":
+        return "On the other run neither side clearly paid, and that marks the whole answer down."
+    if id == "E15":
+        tack, gybe = number(r"One tack is good to about ([\d.]+) BL", how), number(r"one gybe to ([\d.]+)", how)
+        if tack is not None and gybe is not None:
+            return f"One of them is only just over the line for slow. One tack is measured to about {tack:g} BL, one gybe to {gybe:g}."
+    return "Too close to the limit to call, or too few boats measured."
+
+
 def writeup_page(race):
-    """The debrief's own questions, kept to what the GPS can answer. What it cannot settle is one line at the end."""
-    said = [(q, plain(race, a), sure) for _, q, a, sure in race.questions()]
-    known = sorted((r for r in said if r[2] in ("High", "Medium")), key=lambda r: not r[1].startswith(("Yes", "You tacked early")))
-    lost = [SHORT[id] for id, _, _, sure in race.questions() if sure not in ("High", "Medium")]
+    """The debrief's own questions: everything we did wrong first, then what was fine, with how sure we are and why when it is Low."""
+    how = {id: q["how_we_know"] for id, q in race.against_top_ten().result.items()}
+    said = [(id, q, plain(race, a), sure) for id, q, a, sure in race.questions()]
+    wrong = sorted((r for r in said if r[2].startswith(WRONG)), key=lambda r: SURE.index(r[3]) if r[3] in SURE else len(SURE))
+    fine = [r for r in said if r[2].startswith(("No:", "No,", "No.", "No ", "About the same"))]
+    unknown = [SHORT[r[0]] for r in said if r not in wrong and r not in fine]
+    why = lambda id, a, sure: f'<br><span class="soft">Why low: {escape(why_low(id, a, how[id]))}</span>' if sure == "Low" else ""
+    rows = lambda some: [[f"<b>{escape(q)}</b>", escape(a) + why(id, a, sure), sure] for id, q, a, sure in some]
+    head = ["Question", "Answer, against the race's top ten", "How sure"]
     out = [f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: what went wrong, and what didn\'t</h1>',
-           table(["Question", "Answer, against the race\'s top ten", "How sure"], [[f"<b>{escape(q)}</b>", escape(a), sure] for q, a, sure in known], "write") if known else ""]
-    if lost:
-        out.append(f'<p class="soft"><b>Not sure from the GPS:</b> {escape(", ".join(lost))}.</p>')
+           "<h2>What you did wrong</h2>", table(head, rows(wrong), "write") if wrong else "<p>Nothing the GPS can see.</p>"]
+    if sure := [r for r in fine if r[3] != "Low"]:
+        out += ["<h2>What was fine</h2>", table(head, rows(sure), "write fine")]
+    ends = [("No sign of a problem, but Low", [SHORT[r[0]] for r in fine if r[3] == "Low"]), ("The GPS can\'t tell", unknown)]
+    out += [f'<p class="soft"><b>{a}:</b> {escape(", ".join(b))}.</p>' for a, b in ends if b]
     return "".join(out) + rounded(race) + also(race) + "</section>"
 
 
@@ -908,7 +952,7 @@ th,td{text-align:left;padding:3pt 6pt 3pt 0;border-bottom:.6pt solid var(--rule)
 .allsides{font-size:9pt;line-height:1.2}.allsides td{padding-top:1.35pt;padding-bottom:1.35pt}.allsides td:nth-child(1){width:26pt}.allsides td:nth-child(2){width:40pt}.allsides td:nth-child(3){width:82pt}.allsides td:nth-child(4){width:80pt}.allsides td:nth-child(5){width:68pt}.allsides td:nth-child(6){width:52pt;padding-right:12pt}
 .sail td:nth-child(3),.sail th:nth-child(3){padding-right:18pt}.sail td:nth-child(1){width:46pt}
 .fix,.hot,.sides,.sail,.legs,.often,.habit,.event{font-size:9.5pt}.legs td,.hot td,.fix td,.sides td,.sail td,.often td,.event td,.habit td{padding-top:2pt;padding-bottom:2pt}.fix{font-size:9pt;line-height:1.2}.fix td{padding-top:1.6pt;padding-bottom:1.6pt}.fix td:nth-child(1){width:122pt}.fix td:nth-child(2){width:88pt}.fix td:nth-child(3){width:28pt;padding-right:12pt}
-.round td:nth-child(3){padding-right:18pt}.guess{font-size:9.5pt;font-weight:400}.write{font-size:9.5pt}.write td{padding-top:3pt;padding-bottom:3pt}.write td:nth-child(1){width:128pt}.write td:nth-child(3){width:52pt}.round{font-size:9.5pt}.round td,.sail td,.sides td{padding-top:1.2pt;padding-bottom:1.2pt}.asked td{padding-top:3pt}.asked td:nth-child(3){padding-right:24pt}.asked td:nth-child(1){width:250pt}.often td,.habit td,.event td{padding-top:1.3pt!important;padding-bottom:1.3pt!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 24pt;align-items:start}.habit thead{display:none}.habit td:nth-child(1){width:130pt}
+.round td:nth-child(3){padding-right:18pt}.guess{font-size:9.5pt;font-weight:400}.write{font-size:9.5pt}.write td{padding-top:1.8pt;padding-bottom:1.8pt;line-height:1.22}.fine thead{display:none}.write td:nth-child(1){width:142pt}.write td:nth-child(3){width:50pt}.round{font-size:9.5pt}.round td,.sail td,.sides td{padding-top:1.2pt;padding-bottom:1.2pt}.asked td{padding-top:3pt}.asked td:nth-child(3){padding-right:24pt}.asked td:nth-child(1){width:250pt}.often td,.habit td,.event td{padding-top:1.3pt!important;padding-bottom:1.3pt!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 24pt;align-items:start}.habit thead{display:none}.habit td:nth-child(1){width:130pt}
 .dot{display:inline-block;width:14pt;height:14pt;border-radius:50%;color:#fff;font-size:9pt;font-weight:700;text-align:center;line-height:14pt}.dot.g{background:var(--gain)}.dot.l{background:var(--loss)}
 .gt{color:var(--gain);font-weight:700}.lt{color:var(--loss);font-weight:700}
 .maps{display:grid;grid-template-columns:1fr 1fr;gap:4pt 12pt}figure{margin:0;break-inside:avoid}figcaption{font-size:9.5pt}svg{width:100%;height:auto;border:.6pt solid var(--rule)}

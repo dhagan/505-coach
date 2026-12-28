@@ -452,3 +452,5 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - It is a real boat's track, not a calculated perfect one. Maps slightly taller; still 33 pages.
 - Owner: "Angle +12" makes no sense. It is boat lengths, not degrees. One joined column proposed; waiting for his answer.
 - Owner: the blue line must be for where he was on the course. It is now the best of the ten boats that began the leg closest to him (by time at the mark, or at the gate on the first beat), with what it gained on him. Where he beat all ten, it says so and shows the next best.
+- Owner misses the "what we did wrong" answers that were hidden for being Low, and wants them in a table with High, Medium or Low at the end and a line or two on why when it is Low. Page 3 now has all of them. The reason given is the test the answer did not pass. The rule for High, Medium and Low has not changed. Answers that found nothing wrong but are Low stay in one line.
+- Seen, not changed: Race 1 calls Gate 3 "wide in" while the rounding table has it 1.4 BL better than the top ten. Put to the owner.

@@ -37,6 +37,14 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(summary.best_said(("B", -4.0)), "You were best. Next: B, 4 BL back")
         self.assertIsNone(summary.best_near(r, 4))
 
+    def test_a_low_answer_says_which_limit_it_was_too_close_to(self):
+        how = "Wide is over 3 BL in or 2 BL out, and wider than theirs."
+        self.assertIn("wide in by 0.8 BL", summary.why_low("E10", "Yes. Gate 3: Wide in, 3.8 BL, top ten 2.4 BL.", how))
+        clear = summary.why_low("E10", "Yes. Mark 1: Wide in, 7.7 BL, top ten 2.9 BL. Slow out, 4.0 kn, top ten 8.2 kn.", how)
+        self.assertNotIn("Too close", clear)                       # well over the limit: only the speed is in doubt
+        self.assertIn("speed out", clear)
+        self.assertIn("You were 2.4", summary.why_low("E1", "Yes. You crossed 2.4 BL behind the PIN.", "Late is 3 BL or more behind the PIN."))
+
     def test_downwind_is_deeper_never_lower(self):
         p = dict(kn=0.0, deg=4.0)
         self.assertEqual((summary.sailed(p, True), summary.sailed(p, False)), ("4\u00b0 lower, same speed", "4\u00b0 deeper, same speed"))
