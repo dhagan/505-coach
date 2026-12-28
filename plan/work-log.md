@@ -446,3 +446,8 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - `work/turns` (`bf124bd`), not merged. Checked against 125 boat-legs judged from the raw positions: misses 40 to 13 of 476, false turns 2 and 2, turns in a row to the same side 98 to 47 across the fleet. Race 3 was not cleanly held out.
 - The rule "held one side before and the other after, 10 BL each" now applies on every beat and run, not only in light wind. That is a wider rule, so the owner decides.
 - All ten races rebuilt in the worker's copy; evidence checks pass, 598 tests. USA 9252 gains three tacks and one gybe. One leg total moves: Race 9 Run 1, +7.3 to +8.0.
+
+## 2026-12-29 (Tokyo) - Going through the report with the owner
+- Owner: the grey lines on the hotspot maps say little; wants the optimal track. Added a blue line: the top ten boat that gained most on that leg, named with what it gained. The other nine are paler. The darker grey for boats also top ten overall is gone from these maps.
+- It is a real boat's track, not a calculated perfect one. Maps slightly taller; still 33 pages.
+- Owner: "Angle +12" makes no sense. It is boat lengths, not degrees. One joined column proposed; waiting for his answer.

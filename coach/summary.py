@@ -613,17 +613,26 @@ def panels(race):
     return "".join(out)
 
 
+def best(race, k):
+    """(the top ten boat that did best on this leg, what it gained on the top ten in BL). None if nobody was measured."""
+    rows = [(r["total_bl"], r["sail"]) for r in race.d["pieces"]["boat_legs"] if r["leg"] == k and r["sail"] in race.leaders and r["total_bl"] is not None]
+    return max(rows)[::-1] if rows else None
+
+
 def draw(l, lead, own, spots, turns, length, race):
-    W, H, pad = 330, 205, 12
+    W, H, pad = 330, 218, 12
+    top = best(race, l["leg"])
+    top = top if top and any(s == top[0] for _, s, _ in lead) else None
     xs = [p[0] for *_, piece in [*lead, *own] for p in piece] or [0]
     ys = [p[1] for *_, piece in [*lead, *own] for p in piece] + [0, length]
     span = max(max(abs(min(xs)), abs(max(xs))) * 2 / (W - 2 * pad), (max(ys) - min(ys)) / (H - 2 * pad))
     X, Y = lambda x: W / 2 + x / span, lambda y: H - pad - (y - min(ys)) / span
     line = lambda piece: " ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in piece)
     g = [f'<line x1="{W / 2}" y1="{Y(0):.1f}" x2="{W / 2}" y2="{Y(length):.1f}" class="mid"/>']
-    g += [f'<polyline points="{line(p)}" class="lead{" star" if star else ""}"/>' for star, _, p in lead]
+    g += [f'<polyline points="{line(p)}" class="lead"/>' for _, s, p in lead if not top or s != top[0]]
     g += [f'<polyline points="{line(p)}" class="halo"/>' for _, p in own]
     g += [f'<polyline points="{line(p)}" class="us {"gain" if v >= SHOW else "loss" if v <= -SHOW else "even"}" style="stroke-width:{min(8, 2.6 + abs(v) * .3):.1f}"/>' for v, p in own]
+    g += [f'<polyline points="{line(p)}" class="best"/>' for _, s, p in lead if top and s == top[0]]
     g += [f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="2.3" class="turn"/>' for x, y, _ in turns]
     g.append(f'<circle cx="{W / 2}" cy="{Y(length):.1f}" r="5" class="mark"/>')
     for r, (x, y) in spots:
@@ -641,7 +650,8 @@ def draw(l, lead, own, spots, turns, length, race):
     g.append(f'<line x1="{pad}" x2="{pad + 100 * BL / span:.1f}" y1="{H - 5}" y2="{H - 5}" class="bar"/><text x="{pad + 100 * BL / span + 5:.1f}" y="{H - 2}" class="tiny">100 BL</text>')
     s = l["side"]
     text = "Side that paid not known" if not s or not s["judged"] else f"Side that paid: {s['paid']}" if s["paid"] else "No side clearly paid"
-    return (f'<figure><figcaption><b>{l["title"]}</b> to {escape(l["mark"])}. {signed(l["total"])} BL. {text}.{"" if own else " No track for you: no start time."}</figcaption>'
+    return (f'<figure><figcaption><b>{l["title"]}</b> to {escape(l["mark"])}. {signed(l["total"])} BL. {text}.{"" if own else " No track for you: no start time."}'
+            f'{f"<br><span class=bt>Best: {escape(top[0])}, {signed(top[1])} BL</span>" if top else ""}</figcaption>'
             f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{escape(l["title"])}: our track over the leaders\' tracks">{"".join(g)}</svg></figure>')
 
 
@@ -717,7 +727,7 @@ def map_page(race):
                     '<span class="soft">Too little to compare</span>', worth]
             rows.append([l["title"], *cells])
     out = [f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: hotspots</h1><p class="soft"><span class="gt">Green</span> is where you gained, <span class="lt">red</span> where you lost. '
-           "Grey is the top ten, darker if also top ten overall. T is a tack, G a gybe. The next mark is at the top.</p>",
+           "<span class=bt>Blue</span> is the best of the top ten on that leg. Grey is the rest of the top ten. T is a tack, G a gybe. The next mark is at the top.</p>",
            f'<div class="maps">{panels(race)}</div>']
     if rows:
         out.append("<h2>Port and starboard: what each side gained or lost, and how you sailed it</h2>" + table(["Leg", "Port, next to the top ten", "#BL", "Starboard, next to the top ten", "#BL"], rows, "sail"))
@@ -888,7 +898,7 @@ th,td{text-align:left;padding:3pt 6pt 3pt 0;border-bottom:.6pt solid var(--rule)
 .dot{display:inline-block;width:14pt;height:14pt;border-radius:50%;color:#fff;font-size:9pt;font-weight:700;text-align:center;line-height:14pt}.dot.g{background:var(--gain)}.dot.l{background:var(--loss)}
 .gt{color:var(--gain);font-weight:700}.lt{color:var(--loss);font-weight:700}
 .maps{display:grid;grid-template-columns:1fr 1fr;gap:4pt 12pt}figure{margin:0;break-inside:avoid}figcaption{font-size:9.5pt}svg{width:100%;height:auto;border:.6pt solid var(--rule)}
-polyline{fill:none;stroke-linejoin:round;stroke-linecap:round}.lead{}polyline.lead{stroke:#b9c1cc;stroke-width:1}polyline.star{stroke:#6d7887;stroke-width:1.2}.halo{stroke:#fff;stroke-width:9;opacity:.75}.us.even{stroke:#26313f}.us.gain{stroke:#2a9a4a}.us.loss{stroke:#d2433a}
+polyline{fill:none;stroke-linejoin:round;stroke-linecap:round}.lead{}polyline.lead{stroke:#d3d8df;stroke-width:1}polyline.best{stroke:#1f6fd6;stroke-width:2.4}.bt{color:#1f6fd6;font-weight:700}.halo{stroke:#fff;stroke-width:9;opacity:.75}.us.even{stroke:#26313f}.us.gain{stroke:#2a9a4a}.us.loss{stroke:#d2433a}
 .mid{stroke:#cfd6df;stroke-dasharray:3 4}.turn{fill:#1c2430}.mark{fill:#e8a100;stroke:#1c2430}.gdot{fill:var(--gain);stroke:#fff;stroke-width:1.5}.ldot{fill:var(--loss);stroke:#fff;stroke-width:1.5}
 .dn{fill:#fff;font:700 10px Arial;text-anchor:middle}.lab{font:700 11px Arial;fill:#1c2430;stroke:#fff;stroke-width:3px;paint-order:stroke}.tn{font:8.5px Arial;fill:#1c2430;stroke:#fff;stroke-width:2.5px;paint-order:stroke}.tiny{font:9px Arial;fill:#566070}.bar{stroke:#1c2430;stroke-width:1.5}
 @media(max-width:640px){body{padding:12px}.maps{grid-template-columns:1fr}table{display:block;overflow-x:auto}}@media print{body{max-width:none}.page,.flow{margin-bottom:0}.page:last-child{break-after:auto}}"""
