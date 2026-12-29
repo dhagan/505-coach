@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-from . import chain, gains, shiftcost, settings
+from . import chain, gains, pressure, shiftcost, settings
 from .gate import build_paths
 from .gate import read_config as read_gate_config
 from .legs import StaticMark, full_course
@@ -21,9 +21,9 @@ from .results import write_private
 from .tacks import read_config as read_tacks_config
 from .tacks import sailing
 
-SCHEMA = "race-pieces-2"
-READS = ("legs", "maneuvers", "cohorts", "fleet_inventory", "conditions")
-CODE = ("index", "chain", "gains", "shiftcost", "tacks", "places", "gate", "legs", "observations", "ingest")
+SCHEMA = "race-pieces-3"
+READS = ("legs", "maneuvers", "cohorts", "fleet_inventory", "conditions", "straightline")
+CODE = ("index", "chain", "gains", "shiftcost", "pressure", "tacks", "places", "gate", "legs", "observations", "ingest")
 NUMBERS = ("LEADERS", "START_NEIGHBORS", "FEWEST_LEADERS", "CHANCE", "MIDDLE")
 
 
@@ -145,10 +145,13 @@ def build(folder, tracks, course_file):
     rows = [dict(leg=r["leg"], sail=r["sail"], begin_us=kept[r["leg"], r["sail"]][0]["start_us"], end_us=kept[r["leg"], r["sail"]][-1]["end_us"],
                  start_bl=r["start_bl"], total_bl=r["total_bl"], near_bl=beside[r["leg"], r["sail"]]["total_bl"], near=beside[r["leg"], r["sail"]]["leaders"],
                  shift_bl=(shifts.get(r["leg"]) or {}).get(r["sail"])) for r in lead[0]]
+    first = set(gains.leaders_of(cohorts))
+    ending = {leg: pressure.middle_end([r for r in rows if r["leg"] == leg], boats, first) for leg in refs}
+    faster = pressure.sides(read(folder, "straightline").get("blocks", []), boats, refs, {k: names[k][0] for k in refs}, ending)
     wind = (read(folder, "conditions").get("begin") or {}).get("row") or {}
     return dict(schema_version=SCHEMA, race=graph["race"], made_from=made_from(folder), leaders=gains.leaders_of(cohorts), standing=standing,
                 wind=dict(station=read(folder, "conditions").get("station"), speed_kn=wind.get("speed_kn"), from_deg=wind.get("direction_from_deg"), utc=wind.get("utc")),
-                legs=[dict(leg=k, kind=names[k][0], name=names[k][1], begins=places[k - 1], ends=places[k], shift_checked=bool(shifts.get(k))) for k in sorted(refs)],
+                legs=[dict(leg=k, kind=names[k][0], name=names[k][1], begins=places[k - 1], ends=places[k], shift_checked=bool(shifts.get(k)), pressure=faster.get(k)) for k in sorted(refs)],
                 boat_legs=rows, pieces=pieces)
 
 

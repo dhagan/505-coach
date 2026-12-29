@@ -19,7 +19,7 @@ from pathlib import Path
 import re
 from statistics import mean, median
 
-from . import agree, courseside, debrief, gains, habits, index, ledger, questions, settings, straightline
+from . import agree, courseside, debrief, gains, habits, index, ledger, pressure, questions, settings, straightline
 from .cohorts import left_out_line
 from .debrief_rules import errors
 from .debrief_rules.advice import LINES
@@ -254,24 +254,29 @@ class Race:
         """Reasons the files support, and only those that point the same way as the leaders or the side that paid."""
         out, beat = [], self.kinds[k] == "beat"
         way = paid or side_of(lead)
+        faster = next((l.get("pressure") for l in self.d["pieces"]["legs"] if l["leg"] == k), None)
+        more = pressure.side(faster, SET["PRESSURE"])
+        if more:
+            out.append((more == way, f"Pressure, {abs(faster['speed_kn']):.1f} kn"))
         if beat:
             wind = next((l.get("wind") for l in self.d["shifts"]["legs"] if l["leg"] == k), None)
             if wind and wind["kind"] == "drift":
                 to = "right" if wind["drift_deg"] > 0 else "left"
-                out.append((to == way, f"Wind shifted {abs(wind['drift_deg']):.0f}\u00b0 {to}"))
+                out.append((to == way, f"Angle, wind shifted {abs(wind['drift_deg']):.0f}\u00b0 {to}"))
         plan = info.get("long_tack" if beat else "long_gybe")
         if plan and plan.get("share") and plan["share"] >= LONG:
             goes = {"starboard": "left", "port": "right"}[plan["side"]] if beat else {"starboard": "right", "port": "left"}[plan["side"]]
             first = [r["long_first"] for r in self.d["courseside" if beat else "gybes"]["boat_legs"] if r["leg"] == k and r["sail"] in self.leaders and r["long_first"] is not None]
             # Sailing the long one first is what puts a boat on that side, so both have to be true.
             if first and median(first) >= LONG:
-                out.append((goes == side_of(lead), f"Long {'tack' if beat else 'gybe'} first: {plan['side']}, {plan['share']:.0%} of the leg"))
+                out.append((goes == side_of(lead), f"Angle, long {plan['side']} {'tack' if beat else 'gybe'} first"))
         tide = next((r["answer"] for r in self.d["debrief"]["rows"] if r["id"] == "C4"), "")
         for part in tide.split("It helped the ")[1:]:
             if f"leg {k}" in part and part.split()[0] == way:
-                out.append((True, f"Tide model helps the {way} by {part.split(' by ')[1].split(' kn')[0]} kn"))
+                out.append((True, f"Current, {part.split(' by ')[1].split(' kn')[0]} kn by the tide model"))
         good = [t for ok, t in out if ok]
-        return ". ".join(good) + "." if good else "Not known."
+        good = [t if n == 0 or t.split(", ")[0] != good[n - 1].split(", ")[0] else t.split(", ", 1)[1] for n, t in enumerate(good)]       # "Angle" once
+        return ". ".join(t[0].upper() + t[1:] for t in good) + "." if good else "Can't tell."
 
     def begin(self):
         """The start against the ten boats nearest us through the gate."""
@@ -1010,6 +1015,8 @@ def conventions():
             ("An edge", "The stretch between two turns, or between a turn and a mark. Each is judged on its own."),
             ("Left and right", "The way you are looking: upwind on a beat, downwind on a run. The right gate mark is the right-hand turn."),
             ("Side that paid", "What each 100 BL further that way was worth. The reason given is why the leaders went there."),
+            ("Why a side paid", "Pressure: boats were that much faster for each 100 BL further to that side, on both tacks in the same minute. GPS speed has the current in it too. "
+             "Angle: a wind shift, or a course with one long tack. Current: the tide model, on beats only. Only reasons that point the same way are given."),
             ("Late start", f"{say('LATE_START')} BL or more behind the PIN."),
             ("Mark roundings", "BL each rounding cost, on its own. Nothing lost earlier in the race is in it. Even means the GPS can't tell you apart."),
             ("Too many turns", "Extra tacks and gybes are priced on their own. The Turns column also counts how well you did each one, so it can be better."),
@@ -1067,7 +1074,7 @@ def sides(races):
             f"Not known. It takes {LEAST_FLEET} boats with a place in the overall standings.")
     head = f'<section class="flow"><h1>Which side paid, race by race</h1><p class="lead">{lead}</p>'
     return (head + table(["Race", "Leg", "Side that paid*", "Leaders went", "You", "#BL to you", "Why"], rows, "allsides")
-            + '<p class="soft">* What each 100 BL further that way was worth, across the fleet and by more than luck. Left and right are as you look at the next mark. '
+            + '<p class="soft">* What each 100 BL further that way was worth. Left and right are as you look at the next mark. '
             "\"BL to you\" is an estimate. A long tack or gybe is why the leaders went that way, not why a side paid.</p></section>")
 
 
@@ -1078,7 +1085,7 @@ h1{font-size:20pt;line-height:1.15;margin:0 0 3pt}h2{font-size:12.5pt;margin:6pt
 .page{break-after:page;margin-bottom:28pt}.flow{break-after:page}body>:last-child{break-after:auto}table{border-collapse:collapse;width:100%;margin:2pt 0 4pt}tr{break-inside:avoid}
 th,td{text-align:left;padding:3pt 6pt 3pt 0;border-bottom:.6pt solid var(--rule);vertical-align:top}th{font-size:9.5pt;color:var(--soft);border-bottom:1.1pt solid var(--ink)}
 .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.up{color:var(--gain)}.down{color:var(--loss)}.big{font-weight:700}
-.hot td:nth-child(1){width:22pt}.hot td:nth-child(2){width:186pt}.hot td:nth-child(3){width:42pt}.hot td:nth-child(4){width:46pt;padding-right:12pt}.sides td:nth-child(1){width:44pt}.sides td:nth-child(2){width:78pt}.sides td:nth-child(3){width:74pt}.sides td:nth-child(4){width:84pt}
+.hot td:nth-child(1){width:22pt}.hot td:nth-child(2){width:186pt}.hot td:nth-child(3){width:42pt}.hot td:nth-child(4){width:46pt;padding-right:12pt}.allsides td{padding-top:1pt!important;padding-bottom:1pt!important;font-size:9pt}.allsides td:nth-child(7){width:205pt}.sides td:nth-child(1){width:44pt}.sides td:nth-child(2){width:78pt}.sides td:nth-child(3){width:74pt}.sides td:nth-child(4){width:84pt}
 .allsides{font-size:9pt;line-height:1.2}.allsides td{padding-top:1.35pt;padding-bottom:1.35pt}.allsides td:nth-child(1){width:26pt}.allsides td:nth-child(2){width:40pt}.allsides td:nth-child(3){width:82pt}.allsides td:nth-child(4){width:80pt}.allsides td:nth-child(5){width:68pt}.allsides td:nth-child(6){width:52pt;padding-right:12pt}
 .sail td:nth-child(3),.sail th:nth-child(3){padding-right:18pt}.sail td:nth-child(1){width:46pt}
 .fix,.hot,.sides,.sail,.legs,.often,.habit,.event{font-size:9.5pt}.legs td,.hot td,.fix td,.sides td,.sail td,.often td,.event td,.habit td{padding-top:2pt;padding-bottom:2pt}.fix{font-size:9pt;line-height:1.2}.fix td{padding-top:.8pt;padding-bottom:.8pt}.fix td:nth-child(1):not(.w){width:104pt}.fix td.w{width:102pt}.fix td.n{width:28pt;padding-right:12pt}

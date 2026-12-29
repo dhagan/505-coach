@@ -473,3 +473,10 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Short report: angle is judged edge by edge, side leg by leg, each overstand on its own, and each has its own How sure. The list of mistakes has a row for each place with its own loss, and no totals. Page 2 lists the other edges in place of the port and starboard totals. The event page shows the worst and best edges and the worst single case of each mistake, in place of the totals for beats and runs. It now has two pages, so the report is 34.
 - Still added up, by their own definition: the owner's saved questions (port or starboard on the runs) and the Habits answers.
 - Some answers moved: Race 10 "too high" was Medium over both runs together and is Low edge by edge, as each edge has few minutes to compare.
+
+## 2026-12-30 (Tokyo) - Why the leaders went there: pressure, angle or current
+- Owner: where the leaders went is a left or right trend for the leg, not an edge. The reason is pressure, angle or current.
+- New `coach/pressure.py`: boats compared in the same minute on the same tack. More pressure on a side is named only if boats there were at least 0.2 kn faster for each 100 BL (new setting `PRESSURE`), on both tacks, towards the mark too, and by three times the doubt. Each boat's usual speed on the race's other legs is taken off, and boats near a layline are not used. Stored in `pieces.json` (`race-pieces-3`).
+- Found at Hayling: Race 2 Beat 1 (left), Run 1 and Run 2 (right), Race 7 Beat 2 (left), Race 10 Run 1 (right). In all three legs of these where a side clearly paid, it was the side with more pressure. Race 4 Run 2 had more on the left while the leaders went right, so it is not given as a reason.
+- Angle is the wind shift and the long tack or gybe, as before. Current is the tide model, on beats only; it is too coarse to tell the sides apart on most legs.
+- Tried and left out: whether the wind bends across the course. It showed on most beats, but an even bend helps both sides alike, so it can't say which side was better.
