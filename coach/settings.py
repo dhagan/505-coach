@@ -38,7 +38,7 @@ WHERE = {
     "MARK_BEFORE": [("roundings", "before_turn_s")], "MARK_AFTER": [("roundings", "after_turn_s")],
     "HABIT_RACES": [("recurring", "minimum_events")], "HABIT_DAYS": [("recurring", "minimum_days")],
     "UPSIDE_DOWN_BOATS": [("inversion", "leaders_needed")], "UPSIDE_DOWN_PLACES": [("inversion", "places_below_average")],
-    "SMALLEST_HOTSPOT": [], "LOSSES_SHOWN": [], "GAINS_SHOWN": [],
+    "SMALLEST_HOTSPOT": [], "SMALLEST_LOSS": [], "LOSSES_SHOWN": [], "GAINS_SHOWN": [],
 }
 WHOLE = {"LEADERS", "START_NEIGHBORS", "FEWEST_LEADERS", "EXTRA_TACKS", "EXTRA_GYBES", "HABIT_RACES", "HABIT_DAYS",
          "UPSIDE_DOWN_BOATS", "UPSIDE_DOWN_PLACES", "LOSSES_SHOWN", "GAINS_SHOWN"}

@@ -72,7 +72,7 @@ class SummaryTest(unittest.TestCase):
         r = race([0.0] * 5, leg=1)
         self.assertEqual(r.places([100 * S]), "Beat 1, tack 1")                   # in the tack
         self.assertEqual(r.places([130 * S, 190 * S, "Gate 3S"]), "Beat 1, tack 1 and tack 2; Gate 3, right mark")
-        self.assertEqual(r.places([30 * S]), "Beat 1, before the first turn")
+        self.assertEqual(r.places([30 * S]), "Beat 1, off the start")
         self.assertEqual(r.places([0, "leg 1"]), "Start; Beat 1")
 
     def test_a_rounding_is_set_against_the_top_ten_at_the_same_mark(self):
@@ -100,7 +100,7 @@ class SummaryTest(unittest.TestCase):
         self.assertLessEqual(set(summary.ASKS), set(summary.MISTAKES))
 
     def test_every_approved_fix_has_a_name(self):
-        self.assertEqual(set(summary.MISTAKES), set(summary.LINES))
+        self.assertEqual(set(summary.MISTAKES) - {"E14 beat"}, set(summary.LINES))       # no fix is agreed yet for the wrong side of a beat
 
     def test_a_race_not_finished_gets_a_short_page(self):
         r = race()

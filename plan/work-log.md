@@ -454,3 +454,16 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner: the blue line must be for where he was on the course. It is now the best of the ten boats that began the leg closest to him (by time at the mark, or at the gate on the first beat), with what it gained on him. Where he beat all ten, it says so and shows the next best.
 - Owner misses the "what we did wrong" answers that were hidden for being Low, and wants them in a table with High, Medium or Low at the end and a line or two on why when it is Low. Page 3 now has all of them. The reason given is the test the answer did not pass. The rule for High, Medium and Low has not changed. Answers that found nothing wrong but are Low stay in one line.
 - Seen, not changed: Race 1 calls Gate 3 "wide in" while the rounding table has it 1.4 BL better than the top ten. Put to the owner.
+
+## 2026-12-30 (Tokyo) - The report scrubbed for contradictions, red and green
+- Owner asked why a high and slow run was not picked up (Race 2, Run 1). The debrief judges both runs together and Run 2 hid it. Page 3 then said "no sign of a problem". Owner asked for a scrub of the whole report, and red for wrong, green for right.
+- All 33 pages read. New `coach/agree.py` holds page 3 and the list of mistakes to the report's own tables. The debrief's questions, limits and rule for High, Medium and Low are unchanged. Changed in the short report:
+  - Angle is judged leg by leg and tack by tack, on beats and runs. Too high downwind is now found in 7 races, not 1.
+  - Side is judged by what it cost next to the top ten, on beats as well as runs. Races 3 and 10 no longer call Run 2 the wrong side, because our side gained there.
+  - A wide or slow rounding is not a mistake if it cost no more than the top ten's (Race 1 Gate 3, Race 7 Mark 4, Race 10 Mark 1).
+  - Race 3: the GPS puts us at both gate marks, so that rounding is not judged.
+  - One count of the leaders' tacks and gybes everywhere. "About the same" only where it is.
+  - Race 7's start is "close but slow", not "good".
+  - One line a mistake over the event. Side losses carry an asterisk, as estimates.
+- New setting `SMALLEST_LOSS=5` BL: an angle or side that cost less is not called a mistake. Chosen here; the owner has not confirmed it. There is no agreed fix for the wrong side of a beat.
+- Every report now checks itself and prints DISAGREES if two pages clash. None for the nine American boats.

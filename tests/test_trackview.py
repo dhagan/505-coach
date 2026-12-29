@@ -48,7 +48,7 @@ class TrackviewTest(unittest.TestCase):
             words = [report.cause(dict(p, way=-1)) for p in pieces]
             self.assertEqual(tracks, [said, None])
             self.assertTrue(words[0].startswith(said + " ("), words[0])
-            self.assertIn("Not your speed", words[1])
+            self.assertIn("Likely wind", words[1])
 
     def test_the_page_lists_the_start_and_names_the_winner_only_if_drawn(self):
         page = trackview.PAGE.read_text(encoding="utf-8")
