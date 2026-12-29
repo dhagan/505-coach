@@ -1,89 +1,83 @@
 """Holds the report's answers to what its own tables measured, so that no two pages of a race disagree.
 
-The debrief's rules judge a whole race at once. The tables measure each leg, side and rounding. Where they differ:
+Nothing is added up over legs, and nothing over the edges of a leg: a fast one would hide a slow one. An edge is the stretch
+between two turns. The debrief's rules judge a whole race at once, so where they differ from the edges, the edges count:
 
-* Angle: judged on each leg and tack, as the port and starboard table shows it, and not over both beats or both runs.
-* Side: judged by what our side gained or lost next to the top ten, on every beat and run where a side clearly paid.
+* Angle: judged on every edge, by the same comparison and the same loss as the map and the tables show.
+* Overstanding: each one on its own.
+* Side: judged leg by leg, by what our side gained or lost next to the top ten, on every beat and run where a side clearly paid.
 * Roundings: a wide or slow one isn't a mistake if it cost no more than the top ten's at the same mark.
 
-The debrief's questions, limits and how sure it is are not changed. An answer it was not sure of stays Low, with the reason.
+The debrief's questions, limits and rule for how sure it is are not changed.
 """
 from collections import namedtuple
 import re
 
-from . import gains
-from .lengths import BL
-
-# `where` holds (mistake, places, BL or None, sure, True if the BL is an estimate) for the list of mistakes; `why` is why it is Low, if we know better than the rule does.
-Answer = namedtuple("Answer", "text sure why where", defaults=(None, ()))
+# `lines` holds a Line for each edge, leg or mark judged; `text` is the whole answer in words. `where` is for the list of mistakes:
+# (mistake, [(place, BL or None)], sure, True if the BL is an estimate).
+Answer = namedtuple("Answer", "text sure lines where", defaults=((), ()))
+Line = namedtuple("Line", "text sure why wrong", defaults=(None, True))
 YES = "Yes"
-DOUBTS = {"short": "Too few minutes with enough of the top ten on the same tack.", "uneven": "The difference moved around too much from minute to minute."}
+DOUBTS = {"short": "too few minutes with enough of the top ten beside you", "uneven": "the difference jumped around from minute to minute", "gps": "the GPS is not clear there"}
 
 
 def join(words):
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
 
 
-def short(places):
-    """"Run 1, port and starboard" for the same leg on both tacks."""
-    legs = {}
-    for leg, _, side in (p.partition(", ") for p in places):
-        legs.setdefault(leg, []).append(side)
-    return "; ".join(leg + (", " + join(sides) if all(sides) else "") for leg, sides in legs.items())
-
-
-def answers(race, rules, moments, angle, least):
+def answers(race, rules, angle, least):
     """{question: Answer} for the questions the tables can settle. `angle` is in degrees and `least` in BL: less is not called a loss."""
-    out = {"E10": roundings(race, rules["E10"]), "E14": sides(race, least)}
+    out = {"E8": overstood(race, rules["E8"]), "E10": roundings(race, rules["E10"]), "E14": sides(race, least)}
     for id, kind in (("E7", "beat"), ("E12", "run")):
-        out[id] = angles(race, id, kind, rules[id], moments, angle, least)
+        out[id] = angles(race, id, kind, rules[id], angle, least)
     return {id: a for id, a in out.items() if a}
 
 
-def angles(race, id, kind, rule, moments, limit, least):
-    """Every leg and tack on which we were off the top ten's angle and lost by it."""
+def off_angle(race, kind, limit, least):
+    """Every edge of this kind of leg that lost, where we were off the top ten's angle and lost by it."""
+    return [e for e in race.edges() if e["kind"] == kind and e["how"] and round(abs(e["how"]["deg"])) >= limit and round(e["bl"]) <= -least and round(e["how"]["bl"]) <= -least]
+
+
+def angles(race, id, kind, rule, limit, least):
     words = {True: "too low", False: "pinching"} if kind == "beat" else {True: "too low", False: "too high"}
-    said = {"too low": "too low" if kind == "beat" else "too deep", "pinching": "too high", "too high": "too high"}
-    found = []
-    for l in race.legs:
-        for side, p in ((l["sailing"] or {}).get("tacks") or {}).items() if l["kind"] == kind else ():
-            if p and p["minutes"] >= 2 and round(abs(p["deg"])) >= limit and p["bl"] <= -least:
-                word = words[p["deg"] > 0]
-                doubt = race.doubt(l["leg"], side)
-                found.append(dict(leg=l, side=side, p=p, word=word, doubt=doubt, sure=not doubt or f"on {side}" in moments.get(f"{id} {word}", [])))
+    found = sorted(off_angle(race, kind, limit, least), key=lambda e: e["bl"])
     if not found:
-        return None
-    part = lambda f: f"{f['leg']['title']} on {f['side']}: {race.sailed(f['p'], kind)}, lost {-f['p']['bl']:.0f} BL in {f['p']['minutes']:.0f} min."
-    firm, soft = [f for f in found if f["sure"]], [f for f in found if not f["sure"]]
-    lead = "; ".join(f"{said[w]} on {join(list(dict.fromkeys(f['leg']['title'] for f in found if f['word'] == w)))}" for w in dict.fromkeys(f["word"] for f in found))
-    text = " ".join([f"{YES}, {lead}.", *map(part, firm), *(["Less sure:"] if firm and soft else []), *map(part, soft)])
-    why = " ".join(DOUBTS[d] for d in dict.fromkeys(f["doubt"] for f in soft) if d)
-    where = [(f"{id} {w}", [f"{f['leg']['title']}, {f['side']}" for f in mine], sum(f["p"]["bl"] for f in mine), any(f["sure"] for f in mine), False)
-             for w in dict.fromkeys(f["word"] for f in found) if (mine := [f for f in found if f["word"] == w])]
-    return Answer(text, "Medium" if firm else "Low", why, where)          # never High: it leans on an estimated wind
+        measured = any(e["how"] for e in race.edges() if e["kind"] == kind)
+        return Answer(f"No. No edge lost {least:g} BL or more with your angle off theirs.", "Low") if measured else Answer("Not enough data", rule["how_sure"])
+    lines = [Line(f"{e['name']}: {race.sailed(e['how'], kind)}, lost {-e['bl']:.0f} BL.", "Low" if e["doubt"] else "Medium", DOUBTS.get(e["doubt"])) for e in found]     # never High: it leans on an estimated wind
+    where = [(f"{id} {w}", [(e["name"], e["bl"]) for e in mine], any(not e["doubt"] for e in mine), False)
+             for w in dict.fromkeys(words.values()) if (mine := [e for e in found if words[e["how"]["deg"] > 0] == w])]
+    return Answer(f"{YES}. " + " ".join(l.text for l in lines), max((l.sure for l in lines), key=("Low", "Medium").index), lines, where)
 
 
 def sides(race, least):
     """Our side of every beat and run where a side clearly paid, by what it was worth next to the top ten."""
-    wrong, parts, unknown, where = [], [], [], {"beat": [], "run": []}
-    judged = [l for l in race.legs if l["side"] and l["side"]["ours"] is not None]
-    for l in judged:
-        s, title = l["side"], l["title"]
-        if s["cost"] is None:
-            unknown.append(title)
+    lines, where, unknown = [], {"beat": [], "run": []}, []
+    for l in race.legs:
+        s = l["side"]
+        if not s or s["ours"] is None:
             continue
-        said = f"{title}: {s['paid']} paid; you {race.spot(s['ours'])}, top ten {race.spot(s['lead'])}"
-        parts.append(f"{said}, {'level' if abs(s['cost']) < 1 else ('gained' if s['cost'] > 0 else 'lost') + ' about ' + format(abs(s['cost']), '.0f') + ' BL'}.")
-        if s["cost"] <= -least:
-            wrong.append(title)
-            where[l["kind"]].append((title, s["cost"]))
-    if not parts:
+        if s["cost"] is None:
+            unknown.append(l["title"])
+            continue
+        wrong = s["cost"] <= -least
+        what = "level" if abs(s["cost"]) < 1 else f"{'gained' if s['cost'] > 0 else 'lost'} about {abs(s['cost']):.0f} BL"
+        lines.append((s["cost"], Line(f"{l['title']}: {s['paid']} paid; you {race.spot(s['ours'])}, top ten {race.spot(s['lead'])}, {what}.", "Medium", None, wrong)))
+        if wrong:
+            where[l["kind"]].append((l["title"], s["cost"]))
+    if not lines:
         return None
-    lead = f"{YES}, on {join(wrong)}." if wrong else "No."
-    if unknown:
-        parts.append(f"No side clearly paid on {join(unknown)}.")
-    return Answer(" ".join([lead, *parts]), "Low" if unknown else "Medium", "It is only sure when a side clearly paid on every leg.",
-                  [("E14" if kind == "run" else "E14 beat", [t for t, _ in found], sum(c for _, c in found), not unknown, True) for kind, found in where.items() if found])
+    lines = [l for _, l in sorted(lines, key=lambda x: x[0])]
+    return Answer(f"{YES if any(l.wrong for l in lines) else 'No'}. " + " ".join(l.text for l in lines) + (f" No side clearly paid on {join(unknown)}." if unknown else ""), "Medium", lines,
+                  [("E14" if kind == "run" else "E14 beat", sorted(found, key=lambda x: x[1]), True, True) for kind, found in where.items() if found])
+
+
+def overstood(race, rule):
+    """Each overstand on its own, next to what the top ten usually lost to it on that beat."""
+    if not rule["answer"].startswith(YES):
+        return None
+    lines = [Line(f"{o['name']}: {o['extra']:.0f} BL extra" + (f", top ten usually {o['usual']:.0f} on that beat." if o["usual"] is not None else "."), rule["how_sure"]) for o in race.overstands()]
+    return Answer(f"{YES}. " + " ".join(l.text for l in lines), rule["how_sure"], lines) if lines else None
 
 
 def roundings(race, rule):
@@ -107,8 +101,8 @@ def roundings(race, rule):
     note = f" At {join(fine)} you were wide or slow too, but it cost no more than the top ten's." if fine else ""
     if not kept:
         return Answer(("No." + note.replace(" too,", ",")) if note else "No.", rule["how_sure"])
-    return Answer(f"{YES}, at {len(kept)} of {of[1]} roundings. " + " ".join(f"{n}: {t}" for n, t in kept) + note + tail, rule["how_sure"], None,
-                  [("E10", [n for n, _ in kept], None, rule["how_sure"] != "Low", False)])
+    return Answer(f"{YES}, at {len(kept)} of {of[1]} roundings. " + " ".join(f"{n}: {t}" for n, t in kept) + note + tail, rule["how_sure"], (),
+                  [("E10", [(n, None) for n, _ in kept], rule["how_sure"] != "Low", False)])
 
 
 def clashes(race, rules, angle, least):
@@ -128,11 +122,10 @@ def clashes(race, rules, angle, least):
         count = re.search(rf"[Ll]eg {l['leg']}: (\d+) (?:tack|gybe)s?, theirs (\d+(?:\.\d)?)", said.get(id, "")) if turns else None
         if count and (int(count[1]), float(count[2])) != (turns["ours"], float(turns["theirs"])):
             out.append(f"{l['title']}: {turns['ours']}, theirs {turns['theirs']:g} on page 1, {count[0]!r} on page 3")
-        for side, p in ((l["sailing"] or {}).get("tacks") or {}).items() if id else ():
-            if p and p["minutes"] >= 2 and round(abs(p["deg"])) >= angle and p["bl"] <= -least and f"{l['title']} on {side}" not in said.get({"beat": "E7", "run": "E12"}[l["kind"]], ""):
-                out.append(f"{l['title']} on {side}: off their angle and lost on page 2, not on page 3")
         if l["side"] and l["side"]["cost"] is not None and l["side"]["cost"] <= -least and not wrong("E14"):
             out.append(f"{l['title']}: the wrong side on page 2, not on page 3")
+    for kind, id in (("beat", "E7"), ("run", "E12")):
+        out += [f"{e['name']}: off their angle and lost on the map, not on page 3" for e in off_angle(race, kind, angle, least) if e["name"] not in said.get(id, "")]
     rows = race.roundings()
     for name in mistakes.get("E10", {}).get("names", []):
         if no_loss(rows, name):

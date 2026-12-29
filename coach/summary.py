@@ -38,6 +38,7 @@ TOP = SET["LEADERS"]                  # leaders are the race's top ten; those al
 NEAR = SET["START_NEIGHBORS"]                 # the start is judged against the ten boats that started closest to us in time
 GOOD_START = SET["LATE_START"]     # lengths behind the PIN. The owner calls 2.6 good
 SIDE_M = SET["MIDDLE"]             # metres off the middle line before a side is named
+EDGES = 6                 # on the page with the maps
 LONG = .55                # share of the leg on one tack before it is called the long one, and of the first half before it came first
 HOT = SET["SMALLEST_HOTSPOT"]          # lengths
 LEAST_FLEET = courseside.read_config()[0]["minimum_boats"]      # with a regatta standing, before a side can be said to have paid
@@ -106,7 +107,7 @@ class Race:
         self.length = {l["leg"]: l.get("length_m") for l in d["places"]["legs"]}
         self.tracks = tracks
         self.data, _ = debrief.load(self.folder)         # what the debrief's own rules read
-        self.judged = self.kept = None
+        self.judged = self.kept = self.stretches = None
         self.pieces = [p for p in d["pieces"]["pieces"] if p["sail"] == self.me]
         self.worth = {r["leg"]: r for r in d["pieces"]["boat_legs"] if r["sail"] == self.me}
         self.shifts = {l["leg"]: self.shift(l["leg"]) for l in d["pieces"]["legs"] if l["shift_checked"]}
@@ -166,8 +167,6 @@ class Race:
         row["sailing"] = self.sailing(k)
         row["turns"] = self.turns(k)
         row["marks"] = self.marks(k, pace)
-        row["edges"] = {side: fsum(p["bl"] for p in self.pieces if p["leg"] == k and p["side"] == side and p["bl"] is not None) for side in ("port", "starboard")}
-        row["unclear"] = {p["side"] for p in self.pieces if p["leg"] == k and p["side"] and p["doubts"] and p["bl"] is not None}
         row["side"] = self.side(k, pace) if row["kind"] != "reach" else None
         parts = [row["start"], *([row["sailing"]["speed_bl"], row["sailing"]["angle_bl"]] if row["sailing"] else []),
                  row["turns"]["bl"] if row["turns"] else None, row["marks"]]
@@ -329,40 +328,86 @@ class Race:
 
         """
         report = self.against_top_ten()
-        priced = ledger.analyse(report.data, self.me, ledger.read_config()[0])["groups"].get("race") or dict(ranked=[])
-        cost = {r["kind"]: ledger.lost(r) / BL for r in priced["ranked"]}
+        priced = ledger.analyse(report.data, self.me, ledger.read_config()[0])["groups"].get("race") or dict(events=[], legs=[])
+        pace, turns = {l["leg"]: l["made_good_mps"] for l in priced["legs"]}, self.d["turncost"]["turns"]
+
+        def cost(kind, at):
+            """What one mistake cost, in BL: on this leg, at this mark, or in the turn that began then. Never added over legs."""
+            found = []
+            for e in (e for e in priced["events"] if e["kind"] == kind):
+                here = (e["pieces"][0]["leg"] == at[0] if kind in ("extra_tacks", "extra_gybes", "overstood") else e["label"] == at if kind == "roundings" else
+                        turns[e["source"][1]]["start_us"] == at)
+                if here:
+                    far = ledger.made_good(((p["leg"], p["seconds"]) for p in e["pieces"]), pace)
+                    found.append(-(e["metres"] if far is None else far) / BL)
+            return min(found) if found else None
+
+        def places(key, kind, moments):
+            """[(where, BL or None)], one for each leg, mark or turn."""
+            if key == "E8":                     # priced for the leg, so its turns go together
+                legs = defaultdict(list)
+                for m in moments:
+                    legs[self.turn_at(m)[0]].append(m)
+                return [(self.places(ms), cost(kind, (leg,))) for leg, ms in legs.items()]
+            return [(self.places([m]), None if kind is None else cost(kind, (int(m.removeprefix("leg ")),) if isinstance(m, str) and m.startswith("leg ") else m)) for m in dict.fromkeys(moments)]
+
+        def row(key, found, sure, guess=False, names=()):
+            fix = LINES[key].partition(": ")[2] if key in LINES else "no agreed fix yet."
+            found = sorted(((at, bl if bl is not None and bl <= -.5 else None) for at, bl in found), key=lambda f: f[1] or 0)
+            dear = [f for f in found if f[1] is not None and f[1] <= -HOT]
+            if len(found) - len(dear) > 1:                 # places that cost next to nothing, or can't be priced, share a line
+                found = [*dear, ("; ".join(at for at, _ in found[len(dear):]), None)]
+            return dict(key=key, name=MISTAKES[key][0] + ("" if sure else "*"), places=found, bl=found[0][1] if found else None, guess=guess, names=names, fix=fix[0].upper() + fix[1:])
+
         b, out, held = self.begin(), [], self.held()
         for key in LINES:
-            if key.split()[0] in held or key not in report.mistakes or key == "late" and b and b["behind"] is not None and b["behind"] < GOOD_START:
+            if key.split()[0] in held and key != "E8" or key not in report.mistakes or key == "late" and b and b["behind"] is not None and b["behind"] < GOOD_START:
                 continue
-            name, kind = MISTAKES[key]
-            bl = cost.get(kind)
-            fix = LINES[key].partition(": ")[2]
             sure = report.result[ASKS.get(key, key.split()[0])]["how_sure"] in ("High", "Medium")
-            out.append(dict(key=key, name=name + ("" if sure else "*"), where=self.places(report.moments.get(key, [])), bl=-bl if bl and bl >= .5 else None, fix=fix[0].upper() + fix[1:]))
+            out.append(row(key, places(key, MISTAKES[key][1], report.moments.get(key, [])) or [("Start", None)], sure))
         for id, answer in held.items():
-            for key, places, bl, sure, guess in answer.where:
-                name, kind = MISTAKES[key]
-                bl = bl if bl is not None else -cost[kind] if cost.get(kind) else None
-                fix = LINES[key].partition(": ")[2] if key in LINES else "no agreed fix yet."
-                where = self.places(places) if id == "E10" else agree.short(places)
-                out.append(dict(key=key, name=name + ("" if sure else "*"), where=where, bl=bl if bl and bl <= -.5 else None, guess=guess, names=places, fix=fix[0].upper() + fix[1:]))
+            for key, found, sure, guess in answer.where:
+                names = [n for n, _ in found]
+                out.append(row(key, places(key, "roundings", names) if id == "E10" else found, sure, guess, names))
         return sorted(out, key=lambda m: m["bl"] or 0)
+
+    def edges(self):
+        """Every edge of a beat or a run, the stretch between two turns: what it gained or lost, and how we sailed it next to the top ten."""
+        if self.stretches is None:
+            self.stretches = []
+            for p in self.pieces:
+                kind = self.kinds.get(p["leg"])
+                if p["side"] and p["bl"] is not None and kind in ("beat", "run"):
+                    span = p["title"].partition(", ")[2]
+                    how = gains.pooled(self.matched(p["leg"], p["start_us"], p["end_us"]))
+                    self.stretches.append(dict(leg=p["leg"], start_us=p["start_us"], kind=kind, bl=p["bl"], near=p["near_bl"], how=how, name=f"{self.title[p['leg']]}, {span}, {p['side']}",
+                                               doubt="gps" if p["doubts"] else self.doubt(p["leg"], p["side"], p["start_us"], p["end_us"])))
+        return self.stretches
 
     def held(self):
         """The answers that the tables settle, so that page 3 and the list of mistakes agree with them."""
         if self.kept is None:
             report = self.against_top_ten()
-            self.kept = agree.answers(self, report.result, report.moments, SET["ANGLE"], SET["SMALLEST_LOSS"])
+            self.kept = agree.answers(self, report.result, SET["ANGLE"], SET["SMALLEST_LOSS"])
         return self.kept
 
-    def doubt(self, k, side):
-        """Why our angle on one leg and tack is not clear next to the top ten: "short", "uneven", or None if it is. The debrief's own test, on this leg alone."""
-        blocks, peers = [b for b in self.d["straightline"]["blocks"] if b["leg"] == k and b["side"] == side], defaultdict(list)
-        for b in blocks:
-            if b["sail"] in self.leaders:
-                peers[b["leg"], b["side"], b["slot"]].append((b["sail"], b))
-        seen = straightline.side_summary(straightline.compare([b for b in blocks if b["sail"] == self.me], peers, dict(minimum_peers=PEERS)))
+    def overstands(self):
+        """Each time we overstood, with the lengths it added and what the top ten's middle boat lost that way on the same beat."""
+        times, out = set(self.against_top_ten().moments.get("E8", [])), []
+        rows = self.d["laylines"]["boat_legs"]
+        for r in (r for r in rows if r["sail"] == self.me):
+            theirs = [fsum(t["extra_m"] for t in x["tacks"] if t["status"] == "overstood") / BL for x in rows if x["leg"] == r["leg"] and x["sail"] in self.leaders and x["judged"]]
+            out += [dict(name=self.places([t["layline_us"]]), extra=t["extra_m"] / BL, usual=median(theirs) if len(theirs) >= PEERS else None)
+                    for t in r["tacks"] if t["status"] == "overstood" and times & {t["layline_us"], t["start_us"], t["end_us"]}]
+        return sorted(out, key=lambda o: -o["extra"])
+
+    def doubt(self, k, side, a, b):
+        """Why our angle on one edge is not clear next to the top ten: "short", "uneven", or None if it is. The debrief's own test, on this edge alone."""
+        blocks, peers = [x for x in self.d["straightline"]["blocks"] if x["leg"] == k and x["side"] == side], defaultdict(list)
+        for x in blocks:
+            if x["sail"] in self.leaders:
+                peers[x["leg"], x["side"], x["slot"]].append((x["sail"], x))
+        seen = straightline.side_summary(straightline.compare([x for x in blocks if x["sail"] == self.me and x["start_us"] >= a and x["end_us"] <= b], peers, dict(minimum_peers=PEERS)))
         if seen.get("blocks", 0) < RULES["minimum_blocks"]:
             return "short"
         way = errors.clear(seen["angle_deg"], seen["angle_error"], RULES["angle_deg"], RULES)
@@ -520,10 +565,10 @@ def headline(race):
     worst, best = min(big, key=lambda l: l["total"]), max(big, key=lambda l: l["total"])
     said = lambda v, who: None if v is None else f"{abs(v):.0f} BL {'behind' if v > 0 else 'ahead of'} {who}"
     gaps = [t for t in (said(race.behind[1], "the winner"), said(race.behind[TOP], ordinal(TOP))) if t]
-    text = f"You finished {' and '.join(gaps)}." if gaps else ""
+    text = f"{', '.join(gaps)}." if gaps else ""
     if worst["total"] <= -SHOW:
-        text += f" The worst leg was {worst['title']} ({signed(worst['total'])})."
-    text += f" The {'best' if best['total'] > -SHOW else 'smallest loss'} was {best['title']} ({signed(best['total'])})." if best is not worst else ""
+        text += f" Worst leg {worst['title']} ({signed(worst['total'])})."
+    text += f" {'Best' if best['total'] > -SHOW else 'Smallest loss'} {best['title']} ({signed(best['total'])})." if best is not worst else ""
     return text.strip()
 
 
@@ -586,7 +631,7 @@ def summary(race):
                     + [dash if not l["turns"] else f'<td class="n">{l["turns"]["ours"]}, theirs {l["turns"]["theirs"]:g}</td>'])
     out.append(table(["Leg", "Place", "#Top ten", "#Near you", "#Start", "#Speed", "#Angle", "#Turns", "#Marks", "#Rest", "#Tacks or gybes"], rows, "legs"))
     reaches = [signed(l["total"]) for l in race.legs if l["kind"] == "reach" and l["total"] is not None]
-    out.append('<p class="soft">+ gained, \u2212 lost. Near you is the ten boats that began the leg closest to you. The other columns split up the top ten figure. Rest is side, wind, lanes and what we could not measure.'
+    out.append('<p class="soft">+ gained, \u2212 lost. The columns after Near you split up the top ten figure.'
                + (f" Reaches: {', '.join(reaches)}." if reaches else "")
                + (" * Lengths at the leaders' pace, as we have no start time." if any(l["borrowed"] for l in race.legs) else "") + "</p>")
     for k, v in race.shifts.items():
@@ -597,10 +642,35 @@ def summary(race):
     out.append(table(["", "Where", "#Top ten", "#Near you", "Why"], [[f'<td><span class="dot {"g" if r["way"] > 0 else "l"}">{r["n"]}</span></td>', where(race, r), num(r["bl"]), num(r["near"]) if r["near"] is not None else '<td class="n soft">\u2013</td>', escape(r["why"])] for r in hot], "hot"))
     found = race.mistakes()
     out.append("<h2>Mistakes and fixes" + (' <span class="soft guess">* a best guess, or an estimate</span>' if any(m["name"].endswith("*") or m.get("guess") for m in found) else "") + "</h2>")
-    out.append(table(["Mistake", "Where", "#BL", "Fix"], [[f"<b>{m['name']}</b>", escape(m["where"]), num(m["bl"]).replace("</td>", "*</td>" if m.get("guess") else "</td>") if m["bl"] else '<td class="n soft">\u2013</td>', escape(m["fix"])] for m in found], "fix")
-               if found else "<p>None found.</p>")
+    out.append(mistake_table(found) if found else "<p>None found.</p>")
     out.append("</section>")
     return "".join(out)
+
+
+def mistake_table(found):
+    """A row for each place a mistake was made, so nothing is added over legs or edges."""
+    rows = []
+    for m in found:
+        tall = f' rowspan="{len(m["places"])}"'
+        for n, (at, bl) in enumerate(m["places"]):
+            cost = '<td class="n soft">\u2013</td>' if bl is None else num(bl).replace("</td>", "*</td>" if m["guess"] else "</td>")
+            middle = [f'<td class="w">{escape(at)}</td>', cost]
+            rows.append([f"<td{tall}><b>{m['name']}</b></td>", *middle, f"<td{tall}>{escape(m['fix'])}</td>"] if n == 0 else middle)
+    return table(["Mistake", "Where", "#BL", "Fix"], rows, "fix")
+
+
+def edge_table(race):
+    """The other edges that lost or gained, each on its own. Page 1 has the biggest."""
+    least = SET["SMALLEST_LOSS"]
+    words = lambda e: sailed(e["how"], e["kind"] == "beat").capitalize() if e["how"] else "Too little to compare"
+    first = {(h["leg"], h["start_us"]) for h in race.hot()}
+    edges = sorted((e for e in race.edges() if round(abs(e["bl"])) >= least and (e["leg"], e["start_us"]) not in first), key=lambda e: -abs(e["bl"]))
+    rows = [[f"<b>{escape(e['name'])}</b>{'*' if e['doubt'] == 'gps' else ''}", num(e["bl"]), num(e["near"]) if e["near"] is not None else '<td class="n soft">\u2013</td>', words(e)] for e in edges[:EDGES]]
+    if not rows:
+        return ""
+    note = f" {len(edges) - EDGES} more of {least:g} BL or over are not shown." if len(edges) > EDGES else ""
+    return ("<h2>The other edges that gained or lost, after those on the first page</h2>" + table(["Edge", "#Top ten", "#Near you", "Next to the top ten"], rows, "edge")
+            + (f'<p class="soft">{"* The GPS is not clear there." if any(e["doubt"] == "gps" for e in edges[:EDGES]) else ""}{note}</p>' if note or any(e["doubt"] == "gps" for e in edges[:EDGES]) else ""))
 
 
 def leaders_went(race):
@@ -608,7 +678,6 @@ def leaders_went(race):
     out.append("<h2>Where the leaders went, and why</h2>")
     out.append(table(["Leg", "Leaders", "You", "Side that paid*", "Why"],
                      [[l["title"], leader_words(l["side"]), spot_words(l["side"]["ours"]), paid_words(l["side"]), escape(l["side"]["why"])] for l in race.legs if l["side"]], "sides"))
-    out.append('<p class="soft">* What each 100 BL further that way was worth. The reason is why the leaders went there.</p>')
     return "".join(out)
 
 
@@ -743,8 +812,8 @@ def top_of_beat(race, leg):
     if not ours:
         return None
     places, tacks = ours["places_gained"], ours["tacks"]
-    moved = f"You {'gained' if places > 0 else 'lost'} {abs(places)} place{'s' if abs(places) > 1 else ''}." if places else "No places changed."
-    return f"{leg['title']}: in from the {ours['side']}, {tacks} tack{'' if tacks == 1 else 's'} to go. {moved}"
+    moved = f"{'up' if places > 0 else 'down'} {abs(places)} place{'s' if abs(places) > 1 else ''}" if places else "no places changed"
+    return f"{leg['title']} from the {ours['side']}, {tacks} tack{'' if tacks == 1 else 's'} to go, {moved}."
 
 
 def also(race):
@@ -766,7 +835,7 @@ def gate_said(race):
     for leg, sides in sorted(took.items()):
         theirs = [sides[s] for s in race.leaders if s in sides]
         if race.me in sides and len(theirs) >= PEERS:
-            out.append(f"You took the {sides[race.me]} mark. The top ten: {theirs.count('left')} left, {theirs.count('right')} right.")
+            out.append(f"you {sides[race.me]}, top ten {theirs.count('left')} left, {theirs.count('right')} right.")
     return " ".join(out)
 
 
@@ -777,25 +846,9 @@ def targets_said(text):
 
 
 def map_page(race):
-    rows = []
-    for l in race.legs:
-        if l["sailing"] and l["kind"] != "reach":
-            cells = []
-            for side in ("port", "starboard"):
-                p, worth = l["sailing"]["tacks"][side], num(l["edges"][side])
-                if side in l["unclear"]:
-                    worth = worth.replace("</td>", "*</td>")
-                cells += [f"{sailed(p, l['kind'] == 'beat').capitalize()} <span class=soft>({p['minutes']:.0f} min)</span>", worth] if p and p["minutes"] >= 2 else [
-                    '<span class="soft">Too little to compare</span>', worth]
-            rows.append([l["title"], *cells])
-    out = [f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: hotspots</h1><p class="soft"><span class="gt">Green</span> is where you gained, <span class="lt">red</span> where you lost. '
-           "<span class=bt>Blue</span> is the best of the ten boats that began the leg closest to you, so near your spot and wind. Grey is the top ten. T is a tack, G a gybe. The next mark is at the top.</p>",
-           f'<div class="maps">{panels(race)}</div>']
-    if rows:
-        out.append("<h2>Port and starboard: what each side gained or lost, and how you sailed it</h2>" + table(["Leg", "Port, next to the top ten", "#BL", "Starboard, next to the top ten", "#BL"], rows, "sail"))
-        if any(l["unclear"] and l["sailing"] for l in race.legs):
-            out.append('<p class="soft">* Includes a piece the GPS is not clear about.</p>')
-    return "".join(out) + leaders_went(race) + "</section>"
+    return (f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: hotspots</h1><p class="soft"><span class="gt">Green</span> is where you gained, <span class="lt">red</span> where you lost. '
+            "<span class=bt>Blue</span> is the best of the ten boats that began the leg closest to you, so near your spot and wind. Grey is the top ten. T is a tack, G a gybe. The next mark is at the top.</p>"
+            f'<div class="maps">{panels(race)}</div>{edge_table(race)}{leaders_went(race)}</section>')
 
 
 SHORT = {"E1": "your start", "E2": "bad air off the start", "E3": "an early first tack", "E4": "sailing the headers", "E5": "too many tacks", "E6": "the corners", "E7": "your angle upwind",
@@ -854,14 +907,27 @@ def writeup_page(race):
     wrong = sorted((r for r in said if r[2].startswith(WRONG)), key=lambda r: SURE.index(r[3]) if r[3] in SURE else len(SURE))
     fine = [r for r in said if r[2].startswith(("No:", "No,", "No.", "No ", "About the same", "Not enough extra"))]
     unknown = [SHORT[r[0]] for r in said if r not in wrong and r not in fine]
-    why = lambda id, a, sure: f'<br><span class="soft">Why low: {escape(held[id].why if id in held and held[id].why else why_low(id, a, how[id]))}</span>' if sure == "Low" else ""
-    rows = lambda some: [[f"<b>{escape(q)}</b>", verdict(escape(a)) + why(id, a, sure), sure] for id, q, a, sure in some]
+    low = lambda why: f'<br><span class="soft">Why low: {escape(why)}</span>'
+
+    def rows(some, good):
+        """One row an answer. An answer judged edge by edge or leg by leg has one row for each, with its own How sure."""
+        out = []
+        for id, q, a, sure in some:
+            lines = [l for l in (held[id].lines if id in held else ()) if l.wrong != good]
+            if not lines:
+                out.append([f"<b>{escape(q)}</b>", verdict(escape(a)) + (low(why_low(id, a, how[id])) if sure == "Low" else ""), sure])
+            for n, l in enumerate(lines):
+                same = n + 1 < len(lines) and lines[n + 1].why == l.why           # a reason that covers several in a row is said once
+                cells = [escape(l.text) + (low(l.why[:1].upper() + l.why[1:] + ".") if l.sure == "Low" and not same else ""), l.sure]
+                out.append([f'<td class="q" rowspan="{len(lines)}"><b>{escape(q)}</b></td>', *cells] if n == 0 else [f'<td class="more">{cells[0]}</td>', cells[1]])
+        return out
     head = ["Question", "Answer, against the race's top ten", "How sure"]
     out = [f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: what went wrong, and what didn\'t</h1>',
-           '<h2 class="lt">What you did wrong</h2>', table(head, rows(wrong), "write bad") if wrong else "<p>Nothing the GPS can see.</p>"]
-    if sure := [r for r in fine if r[3] != "Low"]:
-        out += ['<h2 class="gt">What you did right</h2>', table(head, rows(sure), "write fine")]
-    ends = [('<span class="gt">No sign of a problem</span>, but Low', [SHORT[r[0]] for r in fine if r[3] == "Low"]), ("The GPS can\'t tell", unknown)]
+           '<h2 class="lt">What you did wrong</h2>', table(head, rows(wrong, False), "write bad") if wrong else "<p>Nothing the GPS can see.</p>"]
+    good = lambda r: r[0] in held and any(not l.wrong for l in held[r[0]].lines)
+    if right := [r for r in said if good(r) or r in fine and r[3] != "Low"]:
+        out += ['<h2 class="gt">What you did right</h2>', table(head, rows(right, True), "write fine")]
+    ends = [('<span class="gt">No sign of a problem</span>, but Low', [SHORT[r[0]] for r in fine if r[3] == "Low" and not good(r)]), ("The GPS can\'t tell", unknown)]
     out.append('<p class="soft">' + " ".join(f"<b>{a}:</b> {escape(', '.join(b))}." for a, b in ends if b) + "</p>")
     return "".join(out) + rounded(race) + also(race) + "</section>"
 
@@ -911,27 +977,16 @@ def event(races):
         reach = [l["total"] for l in r.legs if l["kind"] == "reach" and l["total"] is not None]
         reach = fsum(reach) if reach else None
         rows.append([escape(r.name), escape(finished(r)), start, *legs, num(reach), num(None if r.behind[1] is None else -r.behind[1]).replace('class="n', 'class="n big'), num(None if r.behind[TOP] is None else -r.behind[TOP])])
-    legs = [l for r in races for l in r.legs if l["kind"] != "reach"]
-    add = lambda f: fsum(v for l in legs if (v := f(l)) is not None)
-    parts = [("Start", add(lambda l: l["start"])), ("Speed", add(lambda l: l["sailing"] and l["sailing"]["speed_bl"])), ("Angle", add(lambda l: l["sailing"] and l["sailing"]["angle_bl"])),
-             ("Turns", add(lambda l: l["turns"] and l["turns"]["bl"])), ("Marks", add(lambda l: l["marks"])), ("Rest: side, wind, lanes, not measured", add(lambda l: l["rest"]))]
-    split = []
-    for kind in ("beat", "run"):
-        mine = [l for l in legs if l["kind"] == kind]
-        g = lambda f: fsum(v for l in mine if (v := f(l)) is not None)
-        split.append([f"{kind.capitalize()}s", num(g(lambda l: l["total"])).replace('class="n', 'class="n big'), num(g(lambda l: l["near"])), num(g(lambda l: l["start"])) if kind == "beat" else '<td class="n soft">\u2013</td>',
-                      num(g(lambda l: l["sailing"] and l["sailing"]["speed_bl"])), num(g(lambda l: l["sailing"] and l["sailing"]["angle_bl"])),
-                      num(g(lambda l: l["turns"] and l["turns"]["bl"])), num(g(lambda l: l["marks"])), num(g(lambda l: l["rest"]))])
-    known = [("The start", parts[0][1]), ("Speed and angle together", parts[1][1] + parts[2][1]), *parts[3:5]]
-    worst = min(known, key=lambda p: p[1])
-    lead = (f"Of what we can measure, {worst[0].lower()} cost you most: {abs(worst[1]):.0f} lengths over the event." if worst[1] <= -SHOW
-            else "Nothing we can measure cost you lengths over the event.")
+    every = sorted(((e["bl"], r.name, e) for r in races for e in r.edges()), key=lambda x: x[0])
+    lead = f"Your worst edge was {every[0][1]}, {escape(every[0][2]['name'])}: {-every[0][0]:.0f} BL lost." if every and every[0][0] <= -SHOW else "No edge we could measure cost you lengths."
+    line = lambda x: [escape(f"{x[1]}, {x[2]['name']}") + ("*" if x[2]["doubt"] == "gps" else ""), num(x[0]), sailed(x[2]["how"], x[2]["kind"] == "beat").capitalize() if x[2]["how"] else "Too little to compare"]
     return (f'<section class="page"><h1>{boat}: {len(races)} races in boat lengths</h1><p class="lead">{lead}</p>'
             "<h2>Every race</h2>" + table(["Race", "Finish", "Start, BL behind PIN", *(f"#{kind.capitalize()} {n}" for kind, n in slots), "#Reaches", "#To the winner", f"#To {ordinal(TOP)}"], rows, "event")
             + '<p class="soft">Legs are against each race\'s top ten. Beat 1 includes the start. ' + escape(finish_words(races)) + ' Each leg is at that leg\'s own speed, so the legs don\'t add up to the gap at the finish.</p>'
-            + "<h2>What it was made of</h2>" + table(["Legs", "#Top ten", "#Near you", "#Start", "#Speed", "#Angle", "#Turns", "#Marks", "#Rest"], split, "event")
-            + '<p class="soft">Near you is the ten boats that began each leg closest to you. Boats ahead tend to pull away, so a loss to the top ten is not all yours. Speed and angle count only minutes with three or more of the top ten on the same tack, so they are low.</p>' + repeats(races)
-            + '<p class="soft">In the race pages, where the reasons add up to less than the loss, the rest is not explained by anything we can measure.</p></section><section class="page"><h1>Your questions, and how to read this</h1>' + asked(races) + conventions() + '</section>')
+            + "<h2>Your worst edges, and your best</h2>" + table(["Edge", "#Top ten", "Next to the top ten"], [line(x) for x in every[:8] if x[0] < 0], "edge")
+            + table(["Edge", "#Top ten", "Next to the top ten"], [line(x) for x in every[::-1][:5] if x[0] > 0], "edge")
+            + '<p class="soft">Boats ahead tend to pull away, so a loss to the top ten is not all yours.' + (" * The GPS is not clear there." if any(x[2]["doubt"] == "gps" for x in every[:8] + every[-5:]) else "") + "</p>" + repeats(races)
+            + '</section><section class="page"><h1>Your questions, and how to read this</h1>' + asked(races) + conventions() + '</section>')
 
 
 def asked(races):
@@ -951,7 +1006,10 @@ def conventions():
     say = lambda n: f"{SET[n]:g}"
     rows = [("BL", f"One boat length, {BL:g} m. Gains are +, losses \u2212."),
             ("Top ten, near you", f"The race's first {TOP} boats, or the {NEAR} that began that leg closest to you. At least {PEERS} are needed."),
+            ("Rest", "Side, wind, lanes and what we could not measure."),
+            ("An edge", "The stretch between two turns, or between a turn and a mark. Each is judged on its own."),
             ("Left and right", "The way you are looking: upwind on a beat, downwind on a run. The right gate mark is the right-hand turn."),
+            ("Side that paid", "What each 100 BL further that way was worth. The reason given is why the leaders went there."),
             ("Late start", f"{say('LATE_START')} BL or more behind the PIN."),
             ("Mark roundings", "BL each rounding cost, on its own. Nothing lost earlier in the race is in it. Even means the GPS can't tell you apart."),
             ("Too many turns", "Extra tacks and gybes are priced on their own. The Turns column also counts how well you did each one, so it can be better."),
@@ -968,13 +1026,19 @@ def repeats(races):
     seen = defaultdict(list)
     for r in races:
         for m in r.mistakes():
-            seen[m["name"].rstrip("*")].append((r.name.replace("Race ", ""), m["bl"], m["name"].endswith("*")))
-    rows = []
-    for name, found in sorted(seen.items(), key=lambda x: (fsum(b or 0 for _, b, _ in x[1]), -len(x[1]), x[0])):
-        known = [b for _, b, _ in found if b]
-        rows.append([name + ("*" if any(guess for *_, guess in found) else ""), f"{len(found)} of {len(races)}", num(fsum(known)).replace("</td>", "*</td>" if name.startswith("Wrong side") else "</td>") if known else '<td class="n soft">\u2013</td>'])
-    out = "<h2>Your mistakes over the event</h2>" + '<div class="two">' + "".join(table(["Mistake", "Races", "#BL"], part, "often") for part in (rows[:-(-len(rows) // 2)], rows[-(-len(rows) // 2):]) if part) + "</div>"
-    out += '<p class="soft">BL is what we could price, against each race\'s top ten. A dash means it can\'t be priced on its own. * A best guess in at least one race.</p>'
+            seen[m["name"].rstrip("*")].append((m["bl"], f"{r.name}, {m['places'][0][0]}" if m["places"] else r.name, m["name"].endswith("*"), m["guess"]))
+    rows, unpriced = [], []
+    for name, found in sorted(seen.items(), key=lambda x: (min(b or 0 for b, *_ in x[1]), -len(x[1]), x[0])):
+        bl, at, _, guess = min(found, key=lambda f: f[0] or 0)
+        star = "*" if any(f[2] for f in found) else ""
+        if bl:
+            rows.append([f"<b>{name}</b>{star}", f"{len(found)} of {len(races)}", escape(at), num(bl).replace("</td>", "*</td>" if guess else "</td>")])
+        else:
+            unpriced.append(f"{name.lower()}{star} {len(found)}")
+    out = f'</section><section class="page"><h1>{escape(races[0].me)}: your mistakes over the event</h1>' + table(["Mistake", "Races", "The worst one", "#BL"], rows, "often tight")
+    if unpriced:
+        out += f"<p><b>Not priced, and in how many races:</b> {escape(', '.join(unpriced))}.</p>"
+    out += '<p class="soft">Each is its own edge, leg, turn or mark, never added up. * A best guess in at least one race, or an estimate.</p>'
     folder, me = races[0].folder.parent, races[0].me
     try:
         report = debrief.Report({"habits": habits.compare(folder, subject=me)}, me)
@@ -1010,15 +1074,16 @@ def sides(races):
 CSS = """@page{size:Letter;margin:.4in .6in .35in}*{box-sizing:border-box}
 :root{--ink:#1c2430;--soft:#566070;--rule:#cfd6df;--gain:#17692f;--loss:#a3211a}
 body{font:10.5pt/1.35 "Liberation Sans",Arial,Helvetica,sans-serif;color:var(--ink);background:#fff;margin:0 auto;max-width:7.4in}
-h1{font-size:20pt;line-height:1.15;margin:0 0 3pt}h2{font-size:12.5pt;margin:8pt 0 1pt}p{margin:0 0 5pt}.lead{font-size:12pt}.soft{color:var(--soft)}p.soft{font-size:9.5pt}
+h1{font-size:20pt;line-height:1.15;margin:0 0 3pt}h2{font-size:12.5pt;margin:6pt 0 1pt}p{margin:0 0 5pt}.lead{font-size:12pt}.soft{color:var(--soft)}p.soft{font-size:9.5pt}
 .page{break-after:page;margin-bottom:28pt}.flow{break-after:page}body>:last-child{break-after:auto}table{border-collapse:collapse;width:100%;margin:2pt 0 4pt}tr{break-inside:avoid}
 th,td{text-align:left;padding:3pt 6pt 3pt 0;border-bottom:.6pt solid var(--rule);vertical-align:top}th{font-size:9.5pt;color:var(--soft);border-bottom:1.1pt solid var(--ink)}
 .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.up{color:var(--gain)}.down{color:var(--loss)}.big{font-weight:700}
 .hot td:nth-child(1){width:22pt}.hot td:nth-child(2){width:186pt}.hot td:nth-child(3){width:42pt}.hot td:nth-child(4){width:46pt;padding-right:12pt}.sides td:nth-child(1){width:44pt}.sides td:nth-child(2){width:78pt}.sides td:nth-child(3){width:74pt}.sides td:nth-child(4){width:84pt}
 .allsides{font-size:9pt;line-height:1.2}.allsides td{padding-top:1.35pt;padding-bottom:1.35pt}.allsides td:nth-child(1){width:26pt}.allsides td:nth-child(2){width:40pt}.allsides td:nth-child(3){width:82pt}.allsides td:nth-child(4){width:80pt}.allsides td:nth-child(5){width:68pt}.allsides td:nth-child(6){width:52pt;padding-right:12pt}
 .sail td:nth-child(3),.sail th:nth-child(3){padding-right:18pt}.sail td:nth-child(1){width:46pt}
-.fix,.hot,.sides,.sail,.legs,.often,.habit,.event{font-size:9.5pt}.legs td,.hot td,.fix td,.sides td,.sail td,.often td,.event td,.habit td{padding-top:2pt;padding-bottom:2pt}.fix{font-size:9pt;line-height:1.2}.fix td{padding-top:1.2pt;padding-bottom:1.2pt}.fix td:nth-child(1){width:122pt}.fix td:nth-child(2){width:88pt}.fix td:nth-child(3){width:28pt;padding-right:12pt}
-.round td:nth-child(3){padding-right:18pt}.guess{font-size:9.5pt;font-weight:400}.write{font-size:9.5pt}.write td{padding-top:1.3pt;padding-bottom:1.3pt;line-height:1.2}.fine thead{display:none}.bad td:first-child{border-left:3pt solid var(--loss);padding-left:5pt;color:var(--loss)}.fine td:first-child{border-left:3pt solid var(--gain);padding-left:5pt;color:var(--gain)}.write td:nth-child(1){width:142pt}.write td:nth-child(3){width:50pt}.round{font-size:9.5pt}.round td,.sail td,.sides td{padding-top:1.2pt;padding-bottom:1.2pt}.asked td{padding-top:3pt}.asked td:nth-child(3){padding-right:24pt}.asked td:nth-child(1){width:250pt}.often td,.habit td,.event td{padding-top:1.3pt!important;padding-bottom:1.3pt!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 24pt;align-items:start}.habit thead{display:none}.habit td:nth-child(1){width:130pt}
+.fix,.hot,.sides,.sail,.legs,.often,.habit,.event{font-size:9.5pt}.legs td,.hot td,.fix td,.sides td,.sail td,.often td,.event td,.habit td{padding-top:2pt;padding-bottom:2pt}.fix{font-size:9pt;line-height:1.2}.fix td{padding-top:.8pt;padding-bottom:.8pt}.fix td:nth-child(1):not(.w){width:104pt}.fix td.w{width:102pt}.fix td.n{width:28pt;padding-right:12pt}
+.round td:nth-child(3){padding-right:18pt}.guess{font-size:9.5pt;font-weight:400}.write{font-size:9.5pt}.write td{padding-top:1pt;padding-bottom:1pt;line-height:1.2}.fine thead{display:none}.bad td:first-child:not(.more){border-left:3pt solid var(--loss);padding-left:5pt;color:var(--loss)}.fine td:first-child:not(.more){border-left:3pt solid var(--gain);padding-left:5pt;color:var(--gain)}.write td:nth-child(1):not(.more){width:142pt}.write td:nth-child(3){width:50pt}.round{font-size:9.5pt}.round td,.sail td,.sides td{padding-top:1.2pt;padding-bottom:1.2pt}.asked td{padding-top:3pt}.asked td:nth-child(3){padding-right:24pt}.asked td:nth-child(1){width:250pt}.often td,.habit td,.event td{padding-top:1.3pt!important;padding-bottom:1.3pt!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 24pt;align-items:start}.habit thead{display:none}.habit td:nth-child(1){width:130pt}
+.hot td{padding-top:1.5pt!important;padding-bottom:1.5pt!important}.event td,.habit td{padding-top:1.4pt!important;padding-bottom:1.4pt!important}.tight td{padding-top:1pt;padding-bottom:1pt}.edge{font-size:9.5pt}.edge td{padding-top:1.2pt;padding-bottom:1.2pt}.edge td:nth-child(1){width:228pt}.edge td.n{width:52pt;padding-right:14pt}
 .dot{display:inline-block;width:14pt;height:14pt;border-radius:50%;color:#fff;font-size:9pt;font-weight:700;text-align:center;line-height:14pt}.dot.g{background:var(--gain)}.dot.l{background:var(--loss)}
 .gt{color:var(--gain);font-weight:700}.lt{color:var(--loss);font-weight:700}
 .maps{display:grid;grid-template-columns:1fr 1fr;gap:4pt 12pt}figure{margin:0;break-inside:avoid}figcaption{font-size:9.5pt}svg{width:100%;height:auto;border:.6pt solid var(--rule)}

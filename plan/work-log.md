@@ -467,3 +467,9 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
   - One line a mistake over the event. Side losses carry an asterisk, as estimates.
 - New setting `SMALLEST_LOSS=5` BL: an angle or side that cost less is not called a mistake. Chosen here; the owner has not confirmed it. There is no agreed fix for the wrong side of a beat.
 - Every report now checks itself and prints DISAGREES if two pages clash. None for the nine American boats.
+
+## 2026-12-30 (Tokyo) - Edges, never lumped legs
+- Owner: "Do not lump legs together. It's the edges that matter." An edge is the stretch between two turns.
+- Short report: angle is judged edge by edge, side leg by leg, each overstand on its own, and each has its own How sure. The list of mistakes has a row for each place with its own loss, and no totals. Page 2 lists the other edges in place of the port and starboard totals. The event page shows the worst and best edges and the worst single case of each mistake, in place of the totals for beats and runs. It now has two pages, so the report is 34.
+- Still added up, by their own definition: the owner's saved questions (port or starboard on the runs) and the Habits answers.
+- Some answers moved: Race 10 "too high" was Medium over both runs together and is Low edge by edge, as each edge has few minutes to compare.

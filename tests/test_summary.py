@@ -131,9 +131,9 @@ class SummaryTest(unittest.TestCase):
         r.behind = {1: None, 10: None}
         leg = lambda title, total: dict(title=title, total=total, kind="beat")
         r.legs = [leg("Beat 1", -60.0), leg("Beat 2", -53.0)]
-        self.assertIn("The smallest loss was Beat 2", summary.headline(r))
+        self.assertIn("Smallest loss Beat 2", summary.headline(r))
         r.legs[1]["total"] = 4.0
-        self.assertIn("The best was Beat 2", summary.headline(r))
+        self.assertIn("Best Beat 2", summary.headline(r))
 
     def test_the_finish_note_names_only_races_in_the_report(self):
         def made(name, rank, runs):
