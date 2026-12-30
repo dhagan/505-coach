@@ -495,3 +495,9 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Moved 15 old plans to `artifacts/2026-12-30/old-plans`, with the documents as they were in `before/`. The 25 December snapshot is left as it was.
 - `plan/` now holds the requirements, specification, tasks, handoff, work log, research, polar notes and test notes. Tasks starts with the eight that stand before 1.0. AGENTS sends a worker to the requirements first, not to the old drafts.
 - Version numbers start here: `v0.9.0`. GitHub refused the tag push (403), so the tag is only in the working copy.
+
+## 2026-12-31 (Tokyo) - Blue line built, target speeds looked at
+- The owner saw the first blue line go right on Race 1 Beat 1 when the leaders went left: "the blue line should definitely track what the leaders did somehow". Then: "if you were farther behind the optimal track is not the leaders track". It now follows water two of the top ten sailed, and that pull fades to nothing at 200 seconds behind.
+- A boat's pace is judged only against boats close by. Before that, a boat in poor wind all leg was taken for a slow boat, which hid the better side.
+- 35 of 40 beats and runs get a line. Four were sailed as fast as the estimate, and Race 4 Beat 1 has no start.
+- Targets tried on the top ten in a scratch copy. Next to the top fifteen: upwind within 0.5 degrees and 0.05 kn, downwind within 2.5 degrees and 0.11 kn. Not switched yet. The weak spot is downwind: a race left out is missed by 2.3 to 2.8 kn.
