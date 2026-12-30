@@ -5,7 +5,7 @@ As of 30 December 2026, version 0.9. This page holds only what is true now. The 
 ## Where things stand
 
 - The [requirements](requirements.md) are approved by the owner and fixed. Change them only on his word, with a dated line at the bottom.
-- `main` and `debrief-build/claude` are the same, tagged `v0.9.0`.
+- `main` and `debrief-build/claude` are the same. The `v0.9.0` tag is only in the working copy: GitHub refused the tag push (403), like `v2-short-report` before it.
 - All ten Hayling races are built. The short report is 34 pages. It checks itself and prints DISAGREES if two pages clash.
 - The missed tacks and gybes fix waits on branch `work/turns` for the owner's yes.
 - **Next:** [tasks](tasks.md), T50.01 to T50.08. That is the way to 1.0.

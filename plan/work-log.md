@@ -494,4 +494,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - The owner asked for the documents to be put in a dated folder, the latest to be used from now on, and for a tag, a commit and a merge. That is the yes for `main`.
 - Moved 15 old plans to `artifacts/2026-12-30/old-plans`, with the documents as they were in `before/`. The 25 December snapshot is left as it was.
 - `plan/` now holds the requirements, specification, tasks, handoff, work log, research, polar notes and test notes. Tasks starts with the eight that stand before 1.0. AGENTS sends a worker to the requirements first, not to the old drafts.
-- Version numbers start here: `v0.9.0`.
+- Version numbers start here: `v0.9.0`. GitHub refused the tag push (403), so the tag is only in the working copy.

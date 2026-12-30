@@ -1,6 +1,6 @@
 # Status, version 0.9
 
-30 December 2026 (Tokyo). Everything here is merged into `main` and tagged `v0.9.0`.
+30 December 2026 (Tokyo). Everything here is merged into `main`. The `v0.9.0` tag is made in the working copy, but GitHub refused it (403), so it is not on GitHub yet.
 
 **In short:** the requirements are approved and fixed. The report works for all ten Hayling races. Eight tasks stand between this and 1.0.
 
