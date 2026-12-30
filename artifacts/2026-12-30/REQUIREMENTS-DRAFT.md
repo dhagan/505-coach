@@ -9,7 +9,7 @@
 1. No AI in the debrief. The same tracks always give the same words.
 2. Gains and losses are in boat lengths (BL). One is 5.05 m.
 3. Every edge is judged on its own. An edge is the stretch between two turns. Legs are never lumped together. Habits and saved questions count edges too. *(His comment, 30 December)*
-4. The one exception is where the leaders went. That is a trend for the whole leg: was the left or the right side favored, upwind or downwind. *(His comment, 30 December)*
+4. The one exception is **Trends**. A trend adds up the leaders' edges over the whole leg, to say which side was favored, left or right, upwind or downwind. *(His comment, 30 December)*
 5. We compare with the race's top ten, and with the ten boats near us. The same everywhere: the short report, the full debrief, VMG and the targets. *(His comment, 30 December)*
 6. If the GPS can't measure it, say so. A best guess gets an asterisk and is never added to a total.
 7. Every answer says High, Medium or Low. If it is Low, it says why.
@@ -22,7 +22,7 @@
 
 12. Three pages a race, then the regatta. A PDF a phone can show.
 13. **Page 1:** result, start, wind, gains and losses by leg, the biggest edges and why, mistakes and fixes.
-14. **Page 2:** big maps. Green gained, red lost. Blue is the best leg sailed by any boat in the fleet. *(His comment, 30 December. Was: the best boat near us)* Grey is the top ten. Then the other edges, and where the leaders went and why.
+14. **Page 2:** big maps. Green gained, red lost. Blue is the best leg sailed by any boat in the fleet. *(His comment, 30 December. Was: the best boat near us)* Grey is the top ten. Then the other edges, and Trends: which side was favored, where the leaders went, and why.
 15. **Page 3:** what we did wrong in red, what we did right in green, in a table with how sure at the end. Then each mark rounding against how the top ten rounded the same mark.
 16. **Regatta pages:** which side paid on every leg, worst and best edges, mistakes over the event, habits, and how to read it.
 17. It can be made for any boat.
