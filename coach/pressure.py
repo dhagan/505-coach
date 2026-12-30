@@ -77,17 +77,17 @@ def sides(blocks, boats, refs, kinds, ends):
         (speed, error), (made_good, _) = slope(mine, 5), slope(mine, 6)
         scale = 100 * BL
         out[leg] = dict(speed_kn=speed * scale, error_kn=None if error is None else error * scale, made_good_kn=made_good * scale,
-                        tacks={t: slope(v, 5)[0] * scale for t, v in tacks.items()}, minutes=len(mine), boats=len({r[3] for r in mine}))
+                        tacks={t: [None if x is None else x * scale for x in slope(v, 5)] for t, v in tacks.items()}, minutes=len(mine), boats=len({r[3] for r in mine}))
     return out
 
 
 def side(found, least):
-    """"left", "right" or None. A side is named only if it was `least` knots faster, on both tacks, towards the mark too, and three times its doubt."""
-    if not found or not found["error_kn"]:
+    """"left", "right" or None. A side is named only if it was `least` knots faster, towards the mark too, and on each tack by twice that tack's own doubt."""
+    if not found:
         return None
     speed = found["speed_kn"]
-    same = all(v * speed > 0 for v in (found["made_good_kn"], *found["tacks"].values()))
-    return ("right" if speed > 0 else "left") if same and abs(speed) >= least and abs(speed) >= 3 * found["error_kn"] else None
+    clear = all(error and tack * speed > 0 and abs(tack) >= 2 * error for tack, error in found["tacks"].values())
+    return ("right" if speed > 0 else "left") if clear and found["made_good_kn"] * speed > 0 and abs(speed) >= least else None
 
 
 def middle_end(rows, boats, leaders):

@@ -22,7 +22,7 @@
 
 12. Three pages a race, then the regatta. A PDF a phone can show.
 13. **Page 1:** result, start, wind, gains and losses by leg, the biggest edges and why, mistakes and fixes.
-14. **Page 2:** big maps. Green gained, red lost. Blue is the best boat that began the leg near us. Grey is the top ten. Then the other edges, and where the leaders went and why.
+14. **Page 2:** big maps. Green gained, red lost. Blue is the best leg sailed by any boat in the fleet. *(His comment, 30 December. Was: the best boat near us)* Grey is the top ten. Then the other edges, and where the leaders went and why.
 15. **Page 3:** what we did wrong in red, what we did right in green, in a table with how sure at the end. Then each mark rounding against how the top ten rounded the same mark.
 16. **Regatta pages:** which side paid on every leg, worst and best edges, mistakes over the event, habits, and how to read it.
 17. It can be made for any boat.

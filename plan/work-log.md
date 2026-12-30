@@ -480,3 +480,7 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Found at Hayling: Race 2 Beat 1 (left), Run 1 and Run 2 (right), Race 7 Beat 2 (left), Race 10 Run 1 (right). In all three legs of these where a side clearly paid, it was the side with more pressure. Race 4 Run 2 had more on the left while the leaders went right, so it is not given as a reason.
 - Angle is the wind shift and the long tack or gybe, as before. Current is the tide model, on beats only; it is too coarse to tell the sides apart on most legs.
 - Tried and left out: whether the wind bends across the course. It showed on most beats, but an even bend helps both sides alike, so it can't say which side was better.
+
+## 2026-12-30 (Tokyo) - Documents reviewed; pressure on runs only
+- Went over all 130 .md files with the owner. Two requirements lists, and the newest rules in neither. He wants them merged, and to see the draft before anything is replaced: `artifacts/2026-12-30/REQUIREMENTS-DRAFT.md`.
+- Mistake found: pressure was added without checking `validation/wind-by-side.md`, which had shown that the pattern on beats is mostly not wind. Pressure was taken off the beats, and the owner objected: if it can be determined, say so. Tested each leg on its own, tack by tack and in random halves of the fleet: Race 2 Beat 1 and Race 7 Beat 2 hold up and stay. The test is now stricter and the same for beats and runs. Race 4 Run 2 and Race 10 Run 1 no longer pass; Race 7 Run 2 now does.

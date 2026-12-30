@@ -21,7 +21,7 @@ from .results import write_private
 from .tacks import read_config as read_tacks_config
 from .tacks import sailing
 
-SCHEMA = "race-pieces-3"
+SCHEMA = "race-pieces-4"
 READS = ("legs", "maneuvers", "cohorts", "fleet_inventory", "conditions", "straightline")
 CODE = ("index", "chain", "gains", "shiftcost", "pressure", "tacks", "places", "gate", "legs", "observations", "ingest")
 NUMBERS = ("LEADERS", "START_NEIGHBORS", "FEWEST_LEADERS", "CHANCE", "MIDDLE")
