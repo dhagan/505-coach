@@ -19,7 +19,7 @@ from pathlib import Path
 import re
 from statistics import mean, median
 
-from . import agree, courseside, debrief, gains, habits, index, ledger, pressure, questions, settings, straightline
+from . import agree, courseside, debrief, gains, habits, index, ledger, pressure, questions, route, settings, straightline
 from .cohorts import left_out_line
 from .debrief_rules import errors
 from .debrief_rules.advice import LINES
@@ -515,8 +515,9 @@ class Race:
 def sailed(p, beat):
     """"Higher and slower", from one pooled comparison. A wider angle off the wind is lower upwind and deeper downwind."""
     kn = "same speed" if abs(p["kn"]) < .15 else f"{abs(p['kn']):.1f} kn {'faster' if p['kn'] > 0 else 'slower'}"
-    deg = "same angle" if abs(p["deg"]) < 1 else f"{abs(p['deg']):.0f}\u00b0 {'higher' if p['deg'] < 0 else 'lower' if beat else 'deeper'}"
-    return "about the same speed and angle" if deg == "same angle" and kn == "same speed" else f"{deg}, {kn}"
+    level = "same height" if beat else "same depth"
+    deg = level if abs(p["deg"]) < 1 else f"{abs(p['deg']):.0f}\u00b0 {'higher' if p['deg'] < 0 else 'lower' if beat else 'deeper'}"
+    return f"about the {level} and speed" if deg == level and kn == "same speed" else f"{deg}, {kn}"
 
 
 # ---- pages ------------------------------------------------------------------------------------------------
@@ -624,21 +625,22 @@ def summary(race):
         out.append("<p><b>Start:</b> no clear gate crossing in the GPS.</p>")
     out.append(f"<p>{conditions_words(race)}</p>")
     out.append("<h2>Leg by leg, in boat lengths</h2>")
-    rows = []
+    rows, unsure = [], {e["leg"] for e in race.edges() if e["doubt"] == "gps"}
     for l in race.legs:
         if l["kind"] == "reach":
             continue
         s = l["sailing"]
         parts = [l["start"] if l["leg"] == 1 else None, s and s["speed_bl"], s and s["angle_bl"], l["turns"] and l["turns"]["bl"], l["marks"], l["rest"]]
         dash = '<td class="n soft">\u2013</td>'
-        rows.append([f"{l['title']}{'*' if l['borrowed'] else ''}", ordinal(l["place"]), num(l["total"]).replace('class="n', 'class="n big'), num(l["near"])]
+        rows.append([f"{l['title']}{'*' if l['borrowed'] else ''}", ordinal(l["place"]), num(l["total"]).replace('class="n', 'class="n big').replace("</td>", "*</td>" if l["leg"] in unsure else "</td>"), num(l["near"])]
                     + [dash if p is None else num(p) for p in parts]
                     + [dash if not l["turns"] else f'<td class="n">{l["turns"]["ours"]}, theirs {l["turns"]["theirs"]:g}</td>'])
-    out.append(table(["Leg", "Place", "#Top ten", "#Near you", "#Start", "#Speed", "#Angle", "#Turns", "#Marks", "#Rest", "#Tacks or gybes"], rows, "legs"))
+    out.append(table(["Leg", "Place", "#Top ten", "#Near you", "#Start", "#Speed", "#Height", "#Turns", "#Marks", "#Rest", "#Tacks or gybes"], rows, "legs"))
     reaches = [signed(l["total"]) for l in race.legs if l["kind"] == "reach" and l["total"] is not None]
-    out.append('<p class="soft">+ gained, \u2212 lost. The columns after Near you split up the top ten figure.'
+    out.append('<p class="soft">+ gained, \u2212 lost. After Near you: the top ten figure split up.'
                + (f" Reaches: {', '.join(reaches)}." if reaches else "")
-               + (" * Lengths at the leaders' pace, as we have no start time." if any(l["borrowed"] for l in race.legs) else "") + "</p>")
+               + (" * GPS not clear on part of that leg." if unsure & {l["leg"] for l in race.legs if l["kind"] != "reach"} else "")
+               + (" * After a leg's name: lengths at the leaders' pace, as we have no start time." if any(l["borrowed"] for l in race.legs) else "") + "</p>")
     for k, v in race.shifts.items():
         if v is not None and abs(v) >= SHOW:
             out.append(f"<p><b>Wind shifts, {race.title[k]}:</b> about {abs(v):.0f} BL* {'in your favor' if v > 0 else 'against you'}, next to the top ten. An estimate, not added to the table.</p>")
@@ -680,7 +682,7 @@ def edge_table(race):
 
 def leaders_went(race):
     out = []
-    out.append("<h2>Where the leaders went, and why</h2>")
+    out.append("<h2>Trends: where the leaders went, and why</h2>")
     out.append(table(["Leg", "Leaders", "You", "Side that paid*", "Why"],
                      [[l["title"], leader_words(l["side"]), spot_words(l["side"]["ours"]), paid_words(l["side"]), escape(l["side"]["why"])] for l in race.legs if l["side"]], "sides"))
     return "".join(out)
@@ -724,38 +726,30 @@ def panels(race):
             if r["leg"] == k:
                 p = boats[race.me].at((r["start_us"] + r["end_us"]) // 2)
                 if p:
-                    v, line = sub(p[0], begin), sub(end, begin)
-                    spots.append((r, ((v[0] * line[1] - v[1] * line[0]) / norm(line), dot(v, line) / norm(line))))
+                    spots.append((r, across(p[0], begin, end)))
         turns = []
         for p in race.pieces:
             if p["leg"] == k and p["kind"] in ("tack", "gybe") and (at := boats[race.me].at((p["start_us"] + p["end_us"]) // 2)):
-                v, line = sub(at[0], begin), sub(end, begin)
                 arrow = "\u2192".join(s[0].upper() for s in p["turned"]) if all(p["turned"]) else ""
-                turns.append(((v[0] * line[1] - v[1] * line[0]) / norm(line), dot(v, line) / norm(line), f"{p['kind'][0].upper()}{len(turns) + 1} {arrow}".strip()))
-        near = best_near(race, k)
-        blue = [(near[0], piece) for piece in segments(boats[near[0]], race.at(near[0], k - 1), race.at(near[0], k), begin, end)] if near else []
-        out.append(draw(l, lead, own, spots, turns, norm(sub(end, begin)), blue, best_said(near)))
+                turns.append((*across(at[0], begin, end), f"{p['kind'][0].upper()}{len(turns) + 1} {arrow}".strip()))
+        found, why = route.fastest(race.d["pieces"]["pieces"], race.d["pieces"]["boat_legs"], k, l["kind"], race.me, race.leaders, boats)
+        blue = [("route", [across(p, begin, end) for p in found["way"]])] if found else []
+        out.append(draw(l, lead, own, spots, turns, norm(sub(end, begin)), blue, route_said(found, why, l["kind"])))
     return "".join(out)
 
 
-def best_near(race, k):
-    """(boat, BL it gained on us on this leg): the best of the boats that began the leg nearest to us, so from our spot and in our wind.
-
-    Below zero, we beat every one of them. None if none was measured.
-    """
-    us = race.worth.get(k) or {}
-    if us.get("total_bl") is None:
-        return None
-    rows = [(r["total_bl"] - us["total_bl"], r["sail"]) for r in race.d["pieces"]["boat_legs"]
-            if r["leg"] == k and r["sail"] in us["near"] and r["total_bl"] is not None]
-    return max(rows)[::-1] if rows else None
+def across(p, begin, end):
+    """Where a spot is on a leg's drawing: metres to the right of the line between the marks, and metres along it."""
+    v, line = sub(p, begin), sub(end, begin)
+    return (v[0] * line[1] - v[1] * line[0]) / norm(line), dot(v, line) / norm(line)
 
 
-def best_said(found):
+def route_said(found, why, kind):
+    """What the blue line is, under the leg's name."""
     if not found:
-        return "No boat near you to compare"
-    boat, gained = escape(found[0]), f"{abs(found[1]):.0f} BL"
-    return f"Best from your spot: {boat}, {gained} up on you" if round(found[1]) > 0 else f"You were best. Next: {boat}, {gained} back"
+        return f"No blue line: {why}"
+    n = found["turns"]
+    return f"Estimated fastest route from your spot*: {n or 'no'} {'tack' if kind == 'beat' else 'gybe'}{'' if n == 1 else 's'}"
 
 
 def draw(l, lead, own, spots, turns, length, blue, said):
@@ -825,7 +819,7 @@ def also(race):
     """What the rest of the debrief adds. Anything the tables above already say, or that has no answer, is left out."""
     targets = next((r["answer"] for r in race.d["debrief"]["rows"] if r["id"] == "P1"), "")
     top = [t for l in race.legs if l["kind"] == "beat" and (t := top_of_beat(race, l))]
-    rows = (("Top of the beat", " ".join(top)), ("Gate", gate_said(race)), ("Leaders' best speed and angle", targets_said(targets)))
+    rows = (("Top of the beat", " ".join(top)), ("Gate", gate_said(race)), ("Leaders' targets", targets_said(targets)))
     top, *rest = [f"<b>{a}:</b> {escape(b)}" for a, b in rows if b] or [""]
     return f'<p class="soft">{" ".join([top, *rest])}</p>'
 
@@ -852,12 +846,12 @@ def targets_said(text):
 
 def map_page(race):
     return (f'<section class="page"><h1>{escape(race.me)}, {escape(race.name)}: hotspots</h1><p class="soft"><span class="gt">Green</span> is where you gained, <span class="lt">red</span> where you lost. '
-            "<span class=bt>Blue</span> is the best of the ten boats that began the leg closest to you, so near your spot and wind. Grey is the top ten. T is a tack, G a gybe. The next mark is at the top.</p>"
+            "<span class=bt>Blue</span> is the fastest route we can estimate* from where and when you began. It follows the top ten, less so the further behind you were. Grey is the top ten. T is a tack, G a gybe. The next mark is at the top.</p>"
             f'<div class="maps">{panels(race)}</div>{edge_table(race)}{leaders_went(race)}</section>')
 
 
-SHORT = {"E1": "your start", "E2": "bad air off the start", "E3": "an early first tack", "E4": "sailing the headers", "E5": "too many tacks", "E6": "the corners", "E7": "your angle upwind",
-         "E8": "overstanding", "E9": "extra tacks near the mark", "E10": "wide or slow roundings", "E11": "the gate you took", "E12": "your angle downwind", "E13": "too many gybes",
+SHORT = {"E1": "your start", "E2": "bad air off the start", "E3": "an early first tack", "E4": "sailing the headers", "E5": "too many tacks", "E6": "the corners", "E7": "your height upwind",
+         "E8": "overstanding", "E9": "extra tacks near the mark", "E10": "wide or slow roundings", "E11": "the gate you took", "E12": "your depth downwind", "E13": "too many gybes",
          "E14": "your side of the course", "E15": "slow tacks and gybes"}
 
 
@@ -1011,20 +1005,19 @@ def conventions():
     say = lambda n: f"{SET[n]:g}"
     rows = [("BL", f"One boat length, {BL:g} m. Gains are +, losses \u2212."),
             ("Top ten, near you", f"The race's first {TOP} boats, or the {NEAR} that began that leg closest to you. At least {PEERS} are needed."),
-            ("Rest", "Side, wind, lanes and what we could not measure."),
+            ("Height, Rest", "Height is sailing higher, lower or deeper than the top ten. Rest is side, wind, lanes and what we could not measure."),
             ("An edge", "The stretch between two turns, or between a turn and a mark. Each is judged on its own."),
             ("Left and right", "The way you are looking: upwind on a beat, downwind on a run. The right gate mark is the right-hand turn."),
             ("Side that paid", "What each 100 BL further that way was worth. The reason given is why the leaders went there."),
             ("Why a side paid", "Pressure: boats were that much faster for each 100 BL further to that side, on both tacks in the same minute. GPS speed has the current in it too. "
              "Angle: a wind shift, or a course with one long tack. Current: the tide model, on beats only. Only reasons that point the same way are given."),
-            ("Late start", f"{say('LATE_START')} BL or more behind the PIN."),
+            ("The blue line", "An estimate, from how fast boats were going at each place and minute, from where and when you began. Nothing is judged by it."),
+            ("A mistake is", f"A start {say('LATE_START')} BL or more behind the PIN. {say('OVERSTOOD')} BL lost by overstanding. {say('SMALLEST_LOSS')} BL lost by being too high, too low, too deep or on the wrong side."),
             ("Mark roundings", "BL each rounding cost, on its own. Nothing lost earlier in the race is in it. Even means the GPS can't tell you apart."),
             ("Too many turns", "Extra tacks and gybes are priced on their own. The Turns column also counts how well you did each one, so it can be better."),
-            ("Angle and side", f"Called a mistake from {say('SMALLEST_LOSS')} BL lost next to the top ten. What a side cost is an estimate."),
-            ("Overstood", f"{say('OVERSTOOD')} BL lost or more."),
-            ("A turn", "Named in order on each leg. The last one is the last tack or last gybe."),
-            ("*", "A best guess. The GPS does not settle it, or it is an estimate. Estimates of the wind and the side are never added to the measured figures."),
-            ("Not taken out", "Tide. Speeds are over the ground.")]
+            ("A turn", "Named in order on each leg. "),
+            ("*", "A best guess, or an estimate. Estimates of the wind and the side are never added in."),
+            ("Speed", "Over the ground, straight from the GPS. If the tide pushed you along, that is in it.")]
     return "<h2>How to read this</h2>" + table(["", ""], [[f"<b>{a}</b>", b] for a, b in rows], "habit")
 
 

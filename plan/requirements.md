@@ -24,7 +24,7 @@ This is the one list of what 505 Coach must do. It is meant to stay put. It chan
 
 12. Three pages a race, then the regatta. A PDF a phone can show.
 13. **Page 1:** result, start, wind, the leg by leg score (nothing is judged from it, and an asterisk shows a doubtful edge in a total), the biggest edges and why, mistakes and fixes.
-14. **Page 2:** big maps. Green gained, red lost. Blue is the estimated fastest route for that leg from where we were: the best line for the wind, shifts and tide across the course, worked out from how fast the fastest boats were going at each place and time. It is an estimate, and says so. Grey is the top ten. Then the other edges, and Trends: which side was favored, where the leaders went, and why.
+14. **Page 2:** big maps. Green gained, red lost. Blue is the estimated fastest route for that leg from where we were: the best line for the wind, shifts and tide across the course, worked out from how fast the fastest boats were going at each place and time. It follows the water the top ten sailed, less so the further behind them we were. It is an estimate, and says so. Grey is the top ten. Then the other edges, and Trends: which side was favored, where the leaders went, and why.
 15. **Page 3:** what we did wrong in red, what we did right in green, in a table with how sure at the end. Then each mark rounding against how the top ten rounded the same mark.
 16. **Regatta pages:** which side paid on every leg, worst and best edges, mistakes over the event, habits, and how to read it.
 17. It can be made for any boat.
@@ -189,5 +189,6 @@ Crew questions. "One or two things to work on". The last 20 BL into marks.
 | Date | Change |
 |---|---|
 | 30 December 2026 | Approved. Made from the 25 December requirements, the short report's N1 to N42 and the owner's comments |
+| 31 December 2026 | Rule 14: the blue line follows what the leaders did, less so the further behind we were. Doug asked for it |
 
 How each question is worked out: [specification](specification.md). The work to build it: [tasks](tasks.md).

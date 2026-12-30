@@ -34,7 +34,7 @@ def answers(race, rules, angle, least):
 
 
 def off_angle(race, kind, limit, least):
-    """Every edge of this kind of leg that lost, where we were off the top ten's angle and lost by it."""
+    """Every edge of this kind of leg that lost, where we were higher or lower than the top ten and lost by it."""
     return [e for e in race.edges() if e["kind"] == kind and e["how"] and round(abs(e["how"]["deg"])) >= limit and round(e["bl"]) <= -least and round(e["how"]["bl"]) <= -least]
 
 
@@ -43,7 +43,7 @@ def angles(race, id, kind, rule, limit, least):
     found = sorted(off_angle(race, kind, limit, least), key=lambda e: e["bl"])
     if not found:
         measured = any(e["how"] for e in race.edges() if e["kind"] == kind)
-        return Answer(f"No. No edge lost {least:g} BL or more with your angle off theirs.", "Low") if measured else Answer("Not enough data", rule["how_sure"])
+        return Answer(f"No. No edge lost {least:g} BL or more with you higher or lower than they were.", "Low") if measured else Answer("Not enough data", rule["how_sure"])
     lines = [Line(f"{e['name']}: {race.sailed(e['how'], kind)}, lost {-e['bl']:.0f} BL.", "Low" if e["doubt"] else "Medium", DOUBTS.get(e["doubt"])) for e in found]     # never High: it leans on an estimated wind
     where = [(f"{id} {w}", [(e["name"], e["bl"]) for e in mine], any(not e["doubt"] for e in mine), False)
              for w in dict.fromkeys(words.values()) if (mine := [e for e in found if words[e["how"]["deg"] > 0] == w])]
@@ -125,7 +125,7 @@ def clashes(race, rules, angle, least):
         if l["side"] and l["side"]["cost"] is not None and l["side"]["cost"] <= -least and not wrong("E14"):
             out.append(f"{l['title']}: the wrong side on page 2, not on page 3")
     for kind, id in (("beat", "E7"), ("run", "E12")):
-        out += [f"{e['name']}: off their angle and lost on the map, not on page 3" for e in off_angle(race, kind, angle, least) if e["name"] not in said.get(id, "")]
+        out += [f"{e['name']}: higher or lower than theirs and lost on the map, not on page 3" for e in off_angle(race, kind, angle, least) if e["name"] not in said.get(id, "")]
     rows = race.roundings()
     for name in mistakes.get("E10", {}).get("names", []):
         if no_loss(rows, name):

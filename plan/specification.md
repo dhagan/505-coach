@@ -27,7 +27,7 @@
 - **Angle.** A wind shift, or a leg skewed so one tack or gybe is much longer. `shifts.py`, `courseside.py`
 - **Current.** The tide model, on beats only. `environment.py`
 - **Roundings.** Our loss at a mark against how the top ten rounded the same mark. `roundings.py`
-- **Blue line.** Not built yet. The mock takes every boat's speed at each place, minute and tack, brings it to the pace of the three fastest of the top ten, and searches for the quickest route from where we were.
+- **Blue line.** Every boat's GPS speed at each place and minute, on each tack, each boat brought to the pace of the three quickest of the top ten by comparing it with the boats close by. The quickest route from where we began is searched for, in water at least two of the top ten sailed on that tack; time outside it counts half as much again. That fades to nothing when we began the leg 200 seconds behind them, because their wind is no longer ours. Not drawn if fewer than four boats sailed there, if the speeds are more than 5% out on leaders left out in turn, or if we were quicker. `route.py`
 - **The pages agree.** `agree.py` holds page 3 and the mistakes to the tables, and the report prints DISAGREES if two pages clash.
 
 ## Decisions

@@ -19,7 +19,7 @@ There is a second tutorial, [change one setting and see what follows](tutorial.m
 | 7 | build | **Answer the questions.** The full debrief. Fixed rules pick the words | `debrief`, `debrief_rules`, `target_card`, `overlay`, `results`, `replay` |
 | 8 | check | **Follow every answer back.** From each answer to the GPS points under it | `evidence` |
 | 9 | report | **Work out what each piece was worth.** Against the top ten and the boats near you, the wind shifts*, and which side had more pressure | `index`, `gains`, `shiftcost`, `pressure` |
-| 10 | report | **Make the pages.** Short report, tracks, where the winners went, questions, and the dashboard | `summary`, `agree`, `trackview`, `winners`, `questions`, `runmap`, `status` |
+| 10 | report | **Make the pages.** Short report, tracks, where the winners went, questions, and the dashboard | `summary`, `agree`, `route`, `trackview`, `winners`, `questions`, `runmap`, `status` |
 | 11 |  | **Behind every step.** Settings, keeping steps up to date, and the older pages for looking inside | `settings`, `pipeline`, `dashboard`, `viewer`, `tutorial`, `tutorial_stage` |
 
 The one record behind the short report, the tracks, the planning page and the questions is `pieces.json` in each race folder. It holds every boat's race cut into pieces: straight parts on port or starboard, turns and roundings. Each piece has what it gained or lost.

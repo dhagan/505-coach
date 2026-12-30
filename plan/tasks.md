@@ -6,11 +6,11 @@ What is left to build, from the approved [requirements](requirements.md). Finish
 
 | Ticket | Code | Work | Done when | Status |
 |---|---|---|---|---|
-| T50.01 | `route.py` | Blue line: the estimated fastest route from where we were, on every beat and run | Drawn on all ten races. Says "can't tell" where too few boats sailed. The owner likes it | Open. Tried on Race 1 as a mock |
+| T50.01 | `route.py` | Blue line: the estimated fastest route from where we were, on every beat and run | Drawn on all ten races. Says "can't tell" where too few boats sailed. The owner likes it | Built, owner review |
 | T50.02 | `debrief.py`, `targets.py` | Top ten in the full debrief, VMG and targets | No "top 15" left. Thin wind bands say so | Open |
 | T50.03 | `habits.py`, `questions.py` | Habits and saved questions count edges | No legs added together | Open |
-| T50.04 | `summary.py` | "Trends" as the name, and "angle" only for the wind | The report check finds no other use | Open |
-| T50.05 | `summary.py` | An asterisk on leg totals that hold a doubtful edge | Shown on page 1 | Open |
+| T50.04 | `summary.py` | "Trends" as the name, and "angle" only for the wind | The report check finds no other use | Built, owner review |
+| T50.05 | `summary.py` | An asterisk on leg totals that hold a doubtful edge | Shown on page 1 | Built, owner review |
 | T50.06 | `maneuvers.py` | Use the missed tacks and gybes fix (branch `work/turns`) | The owner says yes. All ten races rebuilt | Open. Changes numbers |
 | T50.07 | `fetch.py` | Get tracks from TracTrac for real, on the owner's computer | One race downloaded and built | Open. Needs the owner |
 | T50.08 | none | Owner reads Race 1 line by line | Each line agreed or corrected | Open. Needs the owner |

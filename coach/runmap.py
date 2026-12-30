@@ -21,7 +21,7 @@ MAP = (
     ("build", "Answer the questions", "The full debrief. Fixed rules pick the words", ("debrief", "debrief_rules", "target_card", "overlay", "results", "replay")),
     ("check", "Follow every answer back", "From each answer to the GPS points under it", ("evidence",)),
     ("report", "Work out what each piece was worth", "Against the top ten and the boats near you, the wind shifts*, and which side had more pressure", ("index", "gains", "shiftcost", "pressure")),
-    ("report", "Make the pages", "Short report, tracks, where the winners went, questions, and the dashboard", ("summary", "agree", "trackview", "winners", "questions", "runmap", "status")),
+    ("report", "Make the pages", "Short report, tracks, where the winners went, questions, and the dashboard", ("summary", "agree", "route", "trackview", "winners", "questions", "runmap", "status")),
     ("all", "Behind every step", "Settings, keeping steps up to date, and the older pages for looking inside", ("settings", "pipeline", "dashboard", "viewer", "tutorial", "tutorial_stage")),
 )
 

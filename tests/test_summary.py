@@ -27,15 +27,9 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual([r["n"] for r in found], [1, 2, 3])
         self.assertIn("not proven", found[0]["why"])
 
-    def test_the_blue_line_is_the_boat_near_us_that_gained_most_on_us(self):
-        r = race()
-        row = lambda sail, bl, leg=2: dict(sail=sail, leg=leg, total_bl=bl)
-        r.d["pieces"] = dict(boat_legs=[row("US", -5.0), row("Z", 50.0), row("A", 3.0), row("B", 7.0), row("C", None), row("A", 40.0, 3)])
-        r.worth = {2: dict(total_bl=-5.0, near=["A", "B", "C"])}
-        self.assertEqual(summary.best_near(r, 2), ("B", 12.0))     # not a boat that began elsewhere, not another leg
-        self.assertEqual(summary.best_said(("B", 12.0)), "Best from your spot: B, 12 BL up on you")
-        self.assertEqual(summary.best_said(("B", -4.0)), "You were best. Next: B, 4 BL back")
-        self.assertIsNone(summary.best_near(r, 4))
+    def test_the_blue_line_says_it_is_an_estimate_or_why_there_is_none(self):
+        self.assertEqual(summary.route_said(dict(turns=1), None, "run"), "Estimated fastest route from your spot*: 1 gybe")
+        self.assertEqual(summary.route_said(None, "too few boats sailed there", "beat"), "No blue line: too few boats sailed there")
 
     def test_a_low_answer_says_which_limit_it_was_too_close_to(self):
         how = "Wide is over 3 BL in or 2 BL out, and wider than theirs."
