@@ -502,3 +502,4 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - 35 of 40 beats and runs get a line. Four were sailed as fast as the estimate, and Race 4 Beat 1 has no start.
 - Targets tried on the top ten in a scratch copy. Next to the top fifteen: upwind within 0.5 degrees and 0.05 kn, downwind within 2.5 degrees and 0.11 kn. Not switched yet. The weak spot is downwind: a race left out is missed by 2.3 to 2.8 kn.
 - Made the reports for all nine American boats and GER 9258 with the blue line. They are in `artifacts/2026-12-31`. A row or two spills onto an extra page in USA 8867, 9179 and 9247.
+- Saved: status page, email and requirements PDF in `artifacts/2026-12-31`, and the target figures in `plan/validation/targets-top-ten.md`.

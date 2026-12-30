@@ -2,7 +2,7 @@
 
 A race debrief for a 505 crew, made from the whole fleet's GPS tracks. It says where you gained and lost, in boat lengths, and why. No AI runs in it. Everything stays on your computer.
 
-**Where are we?** [Status, on one page](artifacts/2026-12-30/README.md)
+**Where are we?** [Status, on one page](artifacts/2026-12-31/README.md)
 
 ## First steps
 
@@ -14,7 +14,7 @@ A race debrief for a 505 crew, made from the whole fleet's GPS tracks. It says w
 3. Open the short report, `.private/reports/summary.pdf`. The [runbook](RUNBOOK.md) lists the other pages, the nightly run and what to do if a step fails.
 4. See how it works: [tutorial, from tracks to a debrief](docs/debrief-tutorial.md).
 
-Reports already made for Hayling are in [artifacts/2026-12-27](artifacts/2026-12-27/README.md).
+Reports already made for Hayling are in [artifacts/2026-12-31](artifacts/2026-12-31/README.md).
 
 ## Working on it
 
