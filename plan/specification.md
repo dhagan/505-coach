@@ -5,7 +5,7 @@
 3. **How sure** is High, Medium, Low, or Not enough data. High: counted or measured straight from full tracks, and well past the measuring error. Medium: just as clear, but it leans on an estimated wind or some boats are missing. Low: everything else.
 4. Boat park wording.
 5. Hotspots on the track: the places where we gained or lost. On the Tracks and hotspots page: the three biggest on each beat and run, 2 boat lengths or more (*proposed*)
-6. The leaders are the top 15 in each race and the top 15 in the final results. Keep the two apart, and say how many had tracks.
+6. The leaders are the race's top ten. Say how many had tracks. *(Was the top 15; owner, 30 December 2026. The full debrief, VMG and targets are still to be changed.)*
 7. In general, state gains and losses in boat lengths, not time. One boat length is 5.05 m.
 8. These are gate starts.
 9. The JSON track event graph stays as it is, readable by a person. The debrief only reads it.
@@ -18,15 +18,27 @@
 16. Same-day debrief.
 17. An inverted race is one where five or more of the leaders finished more than ten places below their average. It still gets a debrief, but doesn't count in the final mistakes.
 
+## The short report: how it is worked out
+
+- **Edge.** The stretch between two turns, or between a turn and a mark. Each is judged alone, against the race's top ten in the same minute, on the same leg and tack. At least three of them are needed. `gains.py`, `agree.py`
+- **What an edge gained or lost.** Metres made good toward the mark, against the top ten over the same water, in BL. `gains.py`
+- **Trend.** Where each leader sailed on average across the leg, left or right, and whether that side paid across the fleet by more than luck. `courseside.py`, `gybes.py`
+- **Pressure.** Boats in the same minute on the same tack. More pressure on a side means at least 0.2 kn faster for each 100 BL, on each tack by twice its own doubt, and toward the mark too. `pressure.py`
+- **Angle.** A wind shift, or a leg skewed so one tack or gybe is much longer. `shifts.py`, `courseside.py`
+- **Current.** The tide model, on beats only. `environment.py`
+- **Roundings.** Our loss at a mark against how the top ten rounded the same mark. `roundings.py`
+- **Blue line.** Not built yet. The mock takes every boat's speed at each place, minute and tack, brings it to the pace of the three fastest of the top ten, and searches for the quickest route from where we were.
+- **The pages agree.** `agree.py` holds page 3 and the mistakes to the tables, and the report prints DISAGREES if two pages clash.
+
 ## Decisions
 
 - Our boat is USA 9252.
 - **Limits are in boat lengths, and come from how the regatta's top three sailed:** GER 9251, USA 9262 and GBR 9274. [What they did](validation/top-three-limits.md).
-- Say where something happened by leg, percentage and metres to the mark, not by the clock.
+- Say where something happened by turns, such as "last tack before the top mark". No percentages, no clock. *(Owner, 27 December 2026)*
 - A late start is 3 boat lengths or more behind the PIN.
 - Overstanding counts when it loses 6 boat lengths or more.
 - In light wind a gybe counts once each side is held for 10 boat lengths.
-- Polar targets come from the top 15 finishers in each race.
+- Polar targets come from the top ten finishers in each race. *(Owner, 30 December 2026)*
 - Top of the cone is the last 300 m. *Proposed*
 
 ## How each question is worked out
@@ -89,7 +101,7 @@ All of these are built. Built means it runs. No answer has been accepted by the 
 
 ## Set aside for now
 
-Developer dashboard, tutorial, two-boat comparison, best held speed, filters, and a best possible route. Polar and targets are restored by the owner as S7 below. Details are in the [archive](specification-archive.md).
+Developer dashboard, tutorial, two-boat comparison, best held speed, filters, and a best possible route. Polar and targets are restored by the owner as S7 below. Details are in the [archive](../artifacts/2026-12-30/old-plans/specification-archive.md).
 
 ## S6: VMG (owner addition, 2026-12-25)
 

@@ -2,9 +2,11 @@
 
 How to work on 505 Coach. What the product must do is in three documents:
 
-1. [Requirements](plan/requirements.md): what the debrief must tell the crew
+1. [Requirements](plan/requirements.md): what it must do. Approved by the owner on 30 December 2026. It wins over every other document, and changes only when he says so
 2. [Specification](plan/specification.md): what the debrief must follow, decisions and how each question is worked out
-3. [Tasks](plan/tasks.md): the work to build it
+3. [Tasks](plan/tasks.md): what is left to build
+
+Older plans are in dated folders under artifacts/. They are history, not instructions.
 
 ## Mission
 Build an independent same-day 505 GPS coaching application, not a rewrite of Hayling VPP. Use original .kml.gz fleet tracks from the private legacy repository; inventory and hash inputs before processing.
@@ -24,7 +26,7 @@ Owner rule, 27 December 2026.
 - Settings for the run go in `config/run.conf`. Paths for one computer go in `.private/run.conf`, never in the repository.
 
 ## Workflow
-- Before edits, read the three documents above, plan/handoff.md, plan/architecture-draft.md, plan/prototype-acceptance.md and the competitive research.
+- Before edits, read the three documents above and plan/handoff.md. Nothing else is needed. Before adding a measurement, look in plan/validation/ for a test of it.
 - Work on feature branches. Merge into main only once validated.
 - Run `python -m unittest discover -s tests -v`. Report actual results, not expected results.
 - Keep fixtures small and readable, then validate race 1 against raw tracks.

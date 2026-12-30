@@ -1,5 +1,7 @@
 # Requirements for the short report
 
+**Replaced on 30 December 2026** by [plan/requirements.md](../../plan/requirements.md). Kept for the record.
+
 From the owner's messages of 27 December 2026 (Tokyo). These are not yet in [plan/requirements.md](../../plan/requirements.md); they go there once he has approved the prototype.
 
 **In one line:** where were my gains and losses and why, and where did the leaders go and why?

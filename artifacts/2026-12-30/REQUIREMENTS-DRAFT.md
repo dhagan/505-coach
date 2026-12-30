@@ -1,4 +1,6 @@
-# 505 Coach requirements
+# 505 Coach requirements, the draft with his comments
+
+**Approved on 30 December 2026** and moved to [plan/requirements.md](../../plan/requirements.md). Kept for the record.
 
 **Draft for the owner, 30 December 2026.** One list, made from `plan/requirements.md`, the short report's N1 to N42 and this week's decisions. Where two disagreed, the newest word won. Nothing is replaced until he says yes.
 

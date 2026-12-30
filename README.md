@@ -2,7 +2,7 @@
 
 A race debrief for a 505 crew, made from the whole fleet's GPS tracks. It says where you gained and lost, in boat lengths, and why. No AI runs in it. Everything stays on your computer.
 
-**Where are we?** [Status, on one page](artifacts/2026-12-28/README.md)
+**Where are we?** [Status, on one page](artifacts/2026-12-30/README.md)
 
 ## First steps
 
@@ -20,6 +20,6 @@ Reports already made for Hayling are in [artifacts/2026-12-27](artifacts/2026-12
 
 - [Rules for agents](AGENTS.md)
 - [Requirements](plan/requirements.md), [specification](plan/specification.md) and [tasks](plan/tasks.md)
-- [Handoff](plan/handoff.md), [where each requirement stands](plan/traceability.md) and the [work log](plan/work-log.md)
+- [Handoff](plan/handoff.md), [where each requirement stands](artifacts/2026-12-30/old-plans/traceability.md) and the [work log](plan/work-log.md)
 
 Never commit tracks, results that aren't published, passwords or anything in `.private`.

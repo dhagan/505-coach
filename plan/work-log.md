@@ -126,7 +126,7 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - T10b: 741 tacks, 204 gybes, 319 roundings; USA 9252 has 12 tacks, 4 gybes, 4 roundings. Side-switch check missed 1 of 766 on beats and 11 of 244 on runs. No manual review, so it stays open.
 - T16a: runner and dashboard; status derived from hashes. Added the T10b stage at merge. The environment stage has not run on this machine (inputs absent).
 - T20a: results page with one shared selection; five views marked unavailable.
-- Owner found that basic measures such as port and starboard time were missing. Reread SailViewer and Njord help pages and added T21-T34; see [gap review](analysis-gap-review.md). Owner prioritised headers and lifts (T27) and overstanding (T28).
+- Owner found that basic measures such as port and starboard time were missing. Reread SailViewer and Njord help pages and added T21-T34; see [gap review](../artifacts/2026-12-30/old-plans/analysis-gap-review.md). Owner prioritised headers and lifts (T27) and overstanding (T28).
 - Owner defined overstanding output (count and duration, short ones unimportant) and asked for a "top of the cone" analysis (T34). Assumption to confirm: "last 300-400 m" means the approach to each windward mark. The threshold for a short overstand is not set.
 - Known replay defect remains: its slider moves one microsecond per arrow key.
 - Next: T21, then T22 and T28.
@@ -146,7 +146,7 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Added `coach/tacks.py`, its configuration and tests, a pipeline stage, the Tacks and headers page, and wind arrows on Track and speed. [Evidence](validation/race1-tacks.md).
 - Exploration first: on leg 4 both tacks swung left together; on leg 1 they did not; on the runs they moved apart. Headers are therefore claimed on leg 4 only.
 - Failed attempt: the first agreement test passed leg 1 at 0.54 because of which windows it sampled. It now keeps the weakest result (0.19), so leg 1 is unknown.
-- SAP source read, not run. Ideas not yet in the plan are listed in [results-pages.md](results-pages.md) and await the owner's choice; no tasks were added for them.
+- SAP source read, not run. Ideas not yet in the plan are listed in [results-pages.md](../artifacts/2026-12-30/old-plans/results-pages.md) and await the owner's choice; no tasks were added for them.
 - Next: owner review of leg 4 headers, then T22 and T28.
 
 ## 2026-12-24 - Coaching questions, speed per tack, overstanding, top of the beat, turn cost
@@ -155,7 +155,7 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - T28 [laylines](validation/race1-laylines.md): no clear overstand for USA 9252; one tack too close to call. The 10 s threshold is a placeholder.
 - T34 [top of the beat](validation/race1-topcone.md): leg 4, last 300 m took 2:08 against a typical 1:27 for the race top 15, with 2 tacks against none.
 - T23 [turn cost](validation/race1-turncost.md): USA 9252's tacks cost about the same as the top boats'. One leg 5 gybe cost about 48 m.
-- Added [25 coaching questions](coaching-questions.md) as the results front page, and a maneuver review page. The page plan in that document is still a proposal.
+- Added [25 coaching questions](../artifacts/2026-12-30/old-plans/coaching-questions.md) as the results front page, and a maneuver review page. The page plan in that document is still a proposal.
 - None of these results has been reviewed by hand. tasks.md and specification.md are unchanged and await the owner's permission.
 - Next: T26 start and T29 side of the beat, in the T10b session, on a branch.
 
@@ -185,7 +185,7 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Extra distance was checked a second way. Legs 1, 3 and 5 agree. Leg 4 falls from 225 to 137 m with coarser sampling; the likely reason, corner cutting at extra tacks, is untested.
 - T11b: collected the 37 pinned wind and tide files from the owner's hayling-vpp repository. All fingerprints matched, and the environment stage ran here for the first time.
 - T11c, first check: added `coach/windcheck.py`. Only 1 of 5 wind stations turned the same way as the fleet's leg 4 estimate, so the leg 4 headers and drift are marked doubtful on the page and in the evidence. [Evidence](validation/race1-windcheck.md).
-- SAP ideas checked against the code: 2 of 10 built, 4 partly, 4 not built. See [results-pages.md](results-pages.md).
+- SAP ideas checked against the code: 2 of 10 built, 4 partly, 4 not built. See [results-pages.md](../artifacts/2026-12-30/old-plans/results-pages.md).
 - Failed attempts: the first distance cross-check stopped on a GPS gap; the first page answer listed gains before a cost, caught by a test; a bracket error in the page script, also caught by a test.
 - Checks: 199 tests, OK (1 skipped, PyArrow absent); browser check 38 pages at two widths, no page errors.
 - Next: merge the four sessions' work once reviewed; then T14 debrief.
@@ -274,7 +274,7 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Interview: S4 is now E for Errors, with questions E1 to E17.
 - Interview: "mistakes" is now "errors" throughout the five sections.
 - Interview: the owner preferred "mistakes" after all, so the questions say "mistakes" again. S4 is still lettered E for Errors.
-- The owner ended the requirements stage. Wrote the three documents: [requirements.md](requirements.md) is the owner's page only, T38 to T46 are the work. At the owner's request the specification was rewritten to hold only what applies to the debrief, covering all 42 questions; the previous one is kept whole in [specification-archive.md](specification-archive.md). The first draft moved to [debrief-interview-notes.md](debrief-interview-notes.md).
+- The owner ended the requirements stage. Wrote the three documents: [requirements.md](requirements.md) is the owner's page only, T38 to T46 are the work. At the owner's request the specification was rewritten to hold only what applies to the debrief, covering all 42 questions; the previous one is kept whole in [specification-archive.md](../artifacts/2026-12-30/old-plans/specification-archive.md). The first draft moved to [debrief-interview-notes.md](../artifacts/2026-12-30/old-plans/debrief-interview-notes.md).
 - R07, which asked the software to generate questions, is replaced by R12: answers from fixed rules and no AI.
 - Proposed, not chosen by the owner: leaders are the first three finishers; the good, OK and bad rule; the test for a mistake. No code was written.
 - Specification rules now run 1 to 15. They were R12.1 to R12.9, then the kept rules R01, R02, R04, R06, R08 and R09 as 10 to 15. Older notes that say R12 mean rules 1 to 9.
@@ -339,7 +339,7 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 - Owner's rule for limits: in boat lengths, answered by how the regatta's top three sailed. Late start is 2 lengths behind the PIN. Overstanding is a loss of 6 lengths; it was first built as distance past the line and he corrected it. A light-wind gybe counts after 10 lengths each side. The rest are measured: [top-three-limits.md](validation/top-three-limits.md).
 - He first chose 20 lengths sooner than the leaders for an early tack, then asked for the top three to set the limits, which gave 195 lengths from the start. Shown both, he kept his own.
 - Fixed: a fresh copy of the project could not make the wind and tide files, because `.private` did not exist. Found by following the rebuild guide from a clean clone.
-- Drafted [advice lines](advice.md), then approved by the owner and built in (E17).
+- Drafted [advice lines](../artifacts/2026-12-30/old-plans/advice.md), then approved by the owner and built in (E17).
 - Owner asked for everything to be merged to `main`.
 - Repeat build: all nine races built again from a clean clone and raw tracks, on the rules before these decisions. Every answer and input hash matched, and all nine passed the lineage check.
 - Owner approved the rule for how sure, the V1 to V3 wording, the Race 6 start from the gate boat, a fleet estimate for which side had more wind if it holds up, and hotspots.
@@ -484,3 +484,14 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 ## 2026-12-30 (Tokyo) - Documents reviewed; pressure on runs only
 - Went over all 130 .md files with the owner. Two requirements lists, and the newest rules in neither. He wants them merged, and to see the draft before anything is replaced: `artifacts/2026-12-30/REQUIREMENTS-DRAFT.md`.
 - Mistake found: pressure was added without checking `validation/wind-by-side.md`, which had shown that the pattern on beats is mostly not wind. Pressure was taken off the beats, and the owner objected: if it can be determined, say so. Tested each leg on its own, tack by tack and in random halves of the fleet: Race 2 Beat 1 and Race 7 Beat 2 hold up and stay. The test is now stricter and the same for beats and runs. Race 4 Run 2 and Race 10 Run 1 no longer pass; Race 7 Run 2 now does.
+
+## 2026-12-30 (Tokyo) - Requirements approved
+- The owner went through the merged draft by voice, rule by rule, and asked for it to be signed, dated and kept still. `plan/requirements.md` is now the one list. The specification's three lines that disagreed were brought into line.
+- Blue line: he wants an estimate of the optimal leg from where we were, not a real boat. Tried on Race 1 as a mock (not in the report): every boat's speed at each place, minute and tack, brought to the pace of the three fastest of the top ten, and a search for the quickest route. On 24 legs of six races its time is close to the fleet's best. It fails on Race 2 Run 2, where it is slower than we were, and is doubtful where few boats sailed.
+- Still to build: the blue line, top ten in the full debrief, VMG and targets, Habits and saved questions by edge, the Trends name, and "angle" kept for the wind only.
+
+## 2026-12-30 (Tokyo) - Documents put away, version 0.9
+- The owner asked for the documents to be put in a dated folder, the latest to be used from now on, and for a tag, a commit and a merge. That is the yes for `main`.
+- Moved 15 old plans to `artifacts/2026-12-30/old-plans`, with the documents as they were in `before/`. The 25 December snapshot is left as it was.
+- `plan/` now holds the requirements, specification, tasks, handoff, work log, research, polar notes and test notes. Tasks starts with the eight that stand before 1.0. AGENTS sends a worker to the requirements first, not to the old drafts.
+- Version numbers start here: `v0.9.0`.

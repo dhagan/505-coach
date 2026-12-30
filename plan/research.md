@@ -374,7 +374,7 @@ Of 42 questions, 19 are ready, 16 partly and 7 not built.
 
 ## Set aside for now
 
-Developer dashboard, tutorial, two-boat comparison, best held speed, filters, polar, and a best possible route. Details are in the [archive](specification-archive.md).
+Developer dashboard, tutorial, two-boat comparison, best held speed, filters, polar, and a best possible route. Details are in the [archive](../artifacts/2026-12-30/old-plans/specification-archive.md).
 
 
 ## 4. Empirical and engineering research in 505 Coach

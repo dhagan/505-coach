@@ -1,6 +1,6 @@
 # Debrief interview notes
 
-The first draft from 2026-12-25, kept as a record. **The agreed page is [requirements.md](requirements.md), and it wins wherever the two differ.** Section letters and the DB numbers here are the old ones.
+The first draft from 2026-12-25, kept as a record. **The agreed page is [requirements.md](../../../plan/requirements.md), and it wins wherever the two differ.** Section letters and the DB numbers here are the old ones.
 
 ## Still open from the interview
 
@@ -20,7 +20,7 @@ S5 is a proposal, not agreed yet.
 
 Status: **first draft, 2026-12-25. Nothing here is agreed until the owner has been through it.**
 
-What the debrief must tell a crew after a race, and why. This file says *what*. [specification.md](specification.md) says *how*, and [tasks.md](tasks.md) lists the work to build it.
+What the debrief must tell a crew after a race, and why. This file says *what*. [specification.md](../../../plan/specification.md) says *how*, and [tasks.md](../../../plan/tasks.md) lists the work to build it.
 
 ## What the debrief is
 

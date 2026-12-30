@@ -50,6 +50,6 @@ class StatusTest(unittest.TestCase):
 
     def test_the_real_task_list_is_read_in_full(self):
         found = status.tickets((status.ROOT / "plan/tasks.md").read_text(encoding="utf-8"))
-        self.assertEqual(len(found), 69)
+        self.assertEqual(len(found), 77)
         self.assertTrue(all(s for *_, s in found))
         self.assertEqual(len(status.code_of((status.ROOT / "plan/specification.md").read_text(encoding="utf-8"))), 42)

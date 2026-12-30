@@ -13,7 +13,7 @@ Checked on 27 December 2026 at `5bd8b1f`, against the code, the tests and the te
 
 ## The debrief questions
 
-[Requirements](requirements.md). All 49 are built. The rules are in `coach/debrief_rules/`; the measuring code for each is in the [specification](specification.md).
+[Requirements](../../../plan/requirements.md). All 49 are built. The rules are in `coach/debrief_rules/`; the measuring code for each is in the [specification](../../../plan/specification.md).
 
 | Questions | Rules | Tests | Ten races |
 |---|---|---|---|
@@ -30,7 +30,7 @@ That is 450 answers out of 490. The other 40 say "not enough data". All ten race
 
 ## The short report
 
-[N1 to N42](../artifacts/2026-12-27/REQUIREMENTS.md). 36 built, 5 part, 1 dropped.
+[N1 to N42](../../2026-12-27/REQUIREMENTS.md). 36 built, 5 part, 1 dropped.
 
 | Requirements | State | Code and tests |
 |---|---|---|
@@ -59,7 +59,7 @@ From the [older specification](specification-archive.md).
 | R03.1 Say how progress is measured | Built | `places.py`, `straightline.py` |
 | R04 Wind source and doubt | Part | `conditions.py`, `fleet_wind.py`, `windcheck.py`. No way to correct the wind by hand |
 | R04.1 Say nothing when wind is unclear | Built | `tacks.py`, `windcheck.py` |
-| R04.2 More wind sources | Part | [Searched](validation/wind-source-search.md), none in use |
+| R04.2 More wind sources | Part | [Searched](../../../plan/validation/wind-source-search.md), none in use |
 | R05 Turns and roundings | Built | `maneuvers.py`, `turncost.py`, `roundings.py` |
 | R06 Moving gate | Part | `gate.py`. Not checked against the official start rules |
 | R07 Ranked findings | Part | Losses are ranked with evidence. Crew questions dropped by the owner |

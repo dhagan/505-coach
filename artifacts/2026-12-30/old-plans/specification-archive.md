@@ -1,10 +1,10 @@
 # Specification before the debrief rewrite
 
-Replaced on 2026-12-25 by [specification.md](specification.md), which holds only what applies to the debrief. Kept in full because the tasks and evidence cite its IDs, such as R11.8 and D01. Work already built still follows it.
+Replaced on 2026-12-25 by [specification.md](../../../plan/specification.md), which holds only what applies to the debrief. Kept in full because the tasks and evidence cite its IDs, such as R11.8 and D01. Work already built still follows it.
 
 ---
 
-Normative requirements. Design rationale and candidate methods: [architecture-draft.md](architecture-draft.md). Backlog: [tasks.md](tasks.md). SHALL denotes required behavior; TBD denotes unresolved parameters.
+Normative requirements. Design rationale and candidate methods: [architecture-draft.md](architecture-draft.md). Backlog: [tasks.md](../../../plan/tasks.md). SHALL denotes required behavior; TBD denotes unresolved parameters.
 
 | ID | SHALL | Acceptance |
 |---|---|---|
@@ -58,21 +58,21 @@ No required video, inferred sailor intent, or mandatory instrument telemetry. Ha
 ## T06 source and cohort contract refinements
 - D02: Manifest source must expose sail, exact expected compressed filename, SHA-256 of decompressed bytes, count and status. Verify file and content hashes, manifest counts, event/race document identity and KML folder identity before applying quality inspection. Missing, verified empty, nonempty, integrity error and no-valid-fixes states are distinct. Do not assign zero performance to missing or unsupported tracks.
 - R02.11: Match score and tracker sail identities exactly; an explicit, one-to-one reviewed alias is permitted only with identity evidence. Do not silently match numeric sail alone or silently add an unranked tracker to a ranked cohort. Preserve published score literally and treat discarded numeric scores as race results, coded nonfinishes/penalties as non-rank scores; tie or ambiguous rank data must be reviewed rather than guessed.
-- R02.12: Record results source, version/status, immutable hashes of normalized results/reference inputs and inventory, both cohort-size statuses, effective config and input/resolved configuration hashes. Independently parameterized overall and race-finish membership are distinct. Preserve official member with unavailable data, exclude subject from its own comparison statistic, retain candidate-vs-actual support distinction, and report effective sample size per comparison. Owner delegated selection: default top 15 for each cohort, independently configurable. Historical provisional candidate CSVs remain historical; the organizer scoring source remains provisional regardless of configuration approval. Positive integer sizes must not exceed available published ranked membership. See `config/analysis-defaults.json` and `coach/config.py`. See [T06 source evidence](validation/race1-fleet.md).
+- R02.12: Record results source, version/status, immutable hashes of normalized results/reference inputs and inventory, both cohort-size statuses, effective config and input/resolved configuration hashes. Independently parameterized overall and race-finish membership are distinct. Preserve official member with unavailable data, exclude subject from its own comparison statistic, retain candidate-vs-actual support distinction, and report effective sample size per comparison. Owner delegated selection: default top 15 for each cohort, independently configurable. Historical provisional candidate CSVs remain historical; the organizer scoring source remains provisional regardless of configuration approval. Positive integer sizes must not exceed available published ranked membership. See `config/analysis-defaults.json` and `coach/config.py`. See [T06 source evidence](../../../plan/validation/race1-fleet.md).
 
 
 ## T08 synchronized GPS replay contract (R01, R09)
 - A single UTC microsecond cursor and selected interval set the position, speed display and evidence together. Reviewed events shall call the same interval-selection contract; pre-event replay must not fabricate an event or course designation.
 - Exact valid fixes are observed; within supported edges, interpolated positions are estimates. Gaps, ambiguous fixes, and outside-track intervals remain unsupported. Ground speed is the normalized edge-average over a half-open interval; no fabricated water speed, instantaneous speed or extrapolation. Clipping preserves the original edge source and ordinals.
-- The private generator verifies source and inventory/cohort hashes, respects exact reviewed identity reconciliation, includes missing selections and uses configurable subject/peer selection and playback rate. Generated track-bearing HTML stays private, outside docs/. See [T08 implementation and validation](validation/replay.md).
+- The private generator verifies source and inventory/cohort hashes, respects exact reviewed identity reconciliation, includes missing selections and uses configurable subject/peer selection and playback rate. Generated track-bearing HTML stays private, outside docs/. See [T08 implementation and validation](../../../plan/validation/replay.md).
 
 
 ## T09 moving gate and observed limit-passage contract (R06)
 - Time-matched guard and limit tracks drive the proposed gate. The guard track is a separately identified viewer endpoint, not inferred from rabbit trajectory; match the rabbit independently. The primary geometric opening is a supported close passage of the observed limit track with outward motion; preserve the unofficial viewer start independently. The actual legal mark/guard roles, official signal, gate closure and committee appointment must be reviewed. A viewer timestamp outside tracking range must fail explicitly; any track-only recovery is separate and cannot silently replace it.
-- Configurable role mappings, gap limits, passage windows, proximity/departure and slow/return thresholds are retained with input hashes. Solve moving finite-line crossings between jointly supported observations with approach/departure signs and ground-course proxies; store source IDs and original ordinals for boat, guard and limit. Unavailable/ambiguous crossings stay unresolved, never infer OCS or DNS. The same passage regression must run on all ten races. See [T09 evidence](validation/gate-regression.md).
+- Configurable role mappings, gap limits, passage windows, proximity/departure and slow/return thresholds are retained with input hashes. Solve moving finite-line crossings between jointly supported observations with approach/departure signs and ground-course proxies; store source IDs and original ordinals for boat, guard and limit. Unavailable/ambiguous crossings stay unresolved, never infer OCS or DNS. The same passage regression must run on all ten races. See [T09 evidence](../../../plan/validation/gate-regression.md).
 
 
-- R04.2: Wind sources beyond the five Solent stations are being looked into (T37). Each added source SHALL be labelled measured, modelled or estimated from the fleet, and tested against the stations before any answer uses it. See [wind source search](validation/wind-source-search.md). Added 2026-12-25 at the owner's request.
+- R04.2: Wind sources beyond the five Solent stations are being looked into (T37). Each added source SHALL be labelled measured, modelled or estimated from the fleet, and tested against the stations before any answer uses it. See [wind source search](../../../plan/validation/wind-source-search.md). Added 2026-12-25 at the owner's request.
 
 
 ## R11 - Sailing analysis measures (mandatory)
