@@ -68,7 +68,7 @@ Every requirement, one by one: [traceability](traceability.md). Every task: [tas
 
 **Other regattas.** The owner wants to load more. Keep new work free of anything only true at Hayling. Each event needs its own tracks, course files, results, wind stations and tide, the top three that set the limits, and the start rule. Today the limits, the results and the first choice of station (Chimet) are Hayling's. No database until questions run across events; try SQLite first.
 
-**He said no to:** the last 20 lengths into marks in the report, "one or two things to work on", habit gating, crew questions, and clean air.
+**He said no to:** the last 20 lengths into marks in the report, "one or two things to work on", habit gating, and crew questions. Clean air is a possible to-do (30 December).
 
 ## Keeping this page
 

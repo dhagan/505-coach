@@ -41,7 +41,7 @@
     "Angle" is only ever the wind. How we sailed is "higher", "lower" or "deeper", never "angle". *(His comment, 30 December)*
 23. Speed is over the ground, straight from the GPS. If the tide pushed you along, that is in it. *(His wording, 30 December)*
 24. What a wind shift cost is an estimate, because the GPS can't see the wind. It gets an asterisk. It is already inside the leg's loss, so it is never added on top. *(His comment, 30 December: reworded)*
-25. Limits come from how the regatta's top three sailed, or from the owner. They sit in one short settings file.
+25. A limit is the cut-off for calling something a mistake, like 3 BL for a late start. The owner sets some. The rest come from how the regatta's top three sailed. They sit in one short settings file.
 
 ## Words
 
@@ -67,7 +67,7 @@
 
 ## The questions
 
-Unchanged from the list approved on 25 December.
+Unchanged from the list approved on 25 December. *(He read them again on 30 December and likes them as they are)*
 
 - **Result (R1 to R9):** result, start, first two minutes, first beat, top of the cone, roundings, upwind, downwind, tacks and gybes.
 - **Leaders (L1 to L7):** gate early or late, which side, where they gained, top of the cone, tacks and gybes, which gate, same way on the second beat.
@@ -77,9 +77,13 @@ Unchanged from the list approved on 25 December.
 - **VMG (V1 to V3):** upwind, downwind, speed or angle.
 - **Targets (P1 to P4):** target speed and angle, what a few degrees cost, how we compared, how far to trust them.
 
+## Maybe later
+
+- **Clean air:** how much of each beat we sailed in other boats' bad air. Interesting, but hard to show, because boats further back always get more of it. *(His comment, 30 December: a possible to-do)*
+
 ## He said no to
 
-Clean air. Crew questions. "One or two things to work on". The last 20 BL into marks.
+Crew questions. "One or two things to work on". The last 20 BL into marks.
 
 ## What changed in the merge
 
