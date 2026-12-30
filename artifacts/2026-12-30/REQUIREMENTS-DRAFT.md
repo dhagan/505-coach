@@ -10,7 +10,7 @@
 2. Gains and losses are in boat lengths (BL). One is 5.05 m.
 3. Every edge is judged on its own. An edge is the stretch between two turns. Legs are never lumped together.
 4. The side of the course is a trend for the leg: left or right.
-5. We compare with the race's top ten, and with the ten boats near us.
+5. We compare with the race's top ten, and with the ten boats near us. The same everywhere: the short report, the full debrief, VMG and the targets. *(His comment, 30 December)*
 6. If the GPS can't measure it, say so. A best guess gets an asterisk and is never added to a total.
 7. Every answer says High, Medium or Low. If it is Low, it says why.
 8. Every mistake stays in, even a Low one.
@@ -81,7 +81,7 @@ Unchanged from the list approved on 25 December. *(He read them again on 30 Dece
 
 - **Clean air:** how much of each beat we sailed in other boats' bad air. Interesting, but hard to show, because boats further back always get more of it. *(His comment, 30 December: a possible to-do)*
 
-## He said no to
+## Left out
 
 Crew questions. "One or two things to work on". The last 20 BL into marks.
 
@@ -97,6 +97,5 @@ Crew questions. "One or two things to work on". The last 20 BL into marks.
 
 ## Still to decide
 
-- **A.** The full debrief, VMG and targets still use the top 15. Change them to the top ten?
-- **B.** Habits and the saved questions add legs together, which breaks rule 3. Change them to edges, or drop them?
-- **C.** Doubtful edges are still inside the leg totals, which breaks rule 6. Take them out?
+- **A.** Habits and the saved questions add legs together, which breaks rule 3. Change them to edges, or drop them?
+- **B.** Doubtful edges are still inside the leg totals, which breaks rule 6. Take them out?
