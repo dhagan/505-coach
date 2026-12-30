@@ -40,7 +40,7 @@
 
     "Angle" is only ever the wind. How we sailed is "higher", "lower" or "deeper", never "angle". *(His comment, 30 December)*
 23. Speed is over the ground, straight from the GPS. If the tide pushed you along, that is in it. *(His wording, 30 December)*
-24. What a wind shift cost gets an asterisk and is never added in.
+24. What a wind shift cost is an estimate, because the GPS can't see the wind. It gets an asterisk. It is already inside the leg's loss, so it is never added on top. *(His comment, 30 December: reworded)*
 25. Limits come from how the regatta's top three sailed, or from the owner. They sit in one short settings file.
 
 ## Words
