@@ -31,9 +31,14 @@
 
 18. Late is 3 BL or more behind the PIN.
 19. Overstanding counts from 6 BL lost.
-20. An angle or a side is a mistake from 5 BL lost. *(Chosen by Claude, not confirmed)*
+20. Sailing too high, too low, or on the wrong side goes on the mistakes list only if it cost 5 BL or more. *(His comment, 30 December: reworded, and 5 is fine)*
 21. A wide or slow rounding is a mistake only if it cost more than the top ten's.
 22. Why the leaders went there is pressure, angle or current. Each is named wherever it can be measured, and only then.
+    - **Pressure:** more wind on that side.
+    - **Angle:** the wind's direction favored that side. Either it shifted, or the course was skewed so one tack or gybe was much longer.
+    - **Current:** more help from the tide on that side.
+
+    "Angle" is only ever the wind. How we sailed is "higher", "lower" or "deeper", never "angle". *(His comment, 30 December)*
 23. Tide is never corrected for.
 24. What a wind shift cost gets an asterisk and is never added in.
 25. Limits come from how the regatta's top three sailed, or from the owner. They sit in one short settings file.
@@ -90,5 +95,4 @@ Clean air. Crew questions. "One or two things to work on". The last 20 BL into m
 
 - **A.** The full debrief, VMG and targets still use the top 15. Change them to the top ten?
 - **B.** Habits and the saved questions add legs together, which breaks rule 3. Change them to edges, or drop them?
-- **C.** Is 5 BL right in rule 20?
-- **D.** Doubtful edges are still inside the leg totals, which breaks rule 6. Take them out?
+- **C.** Doubtful edges are still inside the leg totals, which breaks rule 6. Take them out?
