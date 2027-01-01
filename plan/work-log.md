@@ -506,3 +506,6 @@ Owner clarified the moving viewer PIN track represents the guard boat and race o
 
 ## 2027-01-02 (Tokyo) - Merged into main
 - The owner said yes to merging `debrief-build/claude` into `main`: the blue line, the new wording and the ten reports.
+
+## 2027-01-02 (Tokyo) - Target logic studied
+- The owner said the target logic had been a struggle and asked for a deep look, with GitHub and papers. Findings in `plan/validation/target-logic.md`: two gears downwind, and beat speed foretells a run better than Chimet. Mock sent. No product change.

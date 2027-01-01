@@ -8,7 +8,7 @@ As of 2 January 2027, version 0.9. This page holds only what is true now. The [w
 - `main` and `debrief-build/claude` are the same, merged on 2 January 2027 with the owner's yes. The `v0.9.0` tag is only in the working copy: GitHub refused the tag push (403), like `v2-short-report` before it.
 - All ten Hayling races are built. The short report is 34 pages. It checks itself and prints DISAGREES if two pages clash.
 - The missed tacks and gybes fix waits on branch `work/turns` for the owner's yes.
-- **Next:** [tasks](tasks.md), T50.02, T50.03, T50.06, T50.07 and T50.08 are open. The owner has been asked whether to switch targets to the top ten and make each race's own leaders the main target. See [targets-top-ten](validation/targets-top-ten.md).
+- **Next:** [tasks](tasks.md), T50.02, T50.03, T50.06, T50.07 and T50.08 are open. The owner has been asked whether to switch targets to the top ten and make each race's own leaders the main target. See [targets-top-ten](validation/targets-top-ten.md). Read [target-logic](validation/target-logic.md) first: it replaces that plan, and waits for his answer on the mock.
 
 ## How to run
 
