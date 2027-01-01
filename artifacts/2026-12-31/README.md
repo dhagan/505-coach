@@ -1,6 +1,6 @@
 # Status, version 0.9
 
-31 December 2026 (Tokyo). Everything here is on the branch `debrief-build/claude`. `main` has version 0.9 from 30 December, without the blue line.
+31 December 2026 (Tokyo). Everything here is merged into `main`.
 
 **In short:** the blue line is in the report, and there is a new report for every American boat and one German boat. Five tasks stand between this and 1.0.
 

@@ -1,11 +1,11 @@
 # Handoff
 
-As of 31 December 2026, version 0.9. This page holds only what is true now. The [work log](work-log.md) has the story, and [artifacts/2026-12-31](../artifacts/2026-12-31/README.md) the status.
+As of 2 January 2027, version 0.9. This page holds only what is true now. The [work log](work-log.md) has the story, and [artifacts/2026-12-31](../artifacts/2026-12-31/README.md) the status.
 
 ## Where things stand
 
 - The [requirements](requirements.md) are approved by the owner and fixed. Change them only on his word, with a dated line at the bottom.
-- `main` is version 0.9 from 30 December. `debrief-build/claude` is ahead of it, with the blue line and the new wording. It is not merged: the owner has not said so. The `v0.9.0` tag is only in the working copy: GitHub refused the tag push (403), like `v2-short-report` before it.
+- `main` and `debrief-build/claude` are the same, merged on 2 January 2027 with the owner's yes. The `v0.9.0` tag is only in the working copy: GitHub refused the tag push (403), like `v2-short-report` before it.
 - All ten Hayling races are built. The short report is 34 pages. It checks itself and prints DISAGREES if two pages clash.
 - The missed tacks and gybes fix waits on branch `work/turns` for the owner's yes.
 - **Next:** [tasks](tasks.md), T50.02, T50.03, T50.06, T50.07 and T50.08 are open. The owner has been asked whether to switch targets to the top ten and make each race's own leaders the main target. See [targets-top-ten](validation/targets-top-ten.md).
